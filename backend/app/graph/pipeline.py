@@ -7,9 +7,8 @@
 import argparse
 import subprocess
 import sys
-from pathlib import Path
 
-BACKEND_DIR = Path(__file__).resolve().parents[2]   # python -m app.graph.xxx 를 실행할 위치(backend/)
+from .config import BACKEND_DIR   # python -m app.graph.xxx 를 실행할 위치(backend/)
 
 SKELETON_STEPS = ["build_ncs", "build_courses", "make_chunks"]
 MAIN_STEPS = ["embed", "retrieve", "judge", "export"]

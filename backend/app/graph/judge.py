@@ -5,11 +5,11 @@ import sys
 import time
 from collections import Counter, defaultdict
 
-from .config import EDGES_DIR, GRAPH_DIR, NODES_DIR
-from .embed import load_api_key, load_env_value
+from .config import NODES_DIR, candidates_path, course_element_path, judge_cache_path
+from .env import get_api_key, require_judge_model
 from .io_utils import check_rows, read_jsonl, write_jsonl
 
-JUDGE_MODEL = load_env_value("JUDGE_MODEL")   # .env에서 읽음, 바꾸면 캐시 키가 달라져 새로 판단함
+# 판단 모델 이름은 main()에서 .env(또는 환경변수)의 JUDGE_MODEL을 읽어 정함(바꾸면 캐시 키가 달라져 새로 판단함)
 PROMPT_VERSION = "v1"          # 프롬프트나 FEWSHOT을 고치면 올려서 다시 판단하게 함
 TEMPERATURE = 0
 MIN_SIM = 0.45                 # 이보다 낮은 후보는 LLM에 보내지 않고, 과목 1위가 이보다 낮으면 과목째 건너뜀
@@ -67,14 +67,6 @@ EDGE_SCHEMA = dict(
 )
 
 
-def paths(test):
-    """--test 여부에 따라 입력·캐시·출력 파일 경로를 정한다."""
-    sfx = "_test" if test else ""
-    work = GRAPH_DIR / "work"
-    return (work / f"candidates{sfx}.jsonl", work / f"judge_cache{sfx}.jsonl",
-            EDGES_DIR / f"course_element{sfx}.jsonl")
-
-
 def norm_text(s):
     """공백·줄바꿈·구두점을 모두 없애 근거 대조용 문자열로 만든다."""
     return re.sub(r"[\W_]+", "", s or "")
@@ -109,12 +101,12 @@ def evidence_ok(evidence, course_norm):
     return len(ev) >= MIN_EVIDENCE_CHARS and ev in course_norm
 
 
-def load_cache(path):
+def load_cache(path, model):
     """캐시 파일에서 현재 모델·프롬프트 버전으로 판단 끝난 (과목, 요소) 기록을 읽는다(나중 줄이 우선)."""
     done = {}
     if path.exists():
         for r in read_jsonl(path):
-            if (r["model"] == JUDGE_MODEL and r["prompt_version"] == PROMPT_VERSION
+            if (r["model"] == model and r["prompt_version"] == PROMPT_VERSION
                     and r["status"] == "judged" and r["element_key"]):
                 done[(r["course_code"], r["element_key"])] = r
     return done
@@ -127,21 +119,21 @@ def append_cache(path, rows):
             f.write(json.dumps({k: r[k] for k in CACHE_FIELDS}, ensure_ascii=False) + "\n")
 
 
-def cache_row(course, element_key, status, **kw):
+def cache_row(model, course, element_key, status, **kw):
     """캐시 한 줄을 같은 속성 구성으로 만든다."""
-    row = {"course_code": course, "element_key": element_key, "model": JUDGE_MODEL,
+    row = {"course_code": course, "element_key": element_key, "model": model,
            "prompt_version": PROMPT_VERSION, "status": status, "score": None, "raw_score": None,
            "evidence": "", "evidence_ok": None, "best_sim": None}
     row.update(kw)
     return row
 
 
-def call_llm(client, user_prompt, n_items, errs, usage):
+def call_llm(client, model, user_prompt, n_items, errs, usage):
     """LLM을 한 번 호출하고(일시 오류는 대기 후 재시도) 번호·점수 검증을 통과한 결과를 번호순 dict로 돌려준다."""
     for attempt in range(MAX_RETRIES + 1):
         try:
             res = client.chat.completions.create(
-                model=JUDGE_MODEL, temperature=TEMPERATURE, response_format=RESPONSE_FORMAT,
+                model=model, temperature=TEMPERATURE, response_format=RESPONSE_FORMAT,
                 messages=[{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": user_prompt}])
             break
         except errs["retry"] as e:
@@ -162,12 +154,12 @@ def call_llm(client, user_prompt, n_items, errs, usage):
     return by_idx
 
 
-def judge_course(client, errs, usage, course_text, items, units, elements):
+def judge_course(client, model, errs, usage, course_text, items, units, elements):
     """과목 하나의 후보들을 한 번에 판단하고 JSON·번호 오류면 과목 단위로 다시 시도한다(끝내 실패하면 None)."""
     prompt = build_user_prompt(course_text, items, units, elements)
     for attempt in range(MAX_COURSE_RETRIES + 1):
         try:
-            return call_llm(client, prompt, len(items), errs, usage)
+            return call_llm(client, model, prompt, len(items), errs, usage)
         except (ValueError, KeyError, TypeError) as e:   # JSON 파싱 오류도 ValueError의 하위
             print(f"  응답 형식 오류({e}), 과목 재시도 {attempt + 1}/{MAX_COURSE_RETRIES}", flush=True)
     return None
@@ -182,21 +174,14 @@ def estimate_tokens(text):
         return len(text)
 
 
-def require_judge_model():
-    """JUDGE_MODEL이 비어 있으면 .env에 적으라고 안내하고 종료한다."""
-    if not JUDGE_MODEL:
-        print("JUDGE_MODEL이 없습니다. backend/.env(또는 루트 .env)에 JUDGE_MODEL=모델이름 한 줄을 넣어 주세요.")
-        sys.exit(1)
-
-
 def main():
     """후보를 과목별로 LLM 판단해 캐시에 쌓고 score≥2·근거 확인된 쌍을 course_element 엣지로 저장한다."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--test", action="store_true", help="시험 과목(candidates_test.jsonl)만 처리")
     ap.add_argument("--dry-run", action="store_true", help="호출 없이 호출 수와 입력 토큰 대략치만 출력")
     args = ap.parse_args()
-    require_judge_model()
-    cand_path, cache_path, out_path = paths(args.test)
+    model = require_judge_model()
+    cand_path, cache_path, out_path = candidates_path(args.test), judge_cache_path(args.test), course_element_path(args.test)
 
     courses = {c["course_code"]: c for c in read_jsonl(NODES_DIR / "course.jsonl")}
     units = {u["unit_code"]: u["name"] for u in read_jsonl(NODES_DIR / "unit.jsonl")}
@@ -204,7 +189,7 @@ def main():
     by_course = defaultdict(list)
     for r in read_jsonl(cand_path):
         by_course[r["course_code"]].append(r)
-    cache = load_cache(cache_path)
+    cache = load_cache(cache_path, model)
 
     plan, no_link, n_low = [], [], 0
     for code, rows in sorted(by_course.items()):
@@ -218,7 +203,7 @@ def main():
         if pending:
             plan.append((code, pending))
     n_cands = sum(len(p) for _, p in plan)
-    print(f"모델 {JUDGE_MODEL}, 프롬프트 {PROMPT_VERSION}: 호출 예정 과목 {len(plan)}개, 후보 {n_cands}개 "
+    print(f"모델 {model}, 프롬프트 {PROMPT_VERSION}: 호출 예정 과목 {len(plan)}개, 후보 {n_cands}개 "
           f"(하한선 미만 제외 {n_low}개, 과목째 건너뜀 {len(no_link)}개)")
 
     if args.dry_run:
@@ -229,7 +214,7 @@ def main():
 
     usage, failed = {"in": 0, "out": 0}, []
     if plan:
-        key = load_api_key()
+        key = get_api_key()
         if not key:
             print("OPENAI_API_KEY가 없습니다. 환경변수로 설정하거나 backend/.env(또는 루트 .env)에 "
                   "OPENAI_API_KEY=... 한 줄을 넣어 주세요.")
@@ -244,7 +229,7 @@ def main():
             course_text = course_prompt_text(courses[code])
             course_norm = norm_text(course_text)
             try:
-                answers = judge_course(client, errs, usage, course_text, pending, units, elements)
+                answers = judge_course(client, model, errs, usage, course_text, pending, units, elements)
             except fatal as e:
                 print(f"인증/권한 오류로 중단합니다: {type(e).__name__}")
                 sys.exit(1)
@@ -253,20 +238,20 @@ def main():
                 answers = None
             if answers is None:
                 failed.append(code)
-                append_cache(cache_path, [cache_row(code, None, "failed")])
+                append_cache(cache_path, [cache_row(model, code, None, "failed")])
                 continue
             rows = []
             for i, r in enumerate(pending, 1):
                 a = answers[i]
                 raw = int(a["score"])
                 ok = True if raw == 0 else evidence_ok(a["evidence"], course_norm)
-                row = cache_row(code, r["element_key"], "judged", score=raw if ok else 0, raw_score=raw,
+                row = cache_row(model, code, r["element_key"], "judged", score=raw if ok else 0, raw_score=raw,
                                 evidence=a["evidence"], evidence_ok=ok, best_sim=r["best_sim"])
                 rows.append(row)
                 cache[(code, r["element_key"])] = row
             append_cache(cache_path, rows)
             print(f"진행 과목 {n}/{len(plan)} ({code}, 후보 {len(pending)}개)", flush=True)
-    append_cache(cache_path, [cache_row(c, None, "no_ncs_link") for c in no_link])
+    append_cache(cache_path, [cache_row(model, c, None, "no_ncs_link") for c in no_link])
 
     edges, dist, bad_ev = [], Counter(), 0
     for code, rows in by_course.items():
@@ -281,7 +266,7 @@ def main():
                     "course_code": code, "element_key": r["element_key"], "unit_code": r["unit_code"],
                     "score": j["score"], "evidence": j["evidence"], "best_sim": r["best_sim"],
                     "hit_weeks": sorted({h["week"] for h in r["hits"] if h["week"] is not None}),
-                    "judge_model": JUDGE_MODEL, "prompt_version": PROMPT_VERSION,
+                    "judge_model": model, "prompt_version": PROMPT_VERSION,
                 })
     write_jsonl(out_path, check_rows(edges, EDGE_SCHEMA, "course_element"))
     print("점수 분포:", {s: dist.get(s, 0) for s in (0, 1, 2, 3)}, "| 근거 불일치(evidence_ok=false):", bad_ev)

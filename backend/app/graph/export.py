@@ -3,7 +3,7 @@ import json
 from collections import Counter
 from datetime import datetime
 
-from .config import EDGES_DIR, EDGE_SCHEMAS, GRAPH_DIR, NODES_DIR, NODE_SCHEMAS
+from .config import EDGES_DIR, EDGE_SCHEMAS, GRAPH_DIR, NODES_DIR, NODE_SCHEMAS, course_element_path, judge_cache_path
 from .io_utils import read_jsonl, write_jsonl
 
 EXPORT_DIR = GRAPH_DIR / "export"
@@ -29,7 +29,7 @@ def node_path(t):
 def edge_path(name, test):
     """엣지 종류의 입력 파일 경로를 돌려준다(course_element는 --test면 _test 파일)."""
     if name == "course_element":
-        return EDGES_DIR / ("course_element_test.jsonl" if test else "course_element.jsonl")
+        return course_element_path(test)
     return EDGES_DIR / EDGE_SCHEMAS[name]["file"]
 
 
@@ -53,7 +53,7 @@ def load_edges(name, test):
 
 def pick_test_courses(ce_edges):
     """판단이 끝난 시험 과목 코드 집합을 캐시에서 읽고, 캐시가 없으면 course_element_test에 나온 과목으로 대신한다."""
-    cache = GRAPH_DIR / "work" / "judge_cache_test.jsonl"
+    cache = judge_cache_path(True)
     if cache.exists():
         found = {r["course_code"] for r in read_jsonl(cache) if r["status"] == "judged"}
         if found:

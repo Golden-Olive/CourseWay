@@ -4,8 +4,8 @@ from collections import Counter, defaultdict
 
 import numpy as np
 
-from .config import EDGES_DIR, GRAPH_DIR, NODES_DIR
-from .embed import EMBED_MODEL, require_embed_model
+from .config import CHUNKS_PATH, EDGES_DIR, NODES_DIR, candidates_path, embed_dir
+from .env import require_embed_model
 from .io_utils import check_rows, read_jsonl, write_jsonl
 
 TOP_K_PER_CHUNK = 30      # 과목 조각 하나당 뽑는 요소 조각 수
@@ -16,12 +16,6 @@ TEST_COURSES = 30
 TEST_QUOTA = {"전공/기타": 20, "교양": 10}   # 시험 과목을 뽑을 때 구분별 개수
 TEST_SEED = 42
 
-WORK_DIR = GRAPH_DIR / "work"
-CHUNKS_PATH = WORK_DIR / "chunks.jsonl"
-EMB_DIR = WORK_DIR / "embeddings" / (EMBED_MODEL or "_unset")
-OUT_PATH = WORK_DIR / "candidates.jsonl"
-TEST_OUT_PATH = WORK_DIR / "candidates_test.jsonl"   # 과목을 제한해 돌릴 때는 전체 결과를 덮어쓰지 않도록 따로 저장
-
 CANDIDATE_SCHEMA = dict(
     key=["course_code", "element_key"],
     fields=["course_code", "element_key", "unit_code", "best_sim", "hits", "rank"],
@@ -29,10 +23,11 @@ CANDIDATE_SCHEMA = dict(
 )
 
 
-def load_vectors():
-    """임베딩 폴더에서 chunk_id→L2 정규화된 벡터 행렬의 행 번호 대응을 읽어 온다."""
-    ids = [r["chunk_id"] for r in read_jsonl(EMB_DIR / "ids.jsonl")]
-    vecs = np.load(EMB_DIR / "vectors.npy").astype(np.float32)
+def load_vectors(model):
+    """모델의 임베딩 폴더에서 chunk_id→L2 정규화된 벡터 행렬의 행 번호 대응을 읽어 온다."""
+    emb_dir = embed_dir(model)
+    ids = [r["chunk_id"] for r in read_jsonl(emb_dir / "ids.jsonl")]
+    vecs = np.load(emb_dir / "vectors.npy").astype(np.float32)
     n = min(len(ids), len(vecs))
     vecs = vecs[:n]
     vecs /= np.maximum(np.linalg.norm(vecs, axis=1, keepdims=True), 1e-12)
@@ -56,9 +51,9 @@ def pick_test_courses(n=TEST_COURSES, seed=TEST_SEED, available=None):
     return sorted(picked[:n])
 
 
-def search(course_filter=None):
+def search(model, course_filter=None):
     """과목 조각별 상위 K 요소 조각을 찾아 과목 단위로 모으고 요소별 최고 유사도 순 상위 N개만 남긴다."""
-    row_of, vecs = load_vectors()
+    row_of, vecs = load_vectors(model)
     chunks = [c for c in read_jsonl(CHUNKS_PATH) if c["chunk_id"] in row_of]
     elems = [c for c in chunks if c["kind"] == "element"]
     queries = [c for c in chunks if c["kind"] != "element"
@@ -97,7 +92,7 @@ def search(course_filter=None):
 
 def main():
     """명령행 인자로 과목 범위를 정해 후보를 만들고 저장한 뒤 과목 수·후보 수·평균을 출력한다."""
-    require_embed_model()
+    model = require_embed_model()
     ap = argparse.ArgumentParser()
     ap.add_argument("--test", action="store_true", help=f"시험용 과목 {TEST_COURSES}개만 처리")
     ap.add_argument("--courses", nargs="+", help="처리할 과목코드 목록")
@@ -113,8 +108,8 @@ def main():
         course_filter = set(course_filter)
         print(f"과목 {len(course_filter)}개만 처리: {sorted(course_filter)}")
 
-    rows = check_rows(search(course_filter), CANDIDATE_SCHEMA, "candidates")
-    out = OUT_PATH if course_filter is None else TEST_OUT_PATH
+    rows = check_rows(search(model, course_filter), CANDIDATE_SCHEMA, "candidates")
+    out = candidates_path(course_filter is not None)
     write_jsonl(out, rows)
     n_course = len(Counter(r["course_code"] for r in rows))
     print(f"과목 {n_course}개, 후보 {len(rows)}개, 과목당 평균 후보 {len(rows) / max(n_course, 1):.1f}개 → {out}")

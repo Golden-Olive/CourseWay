@@ -1,10 +1,8 @@
 import re
 from collections import Counter
 
-from .config import GRAPH_DIR, NODES_DIR
+from .config import CHUNKS_PATH, NODES_DIR
 from .io_utils import check_rows, read_jsonl, write_jsonl
-
-CHUNKS_PATH = GRAPH_DIR / "work" / "chunks.jsonl"
 
 CHUNK_SCHEMA = dict(
     key=["chunk_id"],

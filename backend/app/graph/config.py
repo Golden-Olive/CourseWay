@@ -6,12 +6,41 @@ GRAPH_DIR = BACKEND_DIR / "graph"
 NODES_DIR = GRAPH_DIR / "nodes"
 EDGES_DIR = GRAPH_DIR / "edges"
 REPORTS_DIR = GRAPH_DIR / "reports"
+WORK_DIR = GRAPH_DIR / "work"
+CHUNKS_PATH = WORK_DIR / "chunks.jsonl"
 
 COURSES_JSON = DATA_DIR / "courses.json"
 NCS_KSA_CSV = DATA_DIR / "ncs_ksa_ability_attitude.csv"
 NCS_CLPOS_CSV = DATA_DIR / "ncs_clpos_unit.csv"
 NCS_JOB_TITLES_CSV = DATA_DIR / "ncs_job_titles.csv"
 NCS_JOB_TITLES_MAP_CSV = DATA_DIR / "ncs_job_titles_map.csv"
+
+
+
+def test_suffix(test):
+    """시험 모드(--test)면 파일 이름에 붙일 '_test'를, 아니면 빈 문자열을 돌려준다."""
+    return "_test" if test else ""
+
+
+def candidates_path(test=False):
+    """retrieve가 저장하고 judge가 읽는 후보 파일 경로(시험 모드는 따로 저장)."""
+    return WORK_DIR / f"candidates{test_suffix(test)}.jsonl"
+
+
+def judge_cache_path(test=False):
+    """judge의 판단 캐시 파일 경로."""
+    return WORK_DIR / f"judge_cache{test_suffix(test)}.jsonl"
+
+
+def course_element_path(test=False):
+    """judge가 만드는 과목-요소 엣지 파일 경로."""
+    return EDGES_DIR / f"course_element{test_suffix(test)}.jsonl"
+
+
+def embed_dir(model):
+    """임베딩 모델마다 따로 쓰는 폴더 경로(모델 이름이 비어 있으면 _unset)."""
+    return WORK_DIR / "embeddings" / (model or "_unset")
+
 
 # 능력단위코드 앞 10자리만 키로 쓴다(뒤 _19v4 같은 버전 접미사는 파일마다 다를 수 있음)
 UNIT_CODE_LEN = 10
