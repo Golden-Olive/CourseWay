@@ -11,8 +11,8 @@ import sys
 from .config import BACKEND_DIR   # python -m app.graph.xxx 를 실행할 위치(backend/)
 
 SKELETON_STEPS = ["build_ncs", "build_courses", "make_chunks"]
-MAIN_STEPS = ["embed", "retrieve", "judge", "export"]
-TEST_STEPS = {"retrieve", "judge", "export"}          # --test를 받는 단계
+MAIN_STEPS = ["embed", "retrieve", "judge", "aggregate", "export"]
+TEST_STEPS = {"retrieve", "judge", "aggregate", "export"}          # --test를 받는 단계
 
 
 def run_module(step, extra=()):
@@ -44,7 +44,7 @@ def confirm_judge(test):
 def run_pipeline(steps, description):
     """steps 목록을 옵션에 맞게 골라 순서대로 실행한다."""
     ap = argparse.ArgumentParser(description=description)
-    ap.add_argument("--test", action="store_true", help="retrieve, judge, export를 시험 모드로 실행")
+    ap.add_argument("--test", action="store_true", help="retrieve, judge, aggregate, export를 시험 모드로 실행")
     group = ap.add_mutually_exclusive_group()
     group.add_argument("--from", dest="from_step", choices=steps, metavar="단계명",
                        help="이 단계부터 끝까지 실행 (" + ", ".join(steps) + ")")

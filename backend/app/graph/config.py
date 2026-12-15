@@ -37,6 +37,11 @@ def course_element_path(test=False):
     return EDGES_DIR / f"course_element{test_suffix(test)}.jsonl"
 
 
+def course_unit_path(test=False):
+    """aggregate가 만드는 과목-능력단위 엣지 파일 경로."""
+    return EDGES_DIR / f"course_unit{test_suffix(test)}.jsonl"
+
+
 def embed_dir(model):
     """임베딩 모델마다 따로 쓰는 폴더 경로(모델 이름이 비어 있으면 _unset)."""
     return WORK_DIR / "embeddings" / (model or "_unset")
@@ -102,5 +107,11 @@ EDGE_SCHEMAS = {
     "unit_element": dict(
         file="unit_element.jsonl", key=["src", "dst"],
         fields=["src", "dst", "element_no"], lists=[],
+    ),
+    "course_unit": dict(
+        file="course_unit.jsonl", key=["src", "dst"],
+        fields=["src", "dst", "coverage", "max_score", "weight", "mean_score",
+                "n_high", "n_scored", "n_elements", "top_elements"],
+        lists=["top_elements"],
     ),
 }

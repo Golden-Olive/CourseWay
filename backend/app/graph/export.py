@@ -3,7 +3,7 @@ import json
 from collections import Counter
 from datetime import datetime
 
-from .config import EDGES_DIR, EDGE_SCHEMAS, GRAPH_DIR, NODES_DIR, NODE_SCHEMAS, course_element_path, judge_cache_path
+from .config import EDGES_DIR, EDGE_SCHEMAS, GRAPH_DIR, NODES_DIR, NODE_SCHEMAS, course_element_path, course_unit_path, judge_cache_path
 from .io_utils import read_jsonl, write_jsonl
 
 EXPORT_DIR = GRAPH_DIR / "export"
@@ -16,6 +16,7 @@ EDGE_ENDS = {
     "segment_unit": ("segment", "unit"),
     "unit_element": ("unit", "element"),
     "course_element": ("course", "element"),
+    "course_unit": ("course", "unit"),
 }
 COURSE_ELEMENT_PROPS = ["score", "evidence", "best_sim", "hit_weeks", "judge_model", "prompt_version"]
 NOT_YET = {"nodes": ["topic"], "edges": ["course_job", "course_course", "course_topic"]}
@@ -30,6 +31,8 @@ def edge_path(name, test):
     """엣지 종류의 입력 파일 경로를 돌려준다(course_element는 --test면 _test 파일)."""
     if name == "course_element":
         return course_element_path(test)
+    if name == "course_unit":
+        return course_unit_path(test)
     return EDGES_DIR / EDGE_SCHEMAS[name]["file"]
 
 
