@@ -2,7 +2,7 @@
 
 각 단계는 하위 프로세스(python -m app.graph.단계)로 실행한다. 기존 모듈이 argparse와 sys.exit를 쓰기 때문에
 함수를 직접 부르면 한 단계의 종료가 전체를 끊거나 인자가 섞일 수 있어 프로세스를 나눈다.
-이미 만든 결과는 각 단계의 이어서하기 기능이 처리하므로 여기서는 건너뛰기를 따로 판단하지 않는다.
+이어서 하기(이미 만든 결과를 재사용)는 embed와 judge만 지원한다. 나머지 단계는 다시 만들어 덮어쓰며, 여기서는 건너뛰기를 따로 판단하지 않는다.
 """
 import argparse
 import subprocess
@@ -24,7 +24,8 @@ def run_module(step, extra=()):
 
 def fail(step, code):
     print(f"\n[중단] '{step}' 단계에서 실패했습니다(종료 코드 {code}). 원인을 해결한 뒤 "
-          f"--from {step} 로 이 단계부터 다시 실행하세요. 이미 끝난 단계는 건너뜁니다.", flush=True)
+          f"--from {step} 로 이 단계부터 다시 실행하세요. 앞 단계는 다시 하지 않습니다. "
+          f"이어서 하기는 embed와 judge만 되고, 나머지 단계는 다시 만들어 덮어씁니다.", flush=True)
     sys.exit(code or 1)
 
 

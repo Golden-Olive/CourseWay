@@ -21,7 +21,8 @@ import sys
 from collections import Counter, defaultdict
 
 from .config import EDGES_DIR, NODES_DIR, course_element_path, course_unit_path
-from .io_utils import read_jsonl, write_jsonl
+from .config import EDGE_SCHEMAS
+from .io_utils import check_rows, read_jsonl, write_jsonl
 
 HIGH = 2      # 이 점수 이상이면 '커버한 요소'
 TOP_N = 3     # 근거로 담을 요소 수
@@ -73,6 +74,8 @@ def main():
         courses.add(course)
 
     out = course_unit_path(args.test)
+    # 스키마 검사(속성·순서·키 중복) 후 저장. write_edges는 시험 모드 경로를 못 쓰므로 check_rows + write_jsonl로 한다.
+    rows = check_rows(rows, EDGE_SCHEMAS["course_unit"], "edge:course_unit")
     write_jsonl(out, rows)
 
     print(f"입력: {src}")
