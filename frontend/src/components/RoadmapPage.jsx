@@ -1,22 +1,66 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import catalog from '../data/catalog.json'
 import { findJob } from '../data/jobs.js'
 import { loadPlan, savePlan } from '../plan.js'
 import JobPicker from './JobPicker.jsx'
 import RoadBar from './RoadBar.jsx'
+import SemesterDetail from './SemesterDetail.jsx'
 
 const LABELS = ['1-1', '1-2', '2-1', '2-2', '3-1', '3-2', '4-1', '4-2']
 const GRADUATION = 130
 const requiredByName = new Map(catalog.flat().map((c) => [c.name, c.required]))
 const creditsByName = new Map(catalog.flat().map((c) => [c.name, c.credits]))
 
+// 숫자가 0(또는 이전 값)에서 목표 값까지 부드럽게 올라간다
+function useCountUp(target, ms = 800) {
+  const [v, setV] = useState(0)
+  const from = useRef(0)
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      from.current = target
+      setV(target)
+      return
+    }
+    const start = performance.now()
+    const a = from.current
+    let raf
+    const tick = (t) => {
+      const p = Math.min(1, (t - start) / ms)
+      const val = Math.round(a + (target - a) * (1 - Math.pow(1 - p, 3)))
+      from.current = val
+      setV(val)
+      if (p < 1) raf = requestAnimationFrame(tick)
+    }
+    raf = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(raf)
+  }, [target, ms])
+  return v
+}
+
 export default function RoadmapPage({ user }) {
   const [plan, setPlan] = useState(() => loadPlan(user.studentId))
   const [picking, setPicking] = useState(() => !loadPlan(user.studentId).jobId)
   const [saved, setSaved] = useState(false)
+  // 학기 상세: detail은 펼친 학기 번호(없으면 null), closing은 접히는 중
+  const [detail, setDetail] = useState(null)
+  const [closing, setClosing] = useState(false)
+  const [bugiWalking, setBugiWalking] = useState(false)
+  const semRefs = useRef([])
+  const startClose = () => setClosing(true)
+  const openDetail = (s) => {
+    setClosing(false)
+    setDetail(s)
+  }
+  useEffect(() => {
+    if (detail === null) return
+    const onKey = (e) => e.key === 'Escape' && startClose()
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [detail])
 
   const found = plan.jobId ? findJob(plan.jobId) : null
   const job = found?.job ?? null
+  const field = found?.field ?? null
 
   // 현재 학기 번호(0~7). 이보다 앞선 학기는 이미 들은 학기라 바꿀 수 없다.
   const current = ((user.grade ?? 1) - 1) * 2 + ((user.semester ?? 1) - 1)
@@ -49,25 +93,40 @@ export default function RoadmapPage({ user }) {
   const ncsGot = ncs?.reduce((a, u) => a + u.got, 0) ?? 0
   const ncsNeed = ncs?.reduce((a, u) => a + u.need, 0) ?? 0
 
+  const shownCredits = useCountUp(totalCredits)
+  const shownNcs = useCountUp(ncsGot)
+
   return (
-    <main className="roadmap">
+    <main className={`roadmap${job ? ' titled' : ''}`}>
+      {!job && (
       <div className="rm-title">
-        <h1>{job ? job.name : '직업을 선택해 주세요'}</h1>
+        <h1 key={'t-' + (job?.id ?? 'none')}>{job ? job.name : '직업을 선택해 주세요'}</h1>
         <button className="pill" onClick={() => setPicking(true)}>
           {job ? '직업 바꾸기' : '직업 선택하기'}
         </button>
         {job && saved && <span className="saved">자동 저장됨</span>}
       </div>
+      )}
 
       {job && (
-        <div className="rm-body">
+        <div className="rm-body" key={'b-' + job.id}>
+          <div className={`rm-left${detail !== null && !closing ? ' open' : ''}`} style={{ '--field': found.field.color }}>
+          <h2 className="rm-hello" key={'h-' + job.id}>{user.name} 님의 진로로드맵</h2>
+          <div className="rm-stage">
           <div className="semesters">
             {LABELS.map((label, s) => {
               const past = s < current
               return (
-                <section key={label} className={`sem${past ? ' past' : ''}${s === current ? ' now' : ''}`}>
-                  <header>
+                <section
+                  key={label}
+                  ref={(el) => (semRefs.current[s] = el)}
+                  className={`sem${past ? ' past' : ''}${s === current ? ' now' : ''}`}
+                  style={{ '--i': s }}
+                  onClick={() => openDetail(s)}
+                >
+                  <header role="button" tabIndex={0} aria-label={`${label} 학기 자세히 보기`} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), openDetail(s))}>
                     <h2>{label}</h2>
+                    <span className="chev">›</span>
                     {s === current && <span className="badge">현재 학기</span>}
                     {past && <span className="lock">이수 완료</span>}
                     <em>{semCredits(s)}학점</em>
@@ -76,13 +135,12 @@ export default function RoadmapPage({ user }) {
                     {rowsOf(s).map((c) => (
                       <li key={c.name}>
                         {past ? (
-                          <span className="course done">{c.name}</span>
+                          <span className="course done"><span className="cn">{c.name}</span>{c.required && <u>필수</u>}</span>
                         ) : (
-                          <button className={selected.has(c.name) ? 'course on' : 'course'} aria-pressed={selected.has(c.name)} onClick={() => toggle(c.name)}>
-                            {c.name}
+                          <span className={selected.has(c.name) ? 'course on' : 'course'}>
+                            <span className="cn">{c.name}</span>
                             {c.required && <u>필수</u>}
-                            {!selected.has(c.name) && <i>+</i>}
-                          </button>
+                          </span>
                         )}
                       </li>
                     ))}
@@ -91,59 +149,90 @@ export default function RoadmapPage({ user }) {
               )
             })}
           </div>
+          {detail !== null && (
+            <SemesterDetail
+              s={detail}
+              labels={LABELS}
+              current={current}
+              rows={rowsOf(detail)}
+              past={detail < current}
+              selected={selected}
+              ncs={ncs}
+              closing={closing}
+              bugiWalking={bugiWalking}
+              getOrigin={(i) => semRefs.current[i]?.getBoundingClientRect()}
+              getNameRect={(i, j) => semRefs.current[i]?.querySelectorAll('li')[j]?.querySelector('.cn')?.getBoundingClientRect()}
+              onPick={setDetail}
+              onToggle={toggle}
+              onBack={startClose}
+              onClosed={() => {
+                setDetail(null)
+                setClosing(false)
+              }}
+            />
+          )}
+          </div>
+          </div>
 
-          <aside className="panel">
-            <h3>추천 트랙</h3>
-            {job.tracks.length ? (
-              <ul className="tracks">
-                {job.tracks.map((t) => (
-                  <li key={t}>{t}</li>
-                ))}
-              </ul>
-            ) : (
-              <p className="muted">준비 중이에요</p>
-            )}
-            <hr />
-            <h3>졸업학점</h3>
-            <p className="big">
-              {totalCredits}
-              <span> / {GRADUATION}</span>
-            </p>
-            <div className="bar">
-              <u style={{ width: `${Math.min(100, (totalCredits / GRADUATION) * 100)}%` }} />
-            </div>
-            {totalCredits < GRADUATION && <p className="short">{GRADUATION - totalCredits}학점 부족</p>}
-            <hr />
-            <h3>직무역량 · NCS</h3>
-            {ncs ? (
-              <>
-                <p className="big">
-                  {ncsGot}
-                  <span> / {ncsNeed}</span>
-                </p>
-                {ncs.map((u) => (
-                  <div key={u.name} className="unit">
-                    <p>
-                      {u.name}
-                      <s>
-                        {u.got}/{u.need}
-                      </s>
-                    </p>
-                    <div className="bar small">
-                      <u style={{ width: `${(u.got / u.need) * 100}%` }} />
-                    </div>
-                  </div>
-                ))}
-              </>
-            ) : (
-              <p className="muted">이 직업의 직무역량 데이터는 준비 중이에요</p>
-            )}
+          <aside className="panel" style={{ '--field': found.field.color }}>
+            <section className="job-sec">
+              <div className="job-head">
+                <h3>선택한 직업</h3>
+                <button className="pill sm" onClick={() => setPicking(true)}>
+                  직업 바꾸기
+                </button>
+                {saved && <span className="saved">자동 저장됨</span>}
+              </div>
+              <p className="job-name" key={'t-' + job.id}><mark>{job.name}</mark></p>
+            </section>
+            <section>
+              <h3>추천 트랙</h3>
+              {job.tracks.length ? (
+                <ul className="tracks">
+                  {job.tracks.map((t) => (
+                    <li key={t}>{t}</li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="muted">준비 중</p>
+              )}
+            </section>
+            <section>
+              <h3>졸업학점</h3>
+              <p className="big">
+                {shownCredits}
+                <span> / {GRADUATION}</span>
+              </p>
+            </section>
+            <section>
+              <h3>직무역량 · NCS</h3>
+              {ncs ? (
+                <>
+                  <p className="big">
+                    {shownNcs}
+                    <span> / {ncsNeed}</span>
+                  </p>
+                  <ul className="units">
+                    {ncs.map((u) => (
+                      <li key={u.name}>
+                        {u.name}
+                        <s>
+                          {u.got}/{u.need}
+                        </s>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              ) : (
+                <p className="muted">이 직업의 직무역량 데이터는 준비 중</p>
+              )}
+            </section>
           </aside>
         </div>
       )}
 
       {!job && <div className="rm-empty" />}
-      <RoadBar labels={LABELS} current={current} goal={job ? job.name : '목표 직업'} />
+      <RoadBar key={'r-' + (job?.id ?? 'none')} labels={LABELS} current={current} focus={detail !== null && !closing ? detail : null} onWalk={setBugiWalking} goal={job ? job.name : '목표 직업'} />
       {picking && <JobPicker currentJobId={plan.jobId} onPick={pickJob} onClose={() => setPicking(false)} />}
     </main>
   )
