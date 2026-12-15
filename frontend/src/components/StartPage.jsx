@@ -2,6 +2,11 @@ import { useEffect, useState } from 'react'
 
 let played = false // 새로고침하기 전까지는 한 번만 재생
 
+// 한성대학교를 눌렀을 때처럼 애니메이션을 다시 보여주고 싶을 때 쓴다
+export function replayIntro() {
+  played = false
+}
+
 // 한 걸음이 시작될 때 발이 땅에 닿고 발자국이 찍힌다.
 // x, y, w는 부기 그림 기준 %, s는 그 시점에 부기가 아직 남은 걸음 수, t는 찍히는 시각
 const FOOTPRINTS = [
