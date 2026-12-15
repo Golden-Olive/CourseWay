@@ -11,7 +11,7 @@ export default function Header({ user, onLogin, onLogout, onHome }) {
       {user ? (
         <div className="account">
           <span>
-            <b>{user.name}</b> · {user.department}
+            <b>{user.name}</b> · {user.grade ?? 1}학년 {user.semester ?? 1}학기
           </span>
           <button className="link" onClick={onLogout}>
             로그아웃

@@ -31,7 +31,7 @@ export default function App() {
   return (
     <>
       <Header user={user} onLogin={() => setLoginFrom('header')} onLogout={handleLogout} onHome={() => setPage('start')} />
-      {page === 'roadmap' && user ? <RoadmapPage user={user} /> : <StartPage onStart={handleStart} />}
+      {page === 'roadmap' && user ? <RoadmapPage key={user.studentId} user={user} /> : <StartPage onStart={handleStart} />}
       {loginFrom && <LoginModal onLogin={handleLogin} onClose={() => setLoginFrom(null)} />}
     </>
   )
