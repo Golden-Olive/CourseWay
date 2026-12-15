@@ -333,3 +333,340 @@ button.course:hover { background: #eaf0ff; color: var(--blue); }
 .card-icon svg { width: 5.25rem; height: 5.25rem; }
 .card-icon.emoji { font-size: 4rem; }
 .card-desc { padding-top: 0.375rem; min-height: 4rem; }
+
+/* ===== 메인 시안(피그마) 맞춤: 선으로 나눈 학기 격자 + 평평한 오른쪽 패널 ===== */
+.rm-body { grid-template-columns: 1fr 21rem; gap: 0; padding: 1.75rem 5rem 0; }
+.semesters { column-gap: 0; row-gap: 3.5rem; padding-right: 2.5rem; }
+.sem { position: relative; border-top: 0; padding: 0 1.75rem; }
+.sem:nth-child(4n+1) { padding-left: 0; }
+.sem:not(:nth-child(4n)) { border-right: 0.0625rem solid #d5deee; }
+.sem:nth-child(4n) { padding-right: 0; }
+.sem:nth-child(5)::before { content: ''; position: absolute; left: 0; top: -1.75rem; width: 400%; height: 0.0625rem; background: #d5deee; }
+.sem.now { background: none; margin: 0; border-radius: 0; padding: 0 1.75rem; }
+.sem.now:nth-child(4n+1) { padding-left: 0; }
+.sem header { gap: 0.5rem; margin-bottom: 1rem; }
+.sem h2 { font-size: 2.625rem; line-height: 1.15; font-weight: 700; color: var(--ink); }
+.sem.now h2 { color: var(--blue); }
+.sem.past h2 { color: var(--ink); }
+.sem header .chev { font-size: 1.25rem; color: #a9b4c8; }
+.sem header em { font-size: 1.0625rem; color: #7c879c; }
+.badge { font-size: 0.8125rem; padding: 0.25rem 0.75rem; }
+.lock { font-size: 0.8125rem; background: #eef1f7; color: #7c879c; }
+.sem ul { gap: 0; }
+.course { gap: 0.4375rem; padding: 0; margin: 0; height: 2.25rem; font-size: 1.125rem; font-weight: 400; color: #a7b0c2; border-radius: 0; }
+button.course:hover { background: none; color: var(--blue); }
+.course.on, .course.done { color: var(--ink); font-weight: 400; }
+.course.done { cursor: default; }
+.course u { background: none; padding: 0; border-radius: 0; font-size: 0.8125rem; font-weight: 400; color: #7c879c; }
+.course i { margin-left: 0; font-size: 1.25rem; color: #8a95aa; }
+
+.panel { background: none; box-shadow: none; border-radius: 0; border-left: 0.0625rem solid #b4c2de; padding: 0 0 0 2.5rem; margin-top: 0.25rem; display: grid; gap: 2.75rem; align-content: start; }
+.panel h3 { font-size: 0.9375rem; color: var(--ink); font-weight: 700; margin-bottom: 0.5rem; }
+.panel .big { font-size: 4rem; line-height: 1.1; font-weight: 700; color: var(--blue); }
+.panel .big span { font-size: 1.875rem; color: #8a95aa; font-weight: 400; }
+.panel .muted { color: #8a95aa; font-size: 1rem; }
+.tracks { display: grid; gap: 0.25rem; }
+.tracks li { background: none; padding: 0; border-radius: 0; color: var(--ink); font-size: 1.25rem; line-height: 1.5; }
+.units { list-style: none; display: grid; gap: 0.5rem; margin-top: 1.25rem; }
+.units li { display: flex; justify-content: space-between; font-size: 1rem; color: var(--ink); }
+.units s { text-decoration: none; color: #6b7890; }
+
+/* 학기 칸에 마우스를 올리면 흰 카드로 떠오른다 */
+.sem { isolation: isolate; }
+.sem::after { content: ''; position: absolute; inset: -1.25rem -1.5rem -1rem; z-index: -1; background: #fff; border-radius: 1.5rem; box-shadow: 0 0.75rem 2.5rem rgba(18, 26, 48, .10); opacity: 0; transform: scale(.98); transition: opacity .18s, transform .18s; pointer-events: none; }
+.sem:hover { z-index: 2; }
+.sem:hover::after { opacity: 1; transform: none; }
+.sem:hover, .sem:hover:nth-child(4n+1), .sem:hover:nth-child(4n) { border-right-color: transparent; }
+
+/* 선택한 과목은 파란 글씨로 또렷하게 (이수 완료 과목은 그대로) */
+.course.on { color: var(--blue); font-weight: 500; }
+
+/* 학기 호버 다듬기: 칸 밖으로 넘치지 않고, 부드럽게 떠오르며 안쪽이 차례로 반응한다 */
+.sem::after { inset: -0.75rem 0.5rem -0.75rem 0.5rem; background: linear-gradient(#fff, #f6f9ff); border-radius: 1.5rem; box-shadow: 0 0 0 0.0625rem #dbe6fb, 0 1rem 2.5rem rgba(10, 85, 224, .10); opacity: 0; transform: translateY(0.375rem) scale(.965); transition: opacity .25s ease, transform .45s cubic-bezier(.34, 1.56, .64, 1); }
+.sem:nth-child(4n+1)::after { left: -1.25rem; }
+.sem:nth-child(4n)::after { right: -1.25rem; }
+.sem:hover::after { opacity: 1; transform: none; }
+.sem:hover, .sem:hover:nth-child(4n+1), .sem:hover:nth-child(4n) { border-right-color: #d5deee; }
+.sem h2 { transition: color .25s, transform .35s cubic-bezier(.34, 1.56, .64, 1); transform-origin: left center; }
+.sem:hover h2 { color: var(--blue); transform: scale(1.04); }
+.sem header .chev { display: inline-block; transition: transform .35s cubic-bezier(.34, 1.56, .64, 1), color .25s; }
+.sem:hover header .chev { transform: translateX(0.375rem); color: var(--blue); }
+.sem li { transition: transform .3s cubic-bezier(.22, 1, .36, 1); }
+.sem:hover li { animation: li-in .38s cubic-bezier(.22, 1, .36, 1) both; }
+.sem:hover li:nth-child(1) { animation-delay: .02s; } .sem:hover li:nth-child(2) { animation-delay: .05s; }
+.sem:hover li:nth-child(3) { animation-delay: .08s; } .sem:hover li:nth-child(4) { animation-delay: .11s; }
+.sem:hover li:nth-child(5) { animation-delay: .14s; } .sem:hover li:nth-child(6) { animation-delay: .17s; }
+.sem:hover li:nth-child(7) { animation-delay: .2s; } .sem:hover li:nth-child(8) { animation-delay: .23s; }
+@keyframes li-in { from { opacity: .35; transform: translateX(-0.5rem); } to { opacity: 1; transform: none; } }
+button.course { transition: color .15s, transform .2s cubic-bezier(.34, 1.56, .64, 1); }
+button.course:hover { transform: translateX(0.25rem); }
+@media (prefers-reduced-motion: reduce) { .sem::after, .sem h2, .sem header .chev, .sem li, button.course { transition: none; animation: none !important; } }
+
+/* 추천 트랙을 큰 숫자 못지않게 눈에 띄게 */
+.panel h3 { font-size: 1rem; }
+.tracks { gap: 0.125rem; }
+.tracks li { font-size: 1.625rem; font-weight: 800; line-height: 1.4; letter-spacing: -0.01em; word-break: keep-all; }
+.tracks li:first-child { color: var(--blue); }
+
+/* 학기 호버: 현재 학기·이수 완료 뱃지도 화살표와 함께 움직인다 */
+.sem header .badge, .sem header .lock { display: inline-block; transition: transform .35s cubic-bezier(.34, 1.56, .64, 1); }
+.sem:hover header .badge, .sem:hover header .lock { transform: translateX(0.375rem); }
+@media (prefers-reduced-motion: reduce) { .sem header .badge, .sem header .lock { transition: none; } }
+
+/* ===== 하단 길: 시안처럼 도톰한 길 + 지나온 구간은 하얗게 + 가운데 하늘색 점선 ===== */
+.roadmap { height: calc(100vh - var(--header)); min-height: 0; }
+.rm-body { min-height: 0; }
+.roadbar { flex: 0 1 12.5rem; min-height: 9rem; }
+.roadbar .wave { fill: #0a3a99; }
+.roadbar .road-bed { fill: none; stroke: rgba(255, 255, 255, .25); stroke-width: 1.25rem; stroke-linecap: round; stroke-linejoin: round; }
+.roadbar .road-done { fill: none; stroke: #fff; stroke-width: 1.25rem; stroke-linecap: round; stroke-linejoin: round; }
+.roadbar .road { fill: none; stroke: #6fe0f5; stroke-width: 2; stroke-dasharray: 7 7; stroke-linecap: butt; opacity: 1; }
+.node { gap: 0; color: rgba(255, 255, 255, .75); font-size: 1rem; font-weight: 400; }
+.node i { width: 1.25rem; height: 1.25rem; background: #fff; border: 0.1875rem solid #5c84d6; box-sizing: border-box; position: relative; }
+.node.done i, .node.todo i { background: #fff; }
+.node.now i { width: 1.5rem; height: 1.5rem; background: #fff; border: 0.3125rem solid #6fe0f5; }
+.node.goal i { background: #fff; border-color: #6fe0f5; }
+.node span { top: 1.875rem; }
+.node.now span { color: #fff; font-weight: 700; font-size: 1.125rem; top: 2.125rem; }
+.node.goal span { color: #fff; font-weight: 700; font-size: 1.125rem; }
+.node .flag { position: absolute; left: calc(50% - 0.0625rem); bottom: 50%; width: 2.75rem; height: 2.75rem; }
+.road-bugi { width: 6.25rem; margin-top: 0.25rem; }
+.node.goal span { top: 2.25rem; }
+
+/* 길 높이를 줄이고, 부기는 좌우반전, 깃발은 도착 원 위에 세운다 */
+.roadbar { flex: 0 1 9.75rem; min-height: 7.5rem; }
+.road-bugi { transform: translate(-50%, -100%) scaleX(-1); }
+.node .flag { bottom: calc(100% - 0.125rem); }
+.node .flag { width: 3.5rem; height: 3.5rem; }
+
+/* 선택한 과목: 파란색 대신 진한 검정 + 살짝 굵게 (눈이 편하게) */
+.course.on { color: var(--ink); font-weight: 600; }
+
+/* 깃발은 도착 원 바로 위에 (길 전체에 적용되는 svg 규칙을 덮어쓴다) */
+.roadbar .node .flag { top: auto; right: auto; inset: auto; left: calc(50% - 0.0625rem); bottom: calc(100% - 0.125rem); width: 3.5rem; height: 3.5rem; }
+/* 부기는 원에서 띄워서, 현재 학기 위의 삼각 표시 위에 선다 */
+.node .pin { position: absolute; left: 50%; bottom: calc(100% + 0.15rem); transform: translateX(-50%); width: 0; height: 0; border-left: 0.5rem solid transparent; border-right: 0.5rem solid transparent; border-top: 0.65rem solid #6fe0f5; }
+.road-bugi { margin-top: -1.3rem; }
+.roadbar .node .flag { width: 5rem; height: 5rem; bottom: calc(100% - 0.05rem); }
+/* 깃발은 파도(파란 영역) 안에 들어오게 하고, 깃대 외곽선 대신 아주 옅은 그림자만 둔다 */
+.roadbar .node .flag { width: 4.25rem; height: 4.25rem; filter: drop-shadow(0 0.0625rem 0.125rem rgba(10, 30, 90, .35)); }
+.roadbar .node .flag { width: 4rem; height: 4rem; }
+.roadbar .node .flag { width: 3.75rem; height: 3.75rem; }
+
+/* 직업 바꾸기: 평소엔 회색, 마우스를 올리면 파랗게 */
+.pill { border-color: #c5cddc; color: #7c879c; }
+.pill:hover { background: var(--blue); border-color: var(--blue); color: #fff; }
+
+/* ===== 직업 분야별 강조색 (RoadmapPage가 --blue·--deep·--glow 를 덮어쓴다) ===== */
+.overlay { --blue: #0f5be8; }   /* 직업 선택 창은 항상 기본 파랑 */
+.roadbar .wave { fill: var(--deep, #0a3a99); transition: fill .4s; }
+.roadbar .road { stroke: var(--glow, #6fe0f5); }
+.node.now i, .node.goal i { border-color: var(--glow, #6fe0f5); }
+.node .pin { border-top-color: var(--glow, #6fe0f5); }
+.flag-cloth { fill: var(--glow, #6fe0f5); }
+.panel { border-left-color: color-mix(in srgb, var(--blue) 38%, #fff); }
+.sem::after { background: linear-gradient(#fff, color-mix(in srgb, var(--blue) 5%, #fff)); box-shadow: 0 0 0 0.0625rem color-mix(in srgb, var(--blue) 20%, #fff), 0 1rem 2.5rem color-mix(in srgb, var(--blue) 14%, transparent); }
+
+/* ===== 대시보드가 펼쳐지는 등장 애니메이션 (새로고침·직업 변경 때) ===== */
+@keyframes rise { from { opacity: 0; translate: 0 1.25rem; } to { opacity: 1; translate: 0 0; } }
+@keyframes slide-in { from { opacity: 0; translate: 1.5rem 0; } to { opacity: 1; translate: 0 0; } }
+@keyframes wave-up { from { translate: 0 100%; } to { translate: 0 0; } }
+@keyframes reveal { from { scale: 0 1; } to { scale: 1 1; } }
+@keyframes node-pop { from { opacity: 0; scale: .3; } to { opacity: 1; scale: 1; } }
+@keyframes sway { 0%, 100% { rotate: -3deg; } 50% { rotate: 4deg; } }
+.rm-title h1 { animation: rise .55s cubic-bezier(.22, 1, .36, 1) backwards; }
+.rm-title .pill { animation: rise .55s cubic-bezier(.22, 1, .36, 1) .08s backwards; }
+.sem { animation: rise .6s cubic-bezier(.22, 1, .36, 1) backwards; animation-delay: calc(0.12s + var(--i, 0) * 0.07s); }
+.panel > section { animation: slide-in .6s cubic-bezier(.22, 1, .36, 1) backwards; }
+.panel > section:nth-child(1) { animation-delay: .35s; }
+.panel > section:nth-child(2) { animation-delay: .45s; }
+.panel > section:nth-child(3) { animation-delay: .55s; }
+.roadbar .wave { animation: wave-up .8s cubic-bezier(.22, 1, .36, 1) .1s backwards; }
+.roadbar .reveal { transform-box: view-box; transform-origin: 0 0; animation: reveal 1.3s cubic-bezier(.45, 0, .2, 1) .45s backwards; }
+.node { animation: node-pop .45s cubic-bezier(.34, 1.56, .64, 1) backwards; animation-delay: calc(0.5s + var(--n, 0) * 0.1s); }
+.road-bugi { transition: left 1.4s cubic-bezier(.45, 0, .25, 1), top 1.4s cubic-bezier(.45, 0, .25, 1); animation: rise .6s cubic-bezier(.22, 1, .36, 1) .3s backwards; }
+.road-bugi.walking { animation: sway .45s ease-in-out .9s infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .rm-title h1, .rm-title .pill, .sem, .panel > section, .roadbar .wave, .roadbar .reveal, .node, .road-bugi, .road-bugi.walking { animation: none; transition: none; }
+}
+.rm-title h1 { color: var(--ink); }
+.road-bugi { transition: none; }
+
+/* 길 위의 부기: 걸을 때는 왼발·가운데·오른발 그림을 번갈아 보여준다 (모두 좌우반전) */
+.road-bugi { transform: translate(-50%, -100%); transition: none; }
+.road-bugi.walking { transition: left .45s linear, top .45s linear; }
+.road-bugi img { position: absolute; inset: 0; width: 100%; height: 100%; transform: scaleX(-1); }
+.road-bugi img.base { position: relative; display: block; width: 100%; height: auto; }
+.road-bugi.walking { animation: rise .6s cubic-bezier(.22, 1, .36, 1) .3s backwards; }
+
+/* ===== 학기 상세 (카드가 커지며 화면을 차지) ===== */
+.rm-left { position: relative; min-width: 0; display: flex; flex-direction: column; }
+.rm-left .semesters { flex: 1; transition: transform .6s cubic-bezier(.22, 1, .36, 1), opacity .45s ease; transform-origin: center; }
+.rm-left.open .semesters { transform: scale(.96); opacity: .35; }
+.sem { cursor: pointer; }
+.sem header { cursor: pointer; }
+.sem header:focus-visible { outline: 0.1875rem solid #9bbcff; outline-offset: 0.25rem; border-radius: 0.5rem; }
+.sem .course { cursor: pointer; }
+
+.detail { position: absolute; inset: 0 2.5rem 0 0; z-index: 20; background: var(--bg, #fff); display: flex; flex-direction: column; padding: 0 0 0.25rem; will-change: clip-path; }
+.d-back { align-self: flex-start; display: inline-flex; align-items: center; gap: 0.5rem; height: 2.5rem; padding: 0 1.125rem 0 0.875rem; border: 0.0625rem solid #c9d2e3; border-radius: 99rem; background: #fff; color: #2a3346; font-size: 1.0625rem; cursor: pointer; transition: background .2s, border-color .2s, color .2s, transform .3s cubic-bezier(.34, 1.56, .64, 1); }
+.d-back svg { width: 0.625rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; transition: transform .3s cubic-bezier(.34, 1.56, .64, 1); }
+.d-back:hover { background: #eef3ff; border-color: var(--blue); color: var(--blue); }
+.d-back:hover svg { transform: translateX(-0.25rem); }
+
+.d-head { display: flex; align-items: flex-end; gap: 1.25rem; margin: 0.875rem 0 1.125rem; }
+.d-sem { font-size: 3.5rem; line-height: 1; font-weight: 700; color: var(--blue); animation: d-slide .5s cubic-bezier(.22, 1, .36, 1) backwards; }
+.d-now { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 1.0625rem; color: var(--blue); padding-bottom: 0.5rem; }
+.d-now::before { content: ''; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--blue); }
+.d-pills { margin-left: auto; display: flex; gap: 0.5rem; }
+.d-pills button { width: 4.75rem; height: 2.625rem; border-radius: 99rem; border: 0.0625rem solid #e3e7ef; background: #fff; color: #8a93a6; font-size: 1.0625rem; cursor: pointer; transition: background .25s, color .25s, border-color .25s, transform .3s cubic-bezier(.34, 1.56, .64, 1); }
+.d-pills button:hover { color: var(--blue); border-color: #b8caf3; transform: translateY(-0.125rem); }
+.d-pills button.on { background: var(--blue); border-color: var(--blue); color: #fff; font-weight: 700; }
+
+.d-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(4, 1fr); grid-auto-rows: 1fr; gap: 1rem 1.75rem; padding-bottom: 0.75rem; }
+.d-card { position: relative; display: flex; flex-direction: column; min-height: 0; border: 0.0625rem solid #e3e7ef; border-radius: 1.25rem; background: #fff; padding: 1.25rem 1.5rem 1rem; cursor: pointer; animation: d-card .6s cubic-bezier(.22, 1, .36, 1) backwards; animation-delay: calc(.25s + var(--i) * .05s); transition: border-color .25s, box-shadow .3s, background .25s, transform .35s cubic-bezier(.34, 1.56, .64, 1); }
+.d-card.past { cursor: default; background: #fafbfd; }
+.d-card:hover { z-index: 3; border-color: #b8caf3; box-shadow: 0 0.75rem 2rem rgba(20, 80, 210, .10); transform: translateY(-0.25rem); }
+.d-card.past:hover { box-shadow: none; transform: none; border-color: #e3e7ef; }
+.d-card.on { border-color: var(--blue); background: linear-gradient(#fff, #f5f8ff); box-shadow: 0 0 0 0.0625rem var(--blue); }
+.d-card:focus-visible { outline: 0.1875rem solid #9bbcff; outline-offset: 0.125rem; }
+.d-top { display: flex; align-items: center; gap: 0.5rem; }
+.d-top h3 { font-size: 1.4375rem; line-height: 1.25; font-weight: 700; color: #0f1b33; letter-spacing: -0.01em; }
+.d-top u { text-decoration: none; font-size: 0.8125rem; color: #8a93a6; }
+.d-mark { margin-left: auto; display: grid; place-items: center; min-width: 1.75rem; height: 1.75rem; border-radius: 99rem; border: 0.0625rem solid #d3dae8; color: #9aa3b5; font-size: 1.125rem; line-height: 1; transition: background .25s, color .25s, border-color .25s, transform .35s cubic-bezier(.34, 1.56, .64, 1); }
+.d-card:hover .d-mark { color: var(--blue); border-color: var(--blue); }
+.d-card.on .d-mark { background: var(--blue); border-color: var(--blue); color: #fff; font-size: 1rem; transform: scale(1.08); }
+.d-card.past .d-mark { border: 0; padding: 0 0.125rem; font-size: 0.875rem; color: #8a93a6; }
+.d-desc { margin-top: 0.625rem; font-size: 1.0625rem; line-height: 1.55; color: #4a5368; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; word-break: keep-all; }
+.d-rel { margin-top: auto; border-top: 0.0625rem solid #e3e7ef; padding-top: 0.75rem; }
+.d-rel h4 { font-size: 0.875rem; font-weight: 700; color: #8a93a6; margin-bottom: 0.375rem; }
+.d-rel ul { list-style: none; display: grid; gap: 0.1875rem; }
+.d-rel li { position: relative; width: fit-content; display: flex; align-items: center; gap: 0.625rem; font-size: 1.0625rem; line-height: 1.5; color: #2a3346; cursor: default; transition: color .2s; }
+.d-rel li::before { content: ''; width: 0.4375rem; height: 0.4375rem; border-radius: 50%; background: #9aa3b5; transition: background .2s, transform .3s cubic-bezier(.34, 1.56, .64, 1); }
+.d-rel li:hover { color: var(--blue); }
+.d-rel li:hover::before { background: var(--blue); transform: scale(1.3); }
+.d-rel .none { font-size: 1rem; color: #aab2c3; }
+
+.tip { position: absolute; left: -0.5rem; bottom: calc(100% + 0.75rem); width: 21rem; z-index: 30; background: #eef3ff; border-radius: 1rem; padding: 1.1rem 1.4rem 1rem; box-shadow: 0 0.75rem 2rem rgba(15, 27, 51, .10); opacity: 0; transform: translateY(0.5rem) scale(.97); transform-origin: 2rem 100%; pointer-events: none; transition: opacity .18s, transform .3s cubic-bezier(.34, 1.56, .64, 1); white-space: normal; cursor: default; }
+.tip::after { content: ''; position: absolute; left: 1.75rem; bottom: -0.5rem; width: 1rem; height: 1rem; background: #eef3ff; transform: rotate(45deg); border-radius: 0.1875rem; }
+.tip b { display: block; font-size: 1.125rem; color: var(--blue); font-weight: 700; }
+.tip p { margin-top: 0.5rem; font-size: 1.0625rem; line-height: 1.5; color: #4a5368; word-break: keep-all; }
+.tip small { display: block; margin-top: 0.75rem; font-size: 0.9375rem; color: #8a93a6; }
+.d-rel li:hover .tip { opacity: 1; transform: none; }
+.d-card:nth-child(4n) .tip { left: auto; right: -0.5rem; transform-origin: calc(100% - 2rem) 100%; }
+.d-card:nth-child(4n) .tip::after { left: auto; right: 1.75rem; }
+
+@keyframes d-card { from { opacity: 0; transform: translateY(1.5rem) scale(.97); } }
+@keyframes d-slide { from { opacity: 0; transform: translateX(calc(var(--dir, 1) * 1.5rem)); } }
+.d-grid { animation: d-slide-grid .45s cubic-bezier(.22, 1, .36, 1) backwards; }
+@keyframes d-slide-grid { from { opacity: 0; } }
+
+/* 길 위 선택 학기 표시: 상세에서 보고 있는 학기에 하늘색 고리 */
+.node i::after { content: ''; position: absolute; inset: -0.6rem; border: 0.1875rem solid #6fd3ff; border-radius: 50%; opacity: 0; transform: scale(.5); transition: opacity .3s, transform .45s cubic-bezier(.34, 1.56, .64, 1); pointer-events: none; }
+.node.focus i::after { opacity: 1; transform: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .d-sem, .d-card, .d-grid { animation: none; }
+  .rm-left .semesters, .d-card, .tip { transition: none; }
+}
+
+/* 과목 선택은 상세 화면에서만: 목록의 과목은 표시 전용 */
+.rm-left.open .semesters { transform: none; }
+.sem .course { cursor: pointer; }
+
+/* 카드 틀(.d-bg)을 따로 두어, 과목명이 날아와 자리를 잡은 뒤 틀이 나타난다 */
+.d-card, .d-card:hover, .d-card.on, .d-card.past, .d-card.past:hover { border-color: transparent; background: none; box-shadow: none; }
+.d-card { isolation: isolate; animation: none; }
+.d-card:hover { transform: translateY(-0.25rem); }
+.d-card.past:hover { transform: none; }
+.d-bg { position: absolute; inset: 0; z-index: -1; border: 0.0625rem solid #e3e7ef; border-radius: 1.25rem; background: #fff; transition: border-color .25s, box-shadow .3s, background .25s; }
+.d-card.past .d-bg { background: #fafbfd; }
+.d-card:hover .d-bg { border-color: #b8caf3; box-shadow: 0 0.75rem 2rem rgba(20, 80, 210, .10); }
+.d-card.past:hover .d-bg { border-color: #e3e7ef; box-shadow: none; }
+.d-card.on .d-bg { border-color: var(--blue); background: linear-gradient(#fff, #f5f8ff); box-shadow: 0 0 0 0.0625rem var(--blue); }
+.d-top h3 { transform-origin: left center; }
+
+.d-grid.slide { animation: d-slide-grid .45s cubic-bezier(.22, 1, .36, 1) backwards; }
+.d-grid.slide .d-card { animation: d-card .6s cubic-bezier(.22, 1, .36, 1) backwards; animation-delay: calc(.1s + var(--i) * .05s); }
+.d-grid.fly { animation: none; }
+.d-grid.fly .d-bg, .d-grid.fly .d-card > :not(.d-top):not(.d-bg), .d-grid.fly .d-top > :not(h3) { animation: d-appear .5s ease backwards; animation-delay: calc(.4s + var(--i) * .04s); }
+.detail.fly .d-back, .detail.fly .d-head { animation: d-appear .4s ease .3s backwards; }
+@keyframes d-appear { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .d-grid.fly *, .detail.fly .d-back, .detail.fly .d-head { animation: none; } }
+.road-bugi img { transform: scaleX(var(--face, -1)); }
+
+/* ===== 겹침 순서: 카드 배경 < 부기 < 글자 =====
+   배경(1) → 길과 부기(2) → 글자(3). 중간 단계 컨테이너가 쌓임 맥락을 만들지 않도록 z-index를 걷어냈다. */
+.rm-body { z-index: auto; }
+.roadbar { z-index: 2; overflow: visible; }
+.rm-left.open .semesters { opacity: 1; }
+.rm-left:has(.detail.settled) .semesters { visibility: hidden; }
+.sem { isolation: auto; }
+.sem:hover { z-index: auto; }
+.sem::after { z-index: 1; }
+.sem header, .sem ul { position: relative; z-index: 3; }
+
+/* 상세: 열리는 동안만 전체를 덮고, 다 열리면 배경을 걷는다 */
+.detail.settled { z-index: auto; background: none; will-change: auto; }
+.d-card { isolation: auto; transition: border-color .25s, top .35s cubic-bezier(.34, 1.56, .64, 1); top: 0; }
+.d-card:hover, .d-card.past:hover { transform: none; }
+.d-card:hover { top: -0.25rem; }
+.d-card.past:hover { top: 0; }
+.d-bg { z-index: 1; }
+.d-top, .d-desc, .d-rel { position: relative; z-index: 3; }
+.d-top h3 { position: relative; z-index: 3; }
+.d-rel:has(li:hover) { z-index: 6; }
+.d-back, .d-head { position: relative; z-index: 3; }
+.d-sem { color: #2a3346; }
+.detail.behind .d-bg { z-index: 3; }
+
+.d-grid { grid-template-rows: repeat(2, minmax(0, 15rem)); align-content: start; grid-auto-rows: minmax(0, 15rem); }
+
+/* 왼쪽 위 인사말, 오른쪽 패널의 "선택한 직업" 구역 */
+.rm-left { display: flex; flex-direction: column; }
+.rm-hello { position: relative; z-index: 4; font-size: 1.75rem; font-weight: 800; color: var(--ink); letter-spacing: -0.01em; margin-bottom: 1.25rem; animation: rise .55s cubic-bezier(.22, 1, .36, 1) backwards; }
+.rm-stage { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.rm-stage > .semesters { flex: 1; }
+.roadmap.titled .rm-body { padding-top: 1.75rem; }
+.job-head { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.5rem; }
+.job-head h3 { margin-bottom: 0; }
+.job-head .saved { margin-left: auto; font-size: 0.875rem; }
+.pill.sm { height: 1.875rem; padding: 0 0.875rem; font-size: 0.875rem; border-width: 0.0625rem; }
+.job-name { font-size: 1.625rem; line-height: 1.5; font-weight: 800; color: var(--ink); letter-spacing: -0.01em; animation: rise .55s cubic-bezier(.22, 1, .36, 1) backwards; }
+.panel > section:nth-child(1) { animation-delay: .3s; }
+.panel > section:nth-child(2) { animation-delay: .4s; }
+.panel > section:nth-child(3) { animation-delay: .5s; }
+.panel > section:nth-child(4) { animation-delay: .6s; }
+
+/* 열리고 닫히는 동안 흰 배경 사각형이 부기를 덮지 않게 부기를 맨 앞으로 */
+.roadmap:has(.detail:not(.settled)) .roadbar { z-index: 25; }
+
+/* 카드를 조금 키우고, 관련 직무 목록만 스크롤 */
+.d-grid { grid-template-rows: repeat(2, minmax(0, 16.5rem)); grid-auto-rows: minmax(0, 16.5rem); }
+.d-desc { min-height: 3.2em; }
+.d-rel { margin-top: 0.5rem; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.d-rel ul { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-right: 0.375rem; scrollbar-width: thin; scrollbar-color: #c5cddc transparent; }
+.d-rel ul::-webkit-scrollbar { width: 0.3125rem; }
+.d-rel ul::-webkit-scrollbar-thumb { background: #c5cddc; border-radius: 99rem; }
+.d-rel li { flex-shrink: 0; }
+.tip { position: fixed; left: var(--tx, 0); bottom: var(--tb, 0); top: auto; transform-origin: var(--ax, 2rem) 100%; }
+.tip::after { left: calc(var(--ax, 2rem) - 0.5rem); }
+.d-card:nth-child(4n) .tip { left: var(--tx, 0); right: auto; transform-origin: var(--ax, 2rem) 100%; }
+.d-card:nth-child(4n) .tip::after { left: calc(var(--ax, 2rem) - 0.5rem); right: auto; }
+
+/* 현재 학기 표시는 위치 핀 모양 */
+.node .pin { top: auto; width: 1.375rem; height: 1.875rem; border: 0; bottom: calc(100% + 1rem); fill: var(--glow, #6fe0f5); transform-origin: 50% 100%; animation: pin-bob 1.6s ease-in-out infinite; filter: drop-shadow(0 0.125rem 0.25rem rgba(0, 20, 80, .25)); }
+@keyframes pin-bob { 0%, 100% { transform: translateX(-50%) translateY(0); } 50% { transform: translateX(-50%) translateY(-0.25rem); } }
+.d-now::before { width: 0.75rem; height: 1rem; border-radius: 0; background: var(--blue); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 32'%3E%3Cpath fill-rule='evenodd' d='M12 0C5.4 0 0 5.3 0 11.8 0 20 12 32 12 32s12-12 12-20.2C24 5.3 18.6 0 12 0zm0 7.6a4.4 4.4 0 1 1 0 8.8 4.4 4.4 0 0 1 0-8.8z'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 32'%3E%3Cpath fill-rule='evenodd' d='M12 0C5.4 0 0 5.3 0 11.8 0 20 12 32 12 32s12-12 12-20.2C24 5.3 18.6 0 12 0zm0 7.6a4.4 4.4 0 1 1 0 8.8 4.4 4.4 0 0 1 0-8.8z'/%3E%3C/svg%3E") center / contain no-repeat; }
+@media (prefers-reduced-motion: reduce) { .node .pin { animation: none; transform: translateX(-50%); } }
+
+/* 관련 직무: 연보라 배경, "관련 직무" 글자는 진한 무채색, 목록도 무채색 */
+.d-rel { background: #e6e0f6; border-top: 0; border-radius: 0.875rem; padding: 0.625rem 0.375rem 0.5rem 0.875rem; }
+.d-rel h4 { color: #2a3346; }
+.d-rel li { color: #2a3346; }
+.d-rel li::before { background: #9aa3b5; }
+.d-rel li:hover { color: #000; }
+.d-rel li:hover::before { background: #4a5368; }
+.d-rel .none { color: #8a93a6; }
+.d-rel ul { scrollbar-color: #b2a8d8 transparent; }
+.d-rel ul::-webkit-scrollbar-thumb { background: #c1b8e4; }
