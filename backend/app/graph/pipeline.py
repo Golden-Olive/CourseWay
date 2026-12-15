@@ -1,0 +1,73 @@
+"""단계별 실행을 순서대로 묶는 공통 로직. run.py와 run_all.py가 함께 쓴다.
+
+각 단계는 하위 프로세스(python -m app.graph.단계)로 실행한다. 기존 모듈이 argparse와 sys.exit를 쓰기 때문에
+함수를 직접 부르면 한 단계의 종료가 전체를 끊거나 인자가 섞일 수 있어 프로세스를 나눈다.
+이미 만든 결과는 각 단계의 이어서하기 기능이 처리하므로 여기서는 건너뛰기를 따로 판단하지 않는다.
+"""
+import argparse
+import subprocess
+import sys
+from pathlib import Path
+
+BACKEND_DIR = Path(__file__).resolve().parents[2]   # python -m app.graph.xxx 를 실행할 위치(backend/)
+
+SKELETON_STEPS = ["build_ncs", "build_courses", "make_chunks"]
+MAIN_STEPS = ["embed", "retrieve", "judge", "export"]
+TEST_STEPS = {"retrieve", "judge", "export"}          # --test를 받는 단계
+
+
+def run_module(step, extra=()):
+    """한 단계를 하위 프로세스로 실행하고 종료 코드를 돌려준다."""
+    cmd = [sys.executable, "-m", f"app.graph.{step}", *extra]
+    print(f"\n=== [{step}] {' '.join(cmd[1:])} ===", flush=True)
+    return subprocess.run(cmd, cwd=BACKEND_DIR).returncode
+
+
+def fail(step, code):
+    print(f"\n[중단] '{step}' 단계에서 실패했습니다(종료 코드 {code}). 원인을 해결한 뒤 "
+          f"--from {step} 로 이 단계부터 다시 실행하세요. 이미 끝난 단계는 건너뜁니다.", flush=True)
+    sys.exit(code or 1)
+
+
+def confirm_judge(test):
+    """judge --dry-run 결과(호출 수·토큰)를 보여 주고 계속할지 묻는다. 계속하면 True."""
+    extra = ["--dry-run"] + (["--test"] if test else [])
+    code = run_module("judge", extra)
+    if code != 0:
+        fail("judge(--dry-run)", code)
+    try:
+        ans = input("\n위 규모로 judge(LLM 호출)를 실행할까요? [y/N] ").strip().lower()
+    except EOFError:
+        ans = ""
+    return ans in ("y", "yes", "ㅛ")
+
+
+def run_pipeline(steps, description):
+    """steps 목록을 옵션에 맞게 골라 순서대로 실행한다."""
+    ap = argparse.ArgumentParser(description=description)
+    ap.add_argument("--test", action="store_true", help="retrieve, judge, export를 시험 모드로 실행")
+    group = ap.add_mutually_exclusive_group()
+    group.add_argument("--from", dest="from_step", choices=steps, metavar="단계명",
+                       help="이 단계부터 끝까지 실행 (" + ", ".join(steps) + ")")
+    group.add_argument("--only", dest="only_step", choices=steps, metavar="단계명",
+                       help="이 단계 하나만 실행")
+    ap.add_argument("--yes", action="store_true", help="judge 전에 확인 질문을 하지 않음")
+    args = ap.parse_args()
+
+    if args.only_step:
+        selected = [args.only_step]
+    elif args.from_step:
+        selected = steps[steps.index(args.from_step):]
+    else:
+        selected = list(steps)
+    print("실행할 단계:", " → ".join(selected), "(시험 모드)" if args.test else "", flush=True)
+
+    for step in selected:
+        if step == "judge" and not args.yes and not confirm_judge(args.test):
+            print("judge 전에 중단했습니다. 계속하려면 --from judge 로 다시 실행하세요.")
+            return
+        extra = ["--test"] if args.test and step in TEST_STEPS else []
+        code = run_module(step, extra)
+        if code != 0:
+            fail(step, code)
+    print("\n모든 단계가 끝났습니다.")
