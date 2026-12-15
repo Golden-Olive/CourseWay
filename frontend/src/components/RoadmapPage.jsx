@@ -142,6 +142,7 @@ export default function RoadmapPage({ user }) {
         </div>
       )}
 
+      {!job && <div className="rm-empty" />}
       <RoadBar labels={LABELS} current={current} goal={job ? job.name : '목표 직업'} />
       {picking && <JobPicker currentJobId={plan.jobId} onPick={pickJob} onClose={() => setPicking(false)} />}
     </main>
