@@ -1,0 +1,288 @@
+[
+ [
+  {
+   "name": "프로그래밍기초",
+   "credits": 3,
+   "required": false
+  },
+  {
+   "name": "컴퓨터공학개론",
+   "credits": 3,
+   "required": false
+  },
+  {
+   "name": "모바일기초실습",
+   "credits": 3,
+   "required": false
+  },
+  {
+   "name": "사고와 문제해결",
+   "credits": 3,
+   "required": true
+  },
+  {
+   "name": "대학영어 1",
+   "credits": 2,
+   "required": true
+  },
+  {
+   "name": "기초수학",
+   "credits": 3,
+   "required": false
+  },
+  {
+   "name": "과학기술사",
+   "credits": 2,
+   "required": false
+  }
+ ],
+ [
+  {
+   "name": "C프로그래밍",
+   "credits": 3,
+   "required": false
+  },
+  {
+   "name": "이산수학",
+   "credits": 3,
+   "required": false
+  },
+  {
+   "name": "웹프로그래밍기초",
+   "credits": 3,
+   "required": false
+  },
+  {
+   "name": "창의적 글쓰기",
+   "credits": 3,
+   "required": true
+  },
+  {
+   "name": "대학영어 2",
+   "credits": 2,
+   "required": true
+  },
+  {
+   "name": "선형대수학",
+   "credits": 3,
+   "required": false
+  },
+  {
+   "name": "심리학의 이해",
+   "credits": 2,
+   "required": false
+  }
+ ],
+ [
+  {
+   "name": "자료구조",
+   "credits": 3,
+   "required": false
+  },
+  {
+   "name": "모바일프로그래밍",
+   "credits": 3,
+   "required": false
+  },
+  {
+   "name": "리눅스시스템",
+   "credits": 3,
+   "required": false
+  },
+  {
+   "name": "프론트엔드기술",
+   "credits": 3,
+   "required": false
+  },
+  {
+   "name": "기술과 사회",
+   "credits": 3,
+   "required": false
+  },
+  {
+   "name": "실용영어",
+   "credits": 2,
+   "required": false
+  },
+  {
+   "name": "게임프로그래밍",
+   "credits": 3,
+   "required": false
+  }
+ ],
+ [
+  {
+   "name": "알고리즘",
+   "credits": 3,
+   "required": false
+  },
+  {
+   "name": "컴퓨터구조",
+   "credits": 3,
+   "required": false
+  },
+  {
+   "name": "데이터베이스",
+   "credits": 3,
+   "required": false
+  },
+  {
+   "name": "서버프로그래밍",
+   "credits": 3,
+   "required": false
+  },
+  {
+   "name": "기업가정신",
+   "credits": 2,
+   "required": false
+  },
+  {
+   "name": "창의소프트웨어",
+   "credits": 3,
+   "required": false
+  },
+  {
+   "name": "영상처리",
+   "credits": 3,
+   "required": false
+  }
+ ],
+ [
+  {
+   "name": "운영체제",
+   "credits": 3,
+   "required": false
+  },
+  {
+   "name": "모바일응용설계",
+   "credits": 3,
+   "required": false
+  },
+  {
+   "name": "웹서버프레임워크",
+   "credits": 3,
+   "required": false
+  },
+  {
+   "name": "데이터베이스실무",
+   "credits": 3,
+   "required": false
+  },
+  {
+   "name": "네트워크프로그래밍",
+   "credits": 3,
+   "required": false
+  },
+  {
+   "name": "인문학의 이해",
+   "credits": 2,
+   "required": false
+  },
+  {
+   "name": "인공지능",
+   "credits": 3,
+   "required": false
+  }
+ ],
+ [
+  {
+   "name": "컴퓨터네트워크",
+   "credits": 3,
+   "required": false
+  },
+  {
+   "name": "소프트웨어공학",
+   "credits": 3,
+   "required": false
+  },
+  {
+   "name": "모바일플랫폼",
+   "credits": 3,
+   "required": false
+  },
+  {
+   "name": "클라우드컴퓨팅",
+   "credits": 3,
+   "required": false
+  },
+  {
+   "name": "백엔드아키텍처",
+   "credits": 3,
+   "required": false
+  },
+  {
+   "name": "사회과학의 이해",
+   "credits": 2,
+   "required": false
+  },
+  {
+   "name": "웹디자인",
+   "credits": 3,
+   "required": false
+  }
+ ],
+ [
+  {
+   "name": "모바일캡스톤 1",
+   "credits": 3,
+   "required": false
+  },
+  {
+   "name": "웹캡스톤 1",
+   "credits": 3,
+   "required": false
+  },
+  {
+   "name": "분산시스템",
+   "credits": 3,
+   "required": false
+  },
+  {
+   "name": "모바일서버연동",
+   "credits": 3,
+   "required": false
+  },
+  {
+   "name": "취업과 창업",
+   "credits": 2,
+   "required": false
+  },
+  {
+   "name": "증강현실",
+   "credits": 3,
+   "required": false
+  }
+ ],
+ [
+  {
+   "name": "모바일캡스톤 2",
+   "credits": 3,
+   "required": false
+  },
+  {
+   "name": "웹캡스톤 2",
+   "credits": 3,
+   "required": false
+  },
+  {
+   "name": "마이크로서비스",
+   "credits": 3,
+   "required": false
+  },
+  {
+   "name": "모바일보안",
+   "credits": 3,
+   "required": false
+  },
+  {
+   "name": "현장실습",
+   "credits": 3,
+   "required": false
+  },
+  {
+   "name": "블록체인",
+   "credits": 3,
+   "required": false
+  }
+ ]
+]
