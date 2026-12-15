@@ -1,0 +1,27 @@
+export default function Header({ user, onLogin, onLogout, onHome }) {
+  return (
+    <header className="header">
+      <button className="brand" onClick={onHome}>
+        <img src="/logo.png" alt="" />
+        한성대학교
+        <span className="project">
+          Course<em>Way</em>
+        </span>
+      </button>
+      {user ? (
+        <div className="account">
+          <span>
+            <b>{user.name}</b> · {user.department}
+          </span>
+          <button className="link" onClick={onLogout}>
+            로그아웃
+          </button>
+        </div>
+      ) : (
+        <button className="login-button" onClick={onLogin}>
+          로그인
+        </button>
+      )}
+    </header>
+  )
+}

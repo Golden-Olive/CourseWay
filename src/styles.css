@@ -1,0 +1,210 @@
+@font-face { font-family: 'Sora'; font-weight: 700; font-display: swap; src: url('/fonts/sora-700.woff2') format('woff2'); }
+/* 1920px 폭 기준 디자인을 화면 폭에 비례해 그대로 확대·축소한다 (모든 크기가 rem) */
+html { font-size: min(calc(100vw / 120), calc(100vh / 67.5)); }
+:root {
+  --blue: #0f5be8;
+  --ink: #121a30;
+  --gray: #5b6375;
+  --bg: #f6f8fc;
+  --header: 5rem;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: 'Pretendard Variable', Pretendard, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  word-break: keep-all;
+}
+button, input { font: inherit; color: inherit; }
+button { background: none; border: 0; cursor: pointer; }
+:focus-visible { outline: 0.1875rem solid #8fb4ff; outline-offset: 2px; }
+
+.header {
+  height: var(--header);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 3.5rem;
+  background: #fff;
+  border-bottom: 1px solid #e3e8f2;
+}
+.brand { display: flex; align-items: center; gap: 0.625rem; font-size: 1.75rem; font-weight: 800; }
+.brand img { width: 3.25rem; }
+.brand .project { margin-left: 0.5rem; padding-left: 1rem; border-left: 1px solid #cdd5e4; color: var(--blue); font-family: 'Sora', 'Pretendard Variable', sans-serif; font-weight: 700; font-size: 1.875rem; letter-spacing: -0.01em; }
+.brand .project em { font-style: normal; color: #0b2a6b; }
+.login-button { width: 8rem; height: 3.5rem; border-radius: 0.375rem; font-size: 1.25rem; background: var(--blue); color: #fff; font-weight: 700; }
+.account { display: flex; gap: 1.5rem; font-size: 1.25rem; color: var(--gray); }
+.account b { color: var(--ink); }
+.link { color: var(--gray); }
+
+.start {
+  min-height: calc(100vh - var(--header));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14rem;
+  padding: 0 5rem;
+  overflow: hidden;
+}
+.start h1 { font-size: 6.5rem; font-weight: 800; line-height: 1.2; letter-spacing: -0.01em; }
+.start h1 em { font-style: normal; }
+.start h1 .mark { color: var(--blue); background: linear-gradient(transparent 66%, #bfe6fb 66%, #bfe6fb 94%, transparent 94%); }
+.start p { margin-top: 3.25rem; font-size: 1.875rem; line-height: 1.8; letter-spacing: 0; color: var(--gray); }
+.start-button {
+  margin-top: 2.75rem;
+  padding-bottom: 0.875rem;
+  font-size: 2.5rem;
+  letter-spacing: -0.01em;
+  transition: color 0.25s, background-size 0.3s ease-out;
+  font-weight: 800;
+  background: linear-gradient(var(--blue), var(--blue)) no-repeat left bottom / 0 0.25rem;
+}
+.walker {
+  --stride: 8vw; /* 한 걸음 거리: 4걸음에 화면 폭의 32%를 걸어온다 */
+  position: relative;
+  width: 27rem;
+  aspect-ratio: 587 / 823;
+  flex-shrink: 0;
+}
+.walker img { display: block; }
+.foot {
+  position: absolute; transform: translate(-50%, -50%); aspect-ratio: 3 / 1; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(96, 132, 214, .38), rgba(96, 132, 214, .18) 60%, transparent);
+}
+.bugi-layer { position: absolute; inset: 0; }
+.bugi { position: absolute; inset: 0; }
+.bugi img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.pose { opacity: 0; }
+.pose-s { opacity: 1; }
+.shadow {
+  position: absolute; left: 45%; top: 96.5%; width: 100%; height: 12%; transform: translate(-50%, -50%);
+  background: radial-gradient(closest-side, rgba(48, 84, 168, .55), rgba(74, 110, 196, .3) 40%, rgba(110, 145, 215, .1) 75%, transparent);
+  filter: blur(0.4rem);
+}
+
+/* 첫 방문: 부기가 일정한 속도로 걸어온다. 한 걸음(0.65초)마다 발이 닿은 자세와 두 발을 모으는 자세를 번갈아 보여주고, 발이 닿을 때마다 발자국이 남는다 */
+.intro .bugi-layer { animation: come 2.6s linear both; }
+.intro .bugi { animation: bob 0.65s ease-in-out 4 both; }
+.intro .pose-c1 { animation: show-c1 2.6s steps(1, end) both; }
+.intro .pose-c2 { animation: show-c2 2.6s steps(1, end) both; }
+.intro .pose-p1 { animation: show-p1 2.6s steps(1, end) both; }
+.intro .pose-p2 { animation: show-p2 2.6s steps(1, end) both; }
+.intro .pose-s { animation: show-s 2.6s steps(1, end) both; }
+.intro .foot { animation: print .3s ease-out var(--t) both; }
+.intro .shadow { animation: shadow-in 3.3s ease-out both; }
+.intro .reveal { animation: rise .7s ease-out var(--d) both; }
+@keyframes come { from { transform: translateX(calc(var(--stride) * 4)); } to { transform: translateX(0); } }
+@keyframes bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-.9%); }
+}
+@keyframes show-c1 {
+  0.000% { opacity: 1; }
+  12.462% { opacity: 1; }
+  12.500% { opacity: 0; }
+  49.962% { opacity: 0; }
+  50.000% { opacity: 1; }
+  62.462% { opacity: 1; }
+  62.500% { opacity: 0; }
+  100.000% { opacity: 0; }
+}
+@keyframes show-c2 {
+  0.000% { opacity: 0; }
+  24.962% { opacity: 0; }
+  25.000% { opacity: 1; }
+  37.462% { opacity: 1; }
+  37.500% { opacity: 0; }
+  74.962% { opacity: 0; }
+  75.000% { opacity: 1; }
+  87.462% { opacity: 1; }
+  87.500% { opacity: 0; }
+  100.000% { opacity: 0; }
+}
+@keyframes show-p1 {
+  0.000% { opacity: 0; }
+  12.462% { opacity: 0; }
+  12.500% { opacity: 1; }
+  24.962% { opacity: 1; }
+  25.000% { opacity: 0; }
+  62.462% { opacity: 0; }
+  62.500% { opacity: 1; }
+  74.962% { opacity: 1; }
+  75.000% { opacity: 0; }
+  100.000% { opacity: 0; }
+}
+@keyframes show-p2 {
+  0.000% { opacity: 0; }
+  37.462% { opacity: 0; }
+  37.500% { opacity: 1; }
+  49.962% { opacity: 1; }
+  50.000% { opacity: 0; }
+  100.000% { opacity: 0; }
+}
+@keyframes show-s {
+  0.000% { opacity: 0; }
+  87.462% { opacity: 0; }
+  87.500% { opacity: 1; }
+  100.000% { opacity: 1; }
+}
+@keyframes print {
+  from { opacity: 0; transform: translate(-50%, -50%) scale(.6); }
+  to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+@keyframes rise { from { opacity: 0; transform: translateY(1.125rem); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .intro .shadow, .intro .bugi-layer, .intro .bugi, .intro .pose, .intro .foot, .intro .reveal { animation: none; }
+}
+
+.overlay {
+  animation: overlay-in 0.5s ease-out both;
+  position: fixed;
+  inset: 0;
+  display: flex;
+  overflow: auto;
+  background: rgba(246, 248, 252, 0.75);
+  backdrop-filter: blur(0.875rem);
+}
+.modal {
+  animation: modal-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
+  width: min(38rem, calc(100% - 2rem));
+  margin: auto;
+  padding: 4rem;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  border-radius: 0.5rem;
+}
+.modal h2 { font-size: 2.5rem; font-weight: 800; }
+.modal p { margin-top: 0.5rem; color: #6b7488; font-size: 1.25rem; }
+.modal label { margin: 2.25rem 0 0.75rem; font-size: 1.0625rem; font-weight: 700; color: var(--gray); }
+.modal label ~ label { margin-top: 1.75rem; }
+.modal input { height: 4.25rem; padding: 0 1.25rem; font-size: 1.25rem; border: 1px solid #d5dce9; border-radius: 0.375rem; }
+.modal input::placeholder { color: #a3abbd; }
+.message { min-height: 2.25rem; padding-top: 0.5rem; font-size: 1.0625rem; color: #d4483b; }
+.submit { height: 4.375rem; border-radius: 0.375rem; background: var(--blue); color: #fff; font-weight: 700; font-size: 1.375rem; }
+.forgot { margin-top: 1.5rem; font-size: 1.0625rem; color: #8a92a5; }
+
+.roadmap { padding: 4rem 7.5rem; }
+.roadmap p { margin-top: 1rem; color: var(--gray); }
+
+@keyframes overlay-in {
+  from { opacity: 0; backdrop-filter: blur(0); }
+  to { opacity: 1; backdrop-filter: blur(0.875rem); }
+}
+@keyframes modal-in {
+  from { opacity: 0; transform: translateY(1.5rem) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .overlay, .modal { animation: none; }
+}
+
+.start-button:hover, .start-button:focus-visible {
+  color: var(--blue);
+  background-size: 100% 0.25rem;
+}
+
+@keyframes shadow-in {
+  0%, 78% { opacity: 0.4; }
+  100% { opacity: 1; }
+}
