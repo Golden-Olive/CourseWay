@@ -110,7 +110,7 @@ export default function RoadmapPage({ user }) {
 
       {job && (
         <div className="rm-body" key={'b-' + job.id}>
-          <div className={`rm-left${detail !== null && !closing ? ' open' : ''}`}>
+          <div className={`rm-left${detail !== null && !closing ? ' open' : ''}`} style={{ '--field': found.field.color }}>
           <h2 className="rm-hello" key={'h-' + job.id}>{user.name} 님의 진로로드맵</h2>
           <div className="rm-stage">
           <div className="semesters">
@@ -174,7 +174,7 @@ export default function RoadmapPage({ user }) {
           </div>
           </div>
 
-          <aside className="panel">
+          <aside className="panel" style={{ '--field': found.field.color }}>
             <section className="job-sec">
               <div className="job-head">
                 <h3>선택한 직업</h3>
@@ -183,7 +183,7 @@ export default function RoadmapPage({ user }) {
                 </button>
                 {saved && <span className="saved">자동 저장됨</span>}
               </div>
-              <p className="job-name" key={'t-' + job.id}>{job.name}</p>
+              <p className="job-name" key={'t-' + job.id}><mark>{job.name}</mark></p>
             </section>
             <section>
               <h3>추천 트랙</h3>
