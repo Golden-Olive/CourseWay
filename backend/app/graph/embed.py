@@ -9,10 +9,37 @@ import numpy as np
 from .config import BACKEND_DIR, GRAPH_DIR
 from .io_utils import read_jsonl
 
-EMBED_MODEL = "text-embedding-3-small"  # 나중에 "text-embedding-3-large"로 바꾸면 폴더가 따로 생김
+ENV_PATHS = [BACKEND_DIR / ".env", BACKEND_DIR.parent / ".env"]
+
+
+def load_env_value(name):
+    """환경변수 name을 먼저 보고, 없으면 backend/.env, 루트/.env 순으로 직접 읽어 온다(없으면 빈 문자열)."""
+    value = os.environ.get(name, "").strip()
+    if value:
+        return value
+    for path in ENV_PATHS:
+        if not path.exists():
+            continue
+        for line in path.read_text(encoding="utf-8-sig").splitlines():
+            line = line.strip()
+            if line.startswith("export "):
+                line = line[7:].strip()
+            if line.startswith(name) and "=" in line and line.split("=", 1)[0].strip() == name:
+                raw = line.split("=", 1)[1].strip()
+                if raw[:1] in "'\"" and raw[-1:] == raw[:1] and len(raw) >= 2:
+                    raw = raw[1:-1]
+                else:
+                    raw = raw.split(" #")[0].strip()
+                if raw:
+                    return raw
+    return ""
+
+
+# .env(또는 환경변수)의 EMBED_MODEL에서 읽음. 모델마다 출력 폴더가 따로 생기고, 비어 있어도 import는 되며 실행 시점에 안내 후 종료
+EMBED_MODEL = load_env_value("EMBED_MODEL")
 
 CHUNKS_PATH = GRAPH_DIR / "work" / "chunks.jsonl"
-OUT_DIR = GRAPH_DIR / "work" / "embeddings" / EMBED_MODEL
+OUT_DIR = GRAPH_DIR / "work" / "embeddings" / (EMBED_MODEL or "_unset")
 IDS_PATH = OUT_DIR / "ids.jsonl"
 VEC_PATH = OUT_DIR / "vectors.npy"
 
@@ -21,24 +48,18 @@ MAX_BATCH_TOKENS = 250_000       # 요청 하나당 총 토큰 제한(API 한도
 MAX_TEXT_TOKENS = 8191           # 글 하나의 토큰 제한
 SAVE_EVERY_BATCHES = 50
 MAX_RETRIES = 6
-ENV_PATHS = [BACKEND_DIR / ".env", BACKEND_DIR.parent / ".env"]
 
 
 def load_api_key():
-    """환경변수 OPENAI_API_KEY를 먼저 보고, 없으면 backend/.env, 루트/.env 순으로 직접 읽어 온다."""
-    key = os.environ.get("OPENAI_API_KEY", "").strip()
-    if key:
-        return key
-    for path in ENV_PATHS:
-        if not path.exists():
-            continue
-        for line in path.read_text(encoding="utf-8-sig").splitlines():
-            line = line.strip()
-            if line.startswith("OPENAI_API_KEY") and "=" in line:
-                value = line.split("=", 1)[1].strip().strip("'\"")
-                if value:
-                    return value
-    return ""
+    """OPENAI_API_KEY를 환경변수나 .env에서 읽어 온다."""
+    return load_env_value("OPENAI_API_KEY")
+
+
+def require_embed_model():
+    """EMBED_MODEL이 비어 있으면 .env에 적으라고 안내하고 종료한다."""
+    if not EMBED_MODEL:
+        print("EMBED_MODEL이 없습니다. backend/.env(또는 루트 .env)에 EMBED_MODEL=모델이름 한 줄을 넣어 주세요.")
+        sys.exit(1)
 
 
 def make_tokenizer():
@@ -121,6 +142,7 @@ def make_batches(items):
 
 def main():
     """chunks.jsonl을 읽어 아직 없거나 바뀐 조각만 임베딩하고 주기적으로 저장한다."""
+    require_embed_model()
     key = load_api_key()
     if not key:
         print("OPENAI_API_KEY가 없습니다. 환경변수로 설정하거나 backend/.env(또는 루트 .env)에 "

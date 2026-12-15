@@ -5,7 +5,7 @@ from collections import Counter, defaultdict
 import numpy as np
 
 from .config import EDGES_DIR, GRAPH_DIR, NODES_DIR
-from .embed import EMBED_MODEL
+from .embed import EMBED_MODEL, require_embed_model
 from .io_utils import check_rows, read_jsonl, write_jsonl
 
 TOP_K_PER_CHUNK = 30      # 과목 조각 하나당 뽑는 요소 조각 수
@@ -18,7 +18,7 @@ TEST_SEED = 42
 
 WORK_DIR = GRAPH_DIR / "work"
 CHUNKS_PATH = WORK_DIR / "chunks.jsonl"
-EMB_DIR = WORK_DIR / "embeddings" / EMBED_MODEL
+EMB_DIR = WORK_DIR / "embeddings" / (EMBED_MODEL or "_unset")
 OUT_PATH = WORK_DIR / "candidates.jsonl"
 TEST_OUT_PATH = WORK_DIR / "candidates_test.jsonl"   # 과목을 제한해 돌릴 때는 전체 결과를 덮어쓰지 않도록 따로 저장
 
@@ -97,6 +97,7 @@ def search(course_filter=None):
 
 def main():
     """명령행 인자로 과목 범위를 정해 후보를 만들고 저장한 뒤 과목 수·후보 수·평균을 출력한다."""
+    require_embed_model()
     ap = argparse.ArgumentParser()
     ap.add_argument("--test", action="store_true", help=f"시험용 과목 {TEST_COURSES}개만 처리")
     ap.add_argument("--courses", nargs="+", help="처리할 과목코드 목록")
