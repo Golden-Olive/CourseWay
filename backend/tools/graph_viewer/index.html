@@ -1,0 +1,47 @@
+<!doctype html>
+<!--
+개발용 지식그래프 개요 뷰어 (한성대 교과목 그래프 + NCS 그래프 + 통합 엣지)
+열기: backend 에서 python -m app.graph.viz_export 실행 후
+      python -m http.server 8100  →  http://localhost:8100/tools/graph_viewer/
+-->
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <title>CourseWay 그래프 뷰어 (개발용)</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="stage">
+    <canvas id="cv"></canvas>
+    <div id="status">불러오는 중…</div>
+  </div>
+  <aside id="side">
+    <section>
+      <input id="search" type="search" placeholder="이름·코드 검색 (과목, 능력단위, 직업…)" />
+      <div id="results"></div>
+    </section>
+    <section>
+      <h2>엣지</h2>
+      <label class="row"><input type="checkbox" data-edge="course_track" checked /> 한성대 내부 (과목-트랙)</label>
+      <label class="row"><input type="checkbox" data-edge="segment_unit" checked /> NCS 세분류-능력단위</label>
+      <label class="row"><input type="checkbox" data-edge="job_segment" checked /> NCS 직업-세분류</label>
+      <label class="row"><input type="checkbox" data-edge="job_unit" /> NCS 직업-능력단위</label>
+      <label class="row"><input type="checkbox" data-edge="course_unit" checked /> <b style="color:#c026d3">통합 과목-능력단위</b></label>
+      <label class="row">weight ≥ <input id="minWeight" type="range" min="0" max="1" step="0.05" value="0" /> <span id="minWeightV">0</span></label>
+      <label class="row">과목-요소 점수 ≥
+        <select id="minScore"><option value="2">2</option><option value="3">3</option></select></label>
+      <label class="row"><input id="showRejected" type="checkbox" /> 탈락 후보(0~1점)도 보기</label>
+      <label class="row"><input id="dimUnbridged" type="checkbox" checked /> 통합 엣지 없는 NCS 노드 흐리게</label>
+    </section>
+    <section>
+      <h2>범례</h2>
+      <div class="legend" id="legend"></div>
+      <div class="meta" id="meta" style="margin-top:6px"></div>
+    </section>
+    <section id="detail"><div class="meta">노드를 클릭하면 상세가 여기 나옵니다. 능력단위를 클릭하면 요소가 펼쳐집니다(다시 클릭하면 접힘).<br>드래그: 이동 · 휠: 확대/축소 · 빈 곳 클릭: 선택 해제</div></section>
+  </aside>
+  <div id="tooltip"></div>
+  <script src="common.js"></script>
+  <script src="overview.js"></script>
+</body>
+</html>
