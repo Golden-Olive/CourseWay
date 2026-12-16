@@ -137,10 +137,16 @@ export default function RoadmapPage({ user }) {
                         {past ? (
                           <span className="course done"><span className="cn">{c.name}</span>{c.required && <u>필수</u>}</span>
                         ) : (
-                          <span className={selected.has(c.name) ? 'course on' : 'course'}>
+                          <button
+                            type="button"
+                            className={selected.has(c.name) ? 'course on' : 'course'}
+                            aria-pressed={selected.has(c.name)}
+                            onClick={(e) => { e.stopPropagation(); toggle(c.name) }}
+                            onKeyDown={(e) => e.stopPropagation()}
+                          >
                             <span className="cn">{c.name}</span>
                             {c.required && <u>필수</u>}
-                          </span>
+                          </button>
                         )}
                       </li>
                     ))}
