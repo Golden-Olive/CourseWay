@@ -116,7 +116,17 @@ export default function RoadmapPage({ user }) {
       {job && (
         <div className="rm-body" key={'b-' + job.id}>
           <div className={`rm-left${detail !== null && !closing ? ' open' : ''}`} style={{ '--field': found.field.color }}>
-          <h2 className="rm-hello" key={'h-' + job.id}>{user.name} 님의 진로로드맵</h2>
+          <div className="rm-hellorow">
+            <h2 className="rm-hello" key={'h-' + job.id}>{user.name} 님의 진로로드맵</h2>
+            {detail !== null && (
+              <button className={`d-back${closing ? ' out' : ''}`} onClick={startClose}>
+                <svg viewBox="0 0 10 16" aria-hidden="true">
+                  <path d="M8 2 2 8l6 6" />
+                </svg>
+                전체 학기 보기
+              </button>
+            )}
+          </div>
           <div className="rm-stage">
           <div className="semesters">
             {LABELS.map((label, s) => {

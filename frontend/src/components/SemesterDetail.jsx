@@ -98,13 +98,6 @@ export default function SemesterDetail({ s, labels, current, rows, past, selecte
 
   return (
     <div className={`detail ${mode}${settled ? ' settled' : ''}${behind ? ' behind' : ''}`} ref={root} style={{ '--dir': dir }}>
-      <button className="d-back d-fade" onClick={onBack}>
-        <svg viewBox="0 0 10 16" aria-hidden="true">
-          <path d="M8 2 2 8l6 6" />
-        </svg>
-        전체 학기 보기
-      </button>
-
       <div className="d-head d-fade">
         <h2 key={s} className="d-sem">
           {fullName(s)}
