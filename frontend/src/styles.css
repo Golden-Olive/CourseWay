@@ -687,3 +687,54 @@ button.course:focus-visible { outline: 0.125rem solid color-mix(in srgb, var(--b
 .account .link:hover, .account .link:focus-visible { color: var(--ink); }
 .account .link:hover::after, .account .link:focus-visible::after { opacity: 1; transform: translate(0, -50%); }
 @media (prefers-reduced-motion: reduce) { .account .link, .account .link::after { transition: none; } }
+
+/* ===== 전체 학기 화면: 학기를 카드로 (여백은 촘촘하게) ===== */
+.rm-left .semesters { column-gap: 1rem; row-gap: 1rem; padding-right: 2.5rem; }
+.rm-left .semesters > .sem,
+.rm-left .semesters > .sem:nth-child(4n+1),
+.rm-left .semesters > .sem:nth-child(4n),
+.rm-left .semesters > .sem.now,
+.rm-left .semesters > .sem.now:nth-child(4n+1) { padding: 0.875rem 1.125rem 0.625rem; border: 0; top: 0; transition: top .3s cubic-bezier(.22, 1, .36, 1); }
+.rm-left .semesters > .sem:nth-child(5)::before { display: none; }
+.rm-left .semesters > .sem::after,
+.rm-left .semesters > .sem:nth-child(4n+1)::after,
+.rm-left .semesters > .sem:nth-child(4n)::after { inset: 0; left: 0; right: 0; opacity: 1; transform: none; background: #fff; border-radius: 1.25rem; box-shadow: 0 0 0 0.0625rem #dbe2ef, 0 0.25rem 1rem rgba(18, 26, 48, 0.05); transition: box-shadow .3s, background .3s; }
+.rm-left .semesters > .sem:hover { top: -0.25rem; }
+.rm-left .semesters > .sem:hover::after { background: linear-gradient(#fff, color-mix(in srgb, var(--blue) 5%, #fff)); box-shadow: 0 0 0 0.0625rem color-mix(in srgb, var(--blue) 22%, #fff), 0 1rem 2.25rem color-mix(in srgb, var(--blue) 14%, transparent); }
+.rm-left .semesters > .sem header { margin-bottom: 0.5rem; }
+.rm-left .semesters > .sem .course { height: 2.125rem; }
+
+/* ===== 전체 학기 화면 글자 크기: 여기 숫자만 바꾸면 된다 (기존: 제목 2.625 / 학점 1.0625 / 과목 1.125 / 필수 0.8125 / 뱃지 0.8125) ===== */
+.rm-left { --fs-sem-title: 2.75rem; --fs-sem-credit: 1.1875rem; --fs-course: 1.25rem; --fs-course-tag: 0.9375rem; --fs-sem-badge: 0.9375rem; }
+.sem h2 { font-size: var(--fs-sem-title); }
+.sem header em { font-size: var(--fs-sem-credit); }
+.sem .course, button.course { font-size: var(--fs-course); }
+.sem .course u { font-size: var(--fs-course-tag); }
+.sem header .badge, .sem header .lock { font-size: var(--fs-sem-badge); }
+
+/* 가독성: 아직 고르지 않은 과목도 또렷하게, 선택한 과목은 진하게 */
+.rm-left .sem .course { color: #5f6a80; font-weight: 400; }
+.rm-left .sem .course.done { color: var(--ink); }
+.rm-left .sem .course.on { color: var(--ink); font-weight: 700; }
+.rm-left .sem header em { color: #5f6a80; }
+.rm-left .sem .course u { color: #6b7488; }
+
+/* 카드 높이는 남는 공간에 맞춰 자동으로: 과목이 8개여도 맨 아래 카드가 부기 머리 위(가장 높이 올라갈 때 기준)에서 멈춘다 */
+.rm-stage { padding-bottom: var(--bugi-room, 5.25rem); }
+.rm-stage > .semesters { flex: 1; min-height: 0; row-gap: 1.25rem; grid-template-rows: repeat(2, minmax(0, 1fr)); }
+.rm-left .semesters > .sem,
+.rm-left .semesters > .sem:nth-child(4n+1),
+.rm-left .semesters > .sem:nth-child(4n),
+.rm-left .semesters > .sem.now,
+.rm-left .semesters > .sem.now:nth-child(4n+1) { display: flex; flex-direction: column; min-height: 0; padding: 1.1875rem 1.125rem 1rem; }
+.rm-left .semesters > .sem header { flex: none; margin-bottom: 0.875rem; }
+.rm-left .semesters > .sem ul { flex: 1; min-height: 0; display: grid; grid-auto-rows: minmax(0, 2.3125rem); align-content: start; }
+.rm-left .semesters > .sem li { min-height: 0; display: flex; }
+.rm-left .semesters > .sem .course { height: 100%; min-height: 0; }
+
+/* 과목에 마우스를 올리거나 포커스하면 파랗게 (위의 글씨 색 규칙보다 우선) */
+.rm-left .sem button.course:hover,
+.rm-left .sem button.course:focus-visible,
+.rm-left .sem button.course.on:hover { color: var(--blue); }
+.rm-body { grid-template-rows: minmax(0, 1fr); }
+.rm-left { min-height: 0; }
