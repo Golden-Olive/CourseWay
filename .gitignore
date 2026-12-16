@@ -1,4 +1,4 @@
-﻿# 환경변수 (API 키, DB 비밀번호)
+# 환경변수 (API 키, DB 비밀번호)
 .env
 
 # Python
@@ -20,5 +20,7 @@ Thumbs.db
 .idea/
 
 # data
-backend/input/
-backend/output/
+backend/input/*
+!backend/input/.gitkeep
+backend/output/*
+!backend/output/.gitkeep

@@ -1,4 +1,4 @@
-﻿# CourseWay Backend
+# CourseWay Backend
 
 ## 지식 그래프 구축 (`app/graph`)
 
