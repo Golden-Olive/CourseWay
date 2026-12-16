@@ -8,6 +8,10 @@ __pycache__/
 venv/
 courseway-venv/
 
+# 배치 결과 파일
+backend/app/batch/output/
+backend/app/server/repositories/roadmap_store.json
+
 # Node
 node_modules/
 dist/

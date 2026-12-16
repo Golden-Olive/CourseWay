@@ -1,0 +1,548 @@
+{
+  "_note": "API 개발용 샘플 데이터 (실제 DB 연결 전 임시). 과목 목록은 시안 화면 기준, 직무·NCS 연결은 예시이며 실제 NCS 코드 아님. processed_jobs/processed_courses는 '이미 분석 끝남' 표시 (백엔드 개발자만 처리된 상태로 시작)",
+  "courses": [
+    {
+      "id": "c11_01",
+      "name": "프로그래밍기초",
+      "semester": "1-1",
+      "credit": null,
+      "required": false
+    },
+    {
+      "id": "c11_02",
+      "name": "컴퓨터공학개론",
+      "semester": "1-1",
+      "credit": null,
+      "required": false
+    },
+    {
+      "id": "c11_03",
+      "name": "모바일기초실습",
+      "semester": "1-1",
+      "credit": null,
+      "required": false
+    },
+    {
+      "id": "c11_04",
+      "name": "사고와 문제해결",
+      "semester": "1-1",
+      "credit": null,
+      "required": true
+    },
+    {
+      "id": "c11_05",
+      "name": "대학영어1",
+      "semester": "1-1",
+      "credit": null,
+      "required": true
+    },
+    {
+      "id": "c11_06",
+      "name": "기초수학",
+      "semester": "1-1",
+      "credit": null,
+      "required": false
+    },
+    {
+      "id": "c11_07",
+      "name": "과학기술사",
+      "semester": "1-1",
+      "credit": null,
+      "required": false
+    },
+    {
+      "id": "c12_01",
+      "name": "C프로그래밍",
+      "semester": "1-2",
+      "credit": null,
+      "required": false
+    },
+    {
+      "id": "c12_02",
+      "name": "이산수학",
+      "semester": "1-2",
+      "credit": null,
+      "required": false
+    },
+    {
+      "id": "c12_03",
+      "name": "웹프로그래밍기초",
+      "semester": "1-2",
+      "credit": null,
+      "required": false
+    },
+    {
+      "id": "c12_04",
+      "name": "창의적 글쓰기",
+      "semester": "1-2",
+      "credit": null,
+      "required": true
+    },
+    {
+      "id": "c12_05",
+      "name": "대학영어2",
+      "semester": "1-2",
+      "credit": null,
+      "required": true
+    },
+    {
+      "id": "c12_06",
+      "name": "선형대수학",
+      "semester": "1-2",
+      "credit": null,
+      "required": false
+    },
+    {
+      "id": "c12_07",
+      "name": "심리학의 이해",
+      "semester": "1-2",
+      "credit": null,
+      "required": false
+    },
+    {
+      "id": "c21_01",
+      "name": "자료구조",
+      "semester": "2-1",
+      "credit": null,
+      "required": false
+    },
+    {
+      "id": "c21_02",
+      "name": "모바일프로그래밍",
+      "semester": "2-1",
+      "credit": null,
+      "required": false
+    },
+    {
+      "id": "c21_03",
+      "name": "리눅스시스템",
+      "semester": "2-1",
+      "credit": null,
+      "required": false
+    },
+    {
+      "id": "c21_04",
+      "name": "프론트엔드기술",
+      "semester": "2-1",
+      "credit": null,
+      "required": false
+    },
+    {
+      "id": "c21_05",
+      "name": "기술과 사회",
+      "semester": "2-1",
+      "credit": null,
+      "required": false
+    },
+    {
+      "id": "c21_06",
+      "name": "실용영어",
+      "semester": "2-1",
+      "credit": null,
+      "required": false
+    },
+    {
+      "id": "c21_07",
+      "name": "게임프로그래밍",
+      "semester": "2-1",
+      "credit": null,
+      "required": false
+    },
+    {
+      "id": "c22_01",
+      "name": "알고리즘",
+      "semester": "2-2",
+      "credit": null,
+      "required": false
+    },
+    {
+      "id": "c22_02",
+      "name": "컴퓨터구조",
+      "semester": "2-2",
+      "credit": null,
+      "required": false
+    },
+    {
+      "id": "c22_03",
+      "name": "데이터베이스",
+      "semester": "2-2",
+      "credit": null,
+      "required": false
+    },
+    {
+      "id": "c22_04",
+      "name": "서버프로그래밍",
+      "semester": "2-2",
+      "credit": null,
+      "required": false
+    },
+    {
+      "id": "c22_05",
+      "name": "기업가정신",
+      "semester": "2-2",
+      "credit": null,
+      "required": false
+    },
+    {
+      "id": "c22_06",
+      "name": "창의소프트웨어",
+      "semester": "2-2",
+      "credit": null,
+      "required": false
+    },
+    {
+      "id": "c22_07",
+      "name": "영상처리",
+      "semester": "2-2",
+      "credit": null,
+      "required": false
+    },
+    {
+      "id": "c31_01",
+      "name": "운영체제",
+      "semester": "3-1",
+      "credit": null,
+      "required": false
+    },
+    {
+      "id": "c31_02",
+      "name": "모바일응용설계",
+      "semester": "3-1",
+      "credit": null,
+      "required": false
+    },
+    {
+      "id": "c31_03",
+      "name": "웹서버프레임워크",
+      "semester": "3-1",
+      "credit": null,
+      "required": false
+    },
+    {
+      "id": "c31_04",
+      "name": "데이터베이스실무",
+      "semester": "3-1",
+      "credit": null,
+      "required": false
+    },
+    {
+      "id": "c31_05",
+      "name": "네트워크프로그래밍",
+      "semester": "3-1",
+      "credit": null,
+      "required": false
+    },
+    {
+      "id": "c31_06",
+      "name": "인문학의 이해",
+      "semester": "3-1",
+      "credit": null,
+      "required": false
+    },
+    {
+      "id": "c31_07",
+      "name": "인공지능",
+      "semester": "3-1",
+      "credit": null,
+      "required": false
+    },
+    {
+      "id": "c32_01",
+      "name": "컴퓨터네트워크",
+      "semester": "3-2",
+      "credit": null,
+      "required": false
+    },
+    {
+      "id": "c32_02",
+      "name": "소프트웨어공학",
+      "semester": "3-2",
+      "credit": null,
+      "required": false
+    },
+    {
+      "id": "c32_03",
+      "name": "모바일플랫폼",
+      "semester": "3-2",
+      "credit": null,
+      "required": false
+    },
+    {
+      "id": "c32_04",
+      "name": "클라우드컴퓨팅",
+      "semester": "3-2",
+      "credit": null,
+      "required": false
+    },
+    {
+      "id": "c32_05",
+      "name": "백엔드아키텍처",
+      "semester": "3-2",
+      "credit": null,
+      "required": false
+    },
+    {
+      "id": "c32_06",
+      "name": "사회과학의 이해",
+      "semester": "3-2",
+      "credit": null,
+      "required": false
+    },
+    {
+      "id": "c32_07",
+      "name": "웹디자인",
+      "semester": "3-2",
+      "credit": null,
+      "required": false
+    },
+    {
+      "id": "c41_01",
+      "name": "모바일캡스톤1",
+      "semester": "4-1",
+      "credit": null,
+      "required": false
+    },
+    {
+      "id": "c41_02",
+      "name": "웹캡스톤1",
+      "semester": "4-1",
+      "credit": null,
+      "required": false
+    },
+    {
+      "id": "c41_03",
+      "name": "분산시스템",
+      "semester": "4-1",
+      "credit": null,
+      "required": false
+    },
+    {
+      "id": "c41_04",
+      "name": "모바일서버연동",
+      "semester": "4-1",
+      "credit": null,
+      "required": false
+    },
+    {
+      "id": "c41_05",
+      "name": "취업과 창업",
+      "semester": "4-1",
+      "credit": null,
+      "required": false
+    },
+    {
+      "id": "c41_06",
+      "name": "증강현실",
+      "semester": "4-1",
+      "credit": null,
+      "required": false
+    },
+    {
+      "id": "c42_01",
+      "name": "모바일캡스톤2",
+      "semester": "4-2",
+      "credit": null,
+      "required": false
+    },
+    {
+      "id": "c42_02",
+      "name": "웹캡스톤2",
+      "semester": "4-2",
+      "credit": null,
+      "required": false
+    },
+    {
+      "id": "c42_03",
+      "name": "마이크로서비스",
+      "semester": "4-2",
+      "credit": null,
+      "required": false
+    },
+    {
+      "id": "c42_04",
+      "name": "모바일보안",
+      "semester": "4-2",
+      "credit": null,
+      "required": false
+    },
+    {
+      "id": "c42_05",
+      "name": "현장실습",
+      "semester": "4-2",
+      "credit": null,
+      "required": false
+    },
+    {
+      "id": "c42_06",
+      "name": "블록체인",
+      "semester": "4-2",
+      "credit": null,
+      "required": false
+    }
+  ],
+  "jobs": [
+    {
+      "id": "job_backend",
+      "name": "백엔드 개발자"
+    },
+    {
+      "id": "job_mobile",
+      "name": "모바일 앱 개발자"
+    },
+    {
+      "id": "job_frontend",
+      "name": "웹 프론트엔드 개발자"
+    }
+  ],
+  "job_units": {
+    "job_backend": [
+      "서버프로그램 구현",
+      "SQL 활용",
+      "인터페이스 구현",
+      "애플리케이션 테스트",
+      "데이터베이스 구현",
+      "시스템 아키텍처 설계"
+    ],
+    "job_mobile": [
+      "모바일 UI 구현",
+      "모바일 앱 서버 연동",
+      "인터페이스 구현",
+      "애플리케이션 테스트"
+    ],
+    "job_frontend": [
+      "화면 구현",
+      "UI 디자인",
+      "인터페이스 구현",
+      "애플리케이션 테스트"
+    ]
+  },
+  "processed_jobs": [
+    "job_backend"
+  ],
+  "processed_courses": [
+    "c22_01",
+    "c22_03",
+    "c22_04",
+    "c31_03",
+    "c31_04",
+    "c31_05",
+    "c32_02",
+    "c32_05",
+    "c41_02",
+    "c42_03"
+  ],
+  "links": [
+    {
+      "course_id": "c22_04",
+      "job_id": "job_backend",
+      "ncs_unit": "서버프로그램 구현",
+      "relevance": 0.95,
+      "source": "graph",
+      "status": "verified"
+    },
+    {
+      "course_id": "c31_03",
+      "job_id": "job_backend",
+      "ncs_unit": "서버프로그램 구현",
+      "relevance": 0.9,
+      "source": "graph",
+      "status": "verified"
+    },
+    {
+      "course_id": "c22_03",
+      "job_id": "job_backend",
+      "ncs_unit": "SQL 활용",
+      "relevance": 0.9,
+      "source": "graph",
+      "status": "verified"
+    },
+    {
+      "course_id": "c31_04",
+      "job_id": "job_backend",
+      "ncs_unit": "데이터베이스 구현",
+      "relevance": 0.85,
+      "source": "graph",
+      "status": "verified"
+    },
+    {
+      "course_id": "c32_05",
+      "job_id": "job_backend",
+      "ncs_unit": "시스템 아키텍처 설계",
+      "relevance": 0.9,
+      "source": "graph",
+      "status": "verified"
+    },
+    {
+      "course_id": "c42_03",
+      "job_id": "job_backend",
+      "ncs_unit": "시스템 아키텍처 설계",
+      "relevance": 0.8,
+      "source": "web",
+      "status": "candidate"
+    },
+    {
+      "course_id": "c31_05",
+      "job_id": "job_backend",
+      "ncs_unit": "인터페이스 구현",
+      "relevance": 0.6,
+      "source": "ai",
+      "status": "candidate"
+    },
+    {
+      "course_id": "c32_02",
+      "job_id": "job_backend",
+      "ncs_unit": "애플리케이션 테스트",
+      "relevance": 0.6,
+      "source": "graph",
+      "status": "verified"
+    },
+    {
+      "course_id": "c41_02",
+      "job_id": "job_backend",
+      "ncs_unit": "서버프로그램 구현",
+      "relevance": 0.5,
+      "source": "ai",
+      "status": "candidate"
+    },
+    {
+      "course_id": "c22_01",
+      "job_id": "job_backend",
+      "ncs_unit": null,
+      "relevance": 0.4,
+      "source": "ai",
+      "status": "candidate"
+    },
+    {
+      "course_id": "c22_04",
+      "job_id": "job_mobile",
+      "ncs_unit": "모바일 앱 서버 연동",
+      "relevance": 0.5,
+      "source": "ai",
+      "status": "candidate"
+    },
+    {
+      "course_id": "c32_02",
+      "job_id": "job_mobile",
+      "ncs_unit": "애플리케이션 테스트",
+      "relevance": 0.6,
+      "source": "graph",
+      "status": "verified"
+    },
+    {
+      "course_id": "c31_03",
+      "job_id": "job_frontend",
+      "ncs_unit": "인터페이스 구현",
+      "relevance": 0.5,
+      "source": "ai",
+      "status": "candidate"
+    },
+    {
+      "course_id": "c32_02",
+      "job_id": "job_frontend",
+      "ncs_unit": "애플리케이션 테스트",
+      "relevance": 0.6,
+      "source": "graph",
+      "status": "verified"
+    }
+  ]
+}
