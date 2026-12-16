@@ -9,11 +9,11 @@ from .env import require_embed_model
 from .io_utils import check_rows, read_jsonl, write_jsonl
 
 TOP_K_PER_CHUNK = 30      # 과목 조각 하나당 뽑는 요소 조각 수
-TOP_N_PER_COURSE = 25     # 과목마다 남기는 요소 수
+TOP_N_PER_COURSE = 40     # 과목마다 남기는 요소 수
 COURSE_FILTER = None      # 시험용: 과목코드 리스트 또는 None(전체)
 QUERY_BATCH = 500         # 한 번에 행렬곱할 과목 조각 수
 TEST_COURSES = 30
-TEST_QUOTA = {"전공/기타": 20, "교양": 10}   # 시험 과목을 뽑을 때 구분별 개수
+TEST_QUOTA = {"전공/기타": 30}   # 시험 과목을 뽑을 때 구분별 개수
 TEST_SEED = 42
 
 CANDIDATE_SCHEMA = dict(
