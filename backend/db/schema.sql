@@ -1,0 +1,204 @@
+-- CourseWay DB (MySQL 8.0.16+)
+-- 시간은 UTC로 저장
+
+SET NAMES utf8mb4;
+
+-- 주의: 실행할 때마다 기존 DB와 모든 데이터를 지우고 새로 만듬
+DROP DATABASE IF EXISTS CourseWay_DB;
+
+CREATE DATABASE CourseWay_DB
+    DEFAULT CHARACTER SET utf8mb4
+    DEFAULT COLLATE utf8mb4_0900_ai_ci;
+USE CourseWay_DB;
+
+-- 학사
+
+CREATE TABLE departments (
+    id    SMALLINT UNSIGNED AUTO_INCREMENT PRIMARY KEY COMMENT '학과 ID',
+    name  VARCHAR(50) NOT NULL COMMENT '학과명',
+    UNIQUE KEY uq_departments_name (name)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='학과';
+
+CREATE TABLE tracks (
+    id             SMALLINT UNSIGNED AUTO_INCREMENT PRIMARY KEY COMMENT '트랙 ID',
+    department_id  SMALLINT UNSIGNED NOT NULL COMMENT '학과 ID',
+    name           VARCHAR(50) NOT NULL COMMENT '트랙명',
+    UNIQUE KEY uq_tracks_dept_name (department_id, name),
+    CONSTRAINT fk_tracks_dept FOREIGN KEY (department_id) REFERENCES departments (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='트랙';
+
+CREATE TABLE courses (
+    id             INT UNSIGNED AUTO_INCREMENT PRIMARY KEY COMMENT '과목 ID',
+    code           VARCHAR(20) COMMENT '학수번호',
+    name           VARCHAR(100) NOT NULL COMMENT '과목명',
+    credits        TINYINT UNSIGNED NOT NULL COMMENT '학점' CHECK (credits <= 9),
+    category       VARCHAR(10) NOT NULL COMMENT '이수구분'
+                   CHECK (category IN ('전공필수', '전공선택', '교양필수', '교양선택', '일반선택')),
+    department_id  SMALLINT UNSIGNED COMMENT '개설 학과 ID, 교양은 NULL',
+    description    TEXT COMMENT '과목 설명',
+    UNIQUE KEY uq_courses_code (code),
+    KEY idx_courses_name (name),
+    CONSTRAINT fk_courses_dept FOREIGN KEY (department_id) REFERENCES departments (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='과목';
+
+CREATE TABLE curriculum_courses (
+    department_id    SMALLINT UNSIGNED NOT NULL COMMENT '학과 ID',
+    curriculum_year  SMALLINT UNSIGNED NOT NULL COMMENT '적용 입학연도',
+    course_id        INT UNSIGNED NOT NULL COMMENT '과목 ID',
+    semester_no      TINYINT UNSIGNED NOT NULL COMMENT '권장 학기 (1=1-1, 8=4-2)' CHECK (semester_no BETWEEN 1 AND 8),
+    PRIMARY KEY (department_id, curriculum_year, course_id),
+    KEY idx_curriculum_semester (department_id, curriculum_year, semester_no),
+    CONSTRAINT fk_curriculum_dept   FOREIGN KEY (department_id) REFERENCES departments (id),
+    CONSTRAINT fk_curriculum_course FOREIGN KEY (course_id)     REFERENCES courses (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='교육과정';
+
+CREATE TABLE course_tracks (
+    course_id  INT UNSIGNED NOT NULL COMMENT '과목 ID',
+    track_id   SMALLINT UNSIGNED NOT NULL COMMENT '트랙 ID',
+    PRIMARY KEY (course_id, track_id),
+    CONSTRAINT fk_course_tracks_course FOREIGN KEY (course_id) REFERENCES courses (id) ON DELETE CASCADE,
+    CONSTRAINT fk_course_tracks_track  FOREIGN KEY (track_id)  REFERENCES tracks (id)  ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='과목별 트랙';
+
+CREATE TABLE course_prerequisites (
+    course_id         INT UNSIGNED NOT NULL COMMENT '과목 ID',
+    prereq_course_id  INT UNSIGNED NOT NULL COMMENT '먼저 들어야 하는 과목 ID',
+    PRIMARY KEY (course_id, prereq_course_id),
+    CONSTRAINT fk_prereq_course FOREIGN KEY (course_id)        REFERENCES courses (id) ON DELETE CASCADE,
+    CONSTRAINT fk_prereq_prereq FOREIGN KEY (prereq_course_id) REFERENCES courses (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='선수과목';
+
+-- 직업·직무
+
+CREATE TABLE job_fields (
+    id           SMALLINT UNSIGNED AUTO_INCREMENT PRIMARY KEY COMMENT '분야 ID',
+    slug         VARCHAR(30) NOT NULL COMMENT '프론트용 키 (dev, data)',
+    name         VARCHAR(50) NOT NULL COMMENT '분야명',
+    description  VARCHAR(200) COMMENT '분야 설명',
+    sort_order   SMALLINT NOT NULL DEFAULT 0 COMMENT '표시 순서',
+    UNIQUE KEY uq_job_fields_slug (slug)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='직업 분야';
+
+CREATE TABLE jobs (
+    id           SMALLINT UNSIGNED AUTO_INCREMENT PRIMARY KEY COMMENT '직업 ID',
+    field_id     SMALLINT UNSIGNED NOT NULL COMMENT '분야 ID',
+    slug         VARCHAR(30) NOT NULL COMMENT '프론트용 키 (backend)',
+    name         VARCHAR(50) NOT NULL COMMENT '직업명',
+    description  VARCHAR(200) COMMENT '직업 설명',
+    sort_order   SMALLINT NOT NULL DEFAULT 0 COMMENT '표시 순서',
+    UNIQUE KEY uq_jobs_slug (slug),
+    CONSTRAINT fk_jobs_field FOREIGN KEY (field_id) REFERENCES job_fields (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='직업';
+
+CREATE TABLE job_tracks (
+    job_id    SMALLINT UNSIGNED NOT NULL COMMENT '직업 ID',
+    track_id  SMALLINT UNSIGNED NOT NULL COMMENT '트랙 ID',
+    PRIMARY KEY (job_id, track_id),
+    CONSTRAINT fk_job_tracks_job   FOREIGN KEY (job_id)   REFERENCES jobs (id)   ON DELETE CASCADE,
+    CONSTRAINT fk_job_tracks_track FOREIGN KEY (track_id) REFERENCES tracks (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='직업별 추천 트랙';
+
+CREATE TABLE ncs_duties (
+    id           INT UNSIGNED AUTO_INCREMENT PRIMARY KEY COMMENT '직무 ID',
+    code         VARCHAR(10) COMMENT 'NCS 세분류 코드',
+    name         VARCHAR(100) NOT NULL COMMENT 'NCS 세분류명',
+    major_name   VARCHAR(50) COMMENT '대분류명',
+    middle_name  VARCHAR(50) COMMENT '중분류명',
+    minor_name   VARCHAR(50) COMMENT '소분류명',
+    description  TEXT COMMENT '직무 설명',
+    UNIQUE KEY uq_ncs_duties_code (code)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='직무 (NCS 세분류)';
+
+CREATE TABLE job_duties (
+    job_id           SMALLINT UNSIGNED NOT NULL COMMENT '직업 ID',
+    duty_id          INT UNSIGNED NOT NULL COMMENT '직무 ID',
+    relevance_score  DECIMAL(5,2) NOT NULL COMMENT '연관 점수 (0~100)' CHECK (relevance_score BETWEEN 0 AND 100),
+    required_count   TINYINT UNSIGNED NOT NULL DEFAULT 1 COMMENT '충족 기준 과목 수' CHECK (required_count > 0),
+    sort_order       SMALLINT NOT NULL DEFAULT 0 COMMENT '표시 순서',
+    PRIMARY KEY (job_id, duty_id),
+    KEY idx_job_duties_duty (duty_id),
+    CONSTRAINT fk_job_duties_job  FOREIGN KEY (job_id)  REFERENCES jobs (id)       ON DELETE CASCADE,
+    CONSTRAINT fk_job_duties_duty FOREIGN KEY (duty_id) REFERENCES ncs_duties (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='직업별 직무';
+
+CREATE TABLE duty_courses (
+    duty_id    INT UNSIGNED NOT NULL COMMENT '직무 ID',
+    course_id  INT UNSIGNED NOT NULL COMMENT '과목 ID',
+    weight     DECIMAL(3,2) NOT NULL DEFAULT 1.00 COMMENT '기여도 (0~1)' CHECK (weight > 0 AND weight <= 1),
+    PRIMARY KEY (duty_id, course_id),
+    KEY idx_duty_courses_course (course_id),
+    CONSTRAINT fk_duty_courses_duty   FOREIGN KEY (duty_id)   REFERENCES ncs_duties (id) ON DELETE CASCADE,
+    CONSTRAINT fk_duty_courses_course FOREIGN KEY (course_id) REFERENCES courses (id)    ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='직무별 관련 과목';
+
+-- 사용자
+
+CREATE TABLE users (
+    id                   BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY COMMENT '사용자 ID',
+    login_id             VARCHAR(30)  NOT NULL COMMENT '아이디 (학번)',
+    password_hash        VARCHAR(255) NOT NULL COMMENT '비밀번호 해시',
+    name                 VARCHAR(50)  NOT NULL COMMENT '이름',
+    department_id        SMALLINT UNSIGNED COMMENT '학과 ID',
+    admission_year       SMALLINT UNSIGNED COMMENT '입학연도',
+    current_semester_no  TINYINT UNSIGNED COMMENT '현재 학기 (1~8)' CHECK (current_semester_no BETWEEN 1 AND 8),
+    selected_job_id      SMALLINT UNSIGNED COMMENT '선택한 직업 ID',
+    last_login_at        DATETIME COMMENT '마지막 로그인',
+    created_at           DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '가입일시',
+    updated_at           DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '수정일시',
+    UNIQUE KEY uq_users_login_id (login_id),
+    CONSTRAINT fk_users_dept FOREIGN KEY (department_id)   REFERENCES departments (id),
+    CONSTRAINT fk_users_job  FOREIGN KEY (selected_job_id) REFERENCES jobs (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='사용자';
+
+CREATE TABLE user_tracks (
+    user_id   BIGINT UNSIGNED NOT NULL COMMENT '사용자 ID',
+    track_id  SMALLINT UNSIGNED NOT NULL COMMENT '트랙 ID',
+    priority  TINYINT UNSIGNED NOT NULL COMMENT '1=제1트랙, 2=제2트랙' CHECK (priority IN (1, 2)),
+    PRIMARY KEY (user_id, priority),
+    UNIQUE KEY uq_user_tracks_track (user_id, track_id),
+    CONSTRAINT fk_user_tracks_user  FOREIGN KEY (user_id)  REFERENCES users (id) ON DELETE CASCADE,
+    CONSTRAINT fk_user_tracks_track FOREIGN KEY (track_id) REFERENCES tracks (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='사용자 트랙';
+
+-- 수강·로드맵
+
+CREATE TABLE user_completed_courses (
+    id           BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY COMMENT '이수 기록 ID',
+    user_id      BIGINT UNSIGNED NOT NULL COMMENT '사용자 ID',
+    course_id    INT UNSIGNED COMMENT '과목 ID, 과목 목록에 없으면 NULL',
+    course_name  VARCHAR(100) NOT NULL COMMENT '과목명',
+    credits      TINYINT UNSIGNED NOT NULL COMMENT '학점' CHECK (credits <= 9),
+    semester_no  TINYINT UNSIGNED NOT NULL COMMENT '수강 학기 (1~8)' CHECK (semester_no BETWEEN 1 AND 8),
+    taken_year   SMALLINT UNSIGNED COMMENT '수강 연도',
+    taken_term   VARCHAR(4) COMMENT '1, 2, 여름, 겨울' CHECK (taken_term IN ('1', '2', '여름', '겨울')),
+    grade        VARCHAR(2) COMMENT '성적',
+    source       VARCHAR(10) NOT NULL DEFAULT 'manual' COMMENT '직접 입력(manual) / 가져옴(import)' CHECK (source IN ('manual', 'import')),
+    imported_at  DATETIME COMMENT '가져온 일시',
+    created_at   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '등록일시',
+    UNIQUE KEY uq_completed_course (user_id, course_id, semester_no),
+    KEY idx_completed_user (user_id, semester_no),
+    CONSTRAINT fk_completed_user   FOREIGN KEY (user_id)   REFERENCES users (id) ON DELETE CASCADE,
+    CONSTRAINT fk_completed_course FOREIGN KEY (course_id) REFERENCES courses (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='들은 과목';
+
+CREATE TABLE roadmaps (
+    id          BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY COMMENT '로드맵 ID',
+    user_id     BIGINT UNSIGNED NOT NULL COMMENT '사용자 ID',
+    job_id      SMALLINT UNSIGNED NOT NULL COMMENT '직업 ID',
+    created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '생성일시',
+    updated_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '수정일시',
+    UNIQUE KEY uq_roadmaps_user_job (user_id, job_id),
+    CONSTRAINT fk_roadmaps_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
+    CONSTRAINT fk_roadmaps_job  FOREIGN KEY (job_id)  REFERENCES jobs (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='직업별 로드맵';
+
+CREATE TABLE roadmap_courses (
+    roadmap_id   BIGINT UNSIGNED NOT NULL COMMENT '로드맵 ID',
+    course_id    INT UNSIGNED NOT NULL COMMENT '과목 ID',
+    semester_no  TINYINT UNSIGNED NOT NULL COMMENT '들을 학기 (1~8)' CHECK (semester_no BETWEEN 1 AND 8),
+    added_at     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '추가일시',
+    PRIMARY KEY (roadmap_id, course_id),
+    KEY idx_roadmap_courses_course (course_id),
+    CONSTRAINT fk_roadmap_courses_roadmap FOREIGN KEY (roadmap_id) REFERENCES roadmaps (id) ON DELETE CASCADE,
+    CONSTRAINT fk_roadmap_courses_course  FOREIGN KEY (course_id)  REFERENCES courses (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='로드맵에 담은 과목';
