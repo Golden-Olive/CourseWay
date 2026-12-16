@@ -109,18 +109,15 @@ python -m app.graph.viz_export     # output/ 결과로 output/viz/graph.json 만
 python -m http.server 8100         # 정적 파일 서버 켜기
 ```
 
-- 브라우저에서 `http://localhost:8100/tools/graph_viewer/`로 접속한다
-- 서버는 이 터미널이 켜져 있는 동안만 돌아간다. 다 보면 `Ctrl+C`로 끈다
-- HTML 파일을 더블클릭(`file://`)으로 열면 `graph.json`을 읽지 못한다. 반드시 서버로 연다
-- 인덱싱 결과가 바뀌면 `viz_export`만 다시 실행하고 브라우저를 새로 고친다
-- `viz_export`는 입력 파일을 읽기만 한다. 인덱싱 중에도 실행할 수 있다
-- `edges/course_element.jsonl`, `edges/course_unit.jsonl`이 아직 없으면 `work/judge_cache.jsonl`의 2점 이상으로 임시 통합 엣지를 만든다. 어느 쪽을 썼는지는 오른쪽 패널의 범례 아래에 표시된다
+- 브라우저에서 `http://localhost:8100/tools/graph_viewer/`로 접속한다.
+- 서버는 이 터미널이 켜져 있는 동안만 돌아간다. 다 보면 `Ctrl+C`로 끈다.
+- HTML 파일을 더블클릭(`file://`)으로 열면 `graph.json`을 읽지 못한다. 반드시 서버로 연다.
+- 인덱싱 결과가 바뀌면 `viz_export`만 다시 실행하고 브라우저를 새로 고친다.
+- `viz_export`는 입력 파일을 읽기만 한다. 인덱싱 중에도 실행할 수 있다.
+- `edges/course_element.jsonl`, `edges/course_unit.jsonl`이 아직 없으면 `work/judge_cache.jsonl`의 2점 이상으로 임시 통합 엣지를 만든다. 어느 쪽을 썼는지는 오른쪽 패널의 범례 아래에 표시된다.
 
 ### 화면
 | 페이지 | 설명 |
 | --- | --- |
 | `index.html` | 개요. 왼쪽부터 트랙, 과목 / 통합 영역 / 능력단위, 세분류, 직업 순으로 고정 배치. 능력단위를 클릭하면 요소가 펼쳐지고, 다시 클릭하면 접힌다 |
 | `ego.html` | 상세. 과목·직업·능력단위 하나를 중심으로 과목→요소 판정(점수·근거)까지 그린다. 개요의 상세 패널에서 "상세 그래프 열기"로 들어간다 |
-
-- 색: 한성대(트랙·과목)는 주황 계열, NCS(능력단위·세분류·직업·요소)는 파랑 계열, 통합 엣지는 마젠타
-- 과목-요소 엣지: 3점 실선, 2점 점선, 탈락(0~1점) 회색 점선(체크해야 보임)
