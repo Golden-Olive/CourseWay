@@ -2,6 +2,8 @@ fastapi
 uvicorn[standard]
 python-dotenv
 neo4j
+SQLAlchemy
+PyMySQL[rsa]
 openai
 numpy
 tiktoken
