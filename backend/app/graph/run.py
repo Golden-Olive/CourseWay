@@ -1,4 +1,4 @@
-"""embed → retrieve → judge → aggregate → export 를 순서대로 실행한다(뼈대 graph/nodes, graph/edges는 이미 만들어져 있어야 함).
+﻿"""embed → retrieve → judge → aggregate → export 를 순서대로 실행한다(뼈대 output/nodes, output/edges는 이미 만들어져 있어야 함).
 
 실행(backend/ 에서):
   python -m app.graph.run                    # 5단계 전부
