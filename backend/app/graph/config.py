@@ -1,8 +1,8 @@
 from pathlib import Path
 
 BACKEND_DIR = Path(__file__).resolve().parents[2]
-DATA_DIR = BACKEND_DIR / "data"
-GRAPH_DIR = BACKEND_DIR / "graph"
+DATA_DIR = BACKEND_DIR / "input"
+GRAPH_DIR = BACKEND_DIR / "output"
 NODES_DIR = GRAPH_DIR / "nodes"
 EDGES_DIR = GRAPH_DIR / "edges"
 REPORTS_DIR = GRAPH_DIR / "reports"

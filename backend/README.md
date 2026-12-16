@@ -64,7 +64,7 @@ mysql -e "SHOW TABLES FROM CourseWay_DB"
    ```
    pip install -r requirements.txt
    ```
-3. 입력 데이터가 `backend/data/`에 있어야 한다 (`courses.json`, `ncs_*.csv`).
+3. 입력 데이터가 `backend/input/`에 있어야 한다 (`courses.json`, `ncs_*.csv`).
 
 ### 실행
 `backend/` 폴더에서 실행한다.
@@ -90,7 +90,7 @@ python -m app.graph.run         # 뼈대(nodes, edges)는 이미 있다고 보�
 - `embed`와 `judge`는 중간에 끊겨도 같은 명령으로 다시 실행하면 이어서 한다. 나머지 단계는 다시 만들어 덮어쓴다.
 - 단계가 실패하면 원인을 고친 뒤 `--from 실패한단계`로 다시 실행한다.
 
-### 결과 (`backend/graph/`)
+### 결과 (`backend/output/`)
 - `nodes/`, `edges/`: 노드와 엣지 (jsonl)
 - `export/`: `nodes.jsonl`, `edges.jsonl`, `manifest.json` (`--test`는 `export/sample/`)
 - `reports/`: 단계별 리포트
