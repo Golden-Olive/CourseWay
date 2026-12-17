@@ -1,0 +1,78 @@
+"""도메인 데이터 구조 (DB 테이블 한 행에 대응, batch와 server가 같이 사용)
+
+용어 (DB schema.sql 기준)
+- 직업 (Job)  : 화면에서 고르는 것            → DB jobs
+- 직무 (Duty) : NCS 세분류                    → DB ncs_duties
+- 과목 (Course): 교육과정 과목                → DB courses
+"""
+from dataclasses import dataclass
+
+
+# ======================================================================
+# 과목 (교육과정)
+#   - id: 학수번호 (그래프 course_code) → DB courses.code
+# ======================================================================
+@dataclass(frozen=True)
+class Course:
+    id: str
+    name: str
+    semester: str            # "1-1" ~ "4-2" (모르면 빈 문자열)
+    credit: int | None = None
+    required: bool = False
+
+
+# ======================================================================
+# 직업
+#   - id: 직업코드 (그래프 job_id) → DB jobs.code
+# ======================================================================
+@dataclass(frozen=True)
+class Job:
+    id: str
+    name: str
+
+
+# ======================================================================
+# 직무 (NCS 세분류)
+#   - id       : 세분류 코드 (예: "20010705") → DB ncs_duties.code
+#   - relevance: 직업에서 찾았을 때의 연관 점수 0~100 (DB job_duties.relevance_score, 없으면 None)
+# ======================================================================
+@dataclass(frozen=True)
+class Duty:
+    id: str
+    name: str
+    relevance: float | None = None
+
+
+# ======================================================================
+# 직무-과목 연결 (그래프 + CRAG 결과) → DB duty_courses
+#   - weight  : 기여도 0~1 = 직무에 속한 능력단위의 그래프 weight 합 (DB duty_courses.weight)
+#   - ncs_unit: 직무와 과목을 이어 주는 NCS 능력단위 (DB에는 저장 안 됨)
+#   - source  : "graph"(그래프 근거만) / "web"(웹 근거 섞임) (DB에는 저장 안 됨)
+#   - status  : "verified"(검증됨) / "candidate"(후보, 확인 필요) (DB에는 저장 안 됨)
+# ======================================================================
+@dataclass(frozen=True)
+class DutyCourseLink:
+    duty_id: str
+    course_id: str
+    weight: float
+    ncs_unit: str | None = None
+    source: str = ""
+    status: str = ""
+
+
+# ======================================================================
+# 로드맵에 넣을 과목 (배치가 학기를 다시 배치할 때 씀)
+#   - semester_no: 교육과정 학기 1~8 (1 = 1-1, 2 = 1-2 ... 8 = 4-2), 학년 없는 과목은 None
+#   - weight     : 직업의 직무들과의 기여도 중 최고값 0~1 (낮을수록 먼저 옮김)
+#   - reason     : 로드맵에 들어간 이유 (직업 관련, 교양필수, 트랙 전필/전기/전선, 선수)
+#   - prefer     : 학년 없는 과목을 넣을 때 먼저 찾아볼 학기 범위 (예: (5, 8) = 3~4학년)
+# ======================================================================
+@dataclass(frozen=True)
+class RoadmapCourse:
+    course_id: str
+    credit: int | None
+    semester_no: int | None
+    required: bool = False
+    weight: float = 0.0
+    reason: str = ""
+    prefer: tuple[int, int] = (1, 8)

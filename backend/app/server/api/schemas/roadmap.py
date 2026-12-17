@@ -14,7 +14,7 @@ class CourseSummary(BaseModel):
     name: str
     credit: int | None
     required: bool
-    relevance: Relevance          # 선택한 직무와의 관련도 (화면 강조용)
+    relevance: Relevance          # 선택한 직업(의 직무들)과의 관련도 (화면 강조용)
 
 
 class SemesterRoadmap(BaseModel):
@@ -26,8 +26,8 @@ class SemesterRoadmap(BaseModel):
 class NcsCoverage(BaseModel):
     covered: int
     total: int
-    units: list[str]              # 로드맵 과목으로 커버되는 능력단위
-    missing: list[str]            # 아직 커버 안 되는 능력단위
+    duties: list[str]             # 관련 과목이 있는 직무 (NCS 세분류)
+    missing: list[str]            # 관련 과목이 아직 없는 직무
 
 
 class RoadmapResponse(BaseModel):
@@ -39,11 +39,11 @@ class RoadmapResponse(BaseModel):
 # ======================================================================
 # API 2: GET /roadmap/semester?job=...&semester=...  (학기 선택 → 과목별 직무)
 # ======================================================================
-class JobLinkOut(BaseModel):
-    name: str
-    selected: bool                # 화면 1에서 고른 직무인지
+class DutyLinkOut(BaseModel):
+    name: str                     # 직무 (NCS 세분류) 이름
+    selected: bool                # 화면 1에서 고른 직업의 직무인지
     ncs_unit: str | None
-    relevance: float
+    relevance: float              # 기여도 0~1 (DB duty_courses.weight)
     source: str                   # graph / web / ai
     status: str                   # verified / candidate
 
@@ -54,7 +54,7 @@ class CourseDetail(BaseModel):
     credit: int | None
     required: bool
     ncs_units: list[str]
-    jobs: list[JobLinkOut]
+    duties: list[DutyLinkOut]
 
 
 class SemesterDetailResponse(BaseModel):
@@ -64,7 +64,7 @@ class SemesterDetailResponse(BaseModel):
 
 
 # ======================================================================
-# 분석 상태 (DB에 없는 직무를 선택했을 때 202로 반환)
+# 분석 상태 (DB에 없는 직업을 선택했을 때 202로 반환)
 #   GET /roadmap → 202, GET /roadmap/status
 # ======================================================================
 class BuildStatusResponse(BaseModel):

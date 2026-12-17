@@ -675,3 +675,15 @@ button.course:hover { transform: translateX(0.25rem); }
 .job-name mark { color: inherit; padding: 0 0.25rem; margin-left: -0.25rem; background: linear-gradient(transparent 52%, var(--field, #bcc8f0) 52%, var(--field, #bcc8f0) 92%, transparent 92%) no-repeat left / 100% 100%; -webkit-box-decoration-break: clone; box-decoration-break: clone; animation: hl-draw .8s cubic-bezier(.22, 1, .36, 1) .7s backwards; }
 @keyframes hl-draw { from { background-size: 0% 100%; } }
 @media (prefers-reduced-motion: reduce) { .job-name mark { animation: none; } }
+
+/* 전체 화면에서도 과목 이름에 마우스를 올리면 파랗게 바뀌고, 눌러서 선택할 수 있다 */
+button.course { background: none; border: 0; font: inherit; font-size: 1.125rem; cursor: pointer; text-align: left; width: auto; max-width: 100%; }
+button.course:hover, button.course:focus-visible { color: var(--blue); }
+button.course:focus-visible { outline: 0.125rem solid color-mix(in srgb, var(--blue) 45%, transparent); outline-offset: 0.125rem; border-radius: 0.375rem; }
+
+/* 로그아웃: 마우스를 올리면 글자가 진해지고 오른쪽에서 화살표가 슬쩍 나온다 (자리는 그대로) */
+.account .link { position: relative; transition: color .15s; }
+.account .link::after { content: ''; position: absolute; left: calc(100% + 0.375rem); top: 50%; width: 1.125rem; height: 1.125rem; background: currentColor; opacity: 0; transform: translate(-0.375rem, -50%); transition: opacity .2s, transform .25s cubic-bezier(.22, 1, .36, 1); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14M13 6l6 6-6 6'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14M13 6l6 6-6 6'/%3E%3C/svg%3E") center / contain no-repeat; }
+.account .link:hover, .account .link:focus-visible { color: var(--ink); }
+.account .link:hover::after, .account .link:focus-visible::after { opacity: 1; transform: translate(0, -50%); }
+@media (prefers-reduced-motion: reduce) { .account .link, .account .link::after { transition: none; } }

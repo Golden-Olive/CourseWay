@@ -1,10 +1,13 @@
 """LLM 구현체 (OpenAI)"""
 import json
-import os
+import logging
 import re
 
-from dotenv import find_dotenv, load_dotenv
 from openai import OpenAI
+
+from app.graph.env import get_api_key
+
+logger = logging.getLogger(__name__)
 
 
 # ======================================================================
@@ -24,16 +27,16 @@ def parse_json_object(text: str) -> dict:
 
 # ======================================================================
 # OpenAILLM (interfaces.LLM 구현)
-#   - API 키는 인자로 받거나, 없으면 .env의 LLM_API_KEY 사용
+#   - API 키는 인자로 받거나, 없으면 OPENAI_API_KEY 사용
+#     (팀원 그래프 코드와 같은 방식: 환경변수 → backend/.env → 루트 .env 순서로 찾음)
 #   - 키가 없으면 객체를 만들 때 바로 오류 (실행 도중에 터지지 않게)
 #   - GPT-5 계열은 temperature를 지원하지 않는 모델이 있어서 넣지 않음
 # ======================================================================
 class OpenAILLM:
     def __init__(self, model: str, api_key: str | None = None):
-        load_dotenv(find_dotenv())
-        key = api_key or os.getenv("LLM_API_KEY")
+        key = api_key or get_api_key()
         if not key:
-            raise RuntimeError(".env에 LLM_API_KEY를 설정하세요")
+            raise RuntimeError("backend/.env에 OPENAI_API_KEY를 설정하세요")
         self._client = OpenAI(api_key=key)
         self._model = model
 
@@ -45,9 +48,17 @@ class OpenAILLM:
                 {"role": "user", "content": prompt},
             ],
         )
-        return res.choices[0].message.content or ""
+        choice = res.choices[0]
+        if not choice.message.content:
+            logger.warning("    [LLM] 답이 비어 있음 (finish_reason=%s)", choice.finish_reason)
+        return choice.message.content or ""
 
+    # ------------------------------------------------------------------
+    # JSON으로 받기: JSON을 못 꺼내면 원문 앞부분을 로그에 남기고 빈 dict
+    # ------------------------------------------------------------------
     def chat_json(self, prompt: str) -> dict:
-        return parse_json_object(
-            self.chat(prompt, system="Respond with a single JSON object only.")
-        )
+        text = self.chat(prompt, system="Respond with a single JSON object only.")
+        result = parse_json_object(text)
+        if not result and text:
+            logger.warning("    [LLM] JSON을 못 읽음. 원문 앞부분: %s", text[:300].replace("\n", " "))
+        return result

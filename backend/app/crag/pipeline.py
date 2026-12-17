@@ -25,7 +25,7 @@ logger = logging.getLogger(__name__)
 class CRAGPipeline:
     # ==================================================================
     # 생성자 (의존성 주입)
-    #   - graph_retriever : 그래프 검색기 (지금은 SampleGraphRetriever)
+    #   - graph_retriever : 그래프 검색기 (GraphRetriever)
     #   - web_retriever   : 웹 검색기 (지금은 DuckDuckGoRetriever)
     #   - evaluator       : 근거 평가기 (지금은 LLMRelevanceEvaluator)
     #   - llm             : 검색어 변환, 답변 생성에 쓰는 LLM (지금은 OpenAILLM)

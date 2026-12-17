@@ -40,10 +40,11 @@ class Document:
 # ======================================================================
 # 근거 수집 결과 (답변 생성 전 단계까지)
 #   - 배치 스크립트처럼 글 답변이 필요 없을 때 사용
+#   - action: CRAG 판정 (CRAG 없이 그래프만 쓴 경우 None)
 # ======================================================================
 @dataclass(frozen=True)
 class CRAGEvidence:
-    action: Action
+    action: Action | None
     documents: list[Document]
     web_query: str | None = None
 

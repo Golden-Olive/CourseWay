@@ -1,7 +1,10 @@
 fastapi
 uvicorn[standard]
 python-dotenv
-neo4j
-openai
 ddgs
 httpx
+SQLAlchemy
+PyMySQL[rsa]
+openai
+numpy
+tiktoken

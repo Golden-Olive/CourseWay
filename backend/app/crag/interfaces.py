@@ -20,7 +20,7 @@ class LLM(Protocol):
 
 # ======================================================================
 # Retriever: 질문(또는 검색어)으로 근거 목록을 가져옴
-#   - 구현체: SampleGraphRetriever(그래프), DuckDuckGoRetriever(웹)
+#   - 구현체: GraphRetriever(그래프), DuckDuckGoRetriever(웹)
 # ======================================================================
 class Retriever(Protocol):
     def retrieve(self, query: str) -> list[Document]: ...

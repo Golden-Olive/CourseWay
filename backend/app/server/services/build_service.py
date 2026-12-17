@@ -1,4 +1,4 @@
-"""실시간 분석 관리: DB에 없는 직무를 선택하면 뒤에서 분석을 돌리고 상태를 알려줌
+"""실시간 분석 관리: DB에 없는 직업을 선택하면 뒤에서 분석을 돌리고 상태를 알려줌
 
 상태
 - ready       : 분석 끝남 → 로드맵 바로 반환
@@ -10,8 +10,8 @@ import logging
 import threading
 from collections.abc import Callable
 
-from ..domain.models import Job
-from ..repositories.roadmap_repository import RoadmapRepository
+from app.domain.models import Job
+from app.repositories.roadmap_repository import RoadmapRepository
 
 logger = logging.getLogger(__name__)
 
@@ -46,7 +46,7 @@ class RoadmapBuildService:
 
     # ------------------------------------------------------------------
     # 분석 시작 요청
-    #   - 이미 분석 중이면 False (같은 직무를 두 번 돌리지 않음)
+    #   - 이미 분석 중이면 False (같은 직업을 두 번 돌리지 않음)
     #   - 시작할 수 있으면 True → 호출한 쪽이 run을 뒤에서 실행
     # ------------------------------------------------------------------
     def try_start(self, job: Job) -> bool:

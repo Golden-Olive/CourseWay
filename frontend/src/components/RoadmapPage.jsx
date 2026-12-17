@@ -37,6 +37,8 @@ function useCountUp(target, ms = 800) {
   return v
 }
 
+const nameGroup = (n) => (/^[가-힣]/.test(n) ? 0 : /^[A-Za-z]/.test(n) ? 1 : 2)
+
 export default function RoadmapPage({ user }) {
   const [plan, setPlan] = useState(() => loadPlan(user.studentId))
   const [picking, setPicking] = useState(() => !loadPlan(user.studentId).jobId)
@@ -81,10 +83,13 @@ export default function RoadmapPage({ user }) {
   const toggle = (name) =>
     update({ ...plan, selected: selected.has(name) ? plan.selected.filter((n) => n !== name) : [...plan.selected, name] })
 
+  // 가나다순: 한글로 시작하는 과목이 먼저, 그다음 영어로 시작하는 과목, 나머지(숫자 등)는 맨 뒤
+  const byName = (a, b) => nameGroup(a.name) - nameGroup(b.name) || a.name.localeCompare(b.name, 'ko')
   const rowsOf = (s) =>
-    s < current
+    (s < current
       ? completed.filter((c) => c.semester === LABELS[s]).map((c) => ({ name: c.name, credits: c.credits, required: requiredByName.get(c.name) }))
       : catalog[s]
+    ).slice().sort(byName)
   const semCredits = (s) =>
     s < current ? rowsOf(s).reduce((a, c) => a + c.credits, 0) : rowsOf(s).filter((c) => selected.has(c.name)).reduce((a, c) => a + c.credits, 0)
 
@@ -137,10 +142,16 @@ export default function RoadmapPage({ user }) {
                         {past ? (
                           <span className="course done"><span className="cn">{c.name}</span>{c.required && <u>필수</u>}</span>
                         ) : (
-                          <span className={selected.has(c.name) ? 'course on' : 'course'}>
+                          <button
+                            type="button"
+                            className={selected.has(c.name) ? 'course on' : 'course'}
+                            aria-pressed={selected.has(c.name)}
+                            onClick={(e) => { e.stopPropagation(); toggle(c.name) }}
+                            onKeyDown={(e) => e.stopPropagation()}
+                          >
                             <span className="cn">{c.name}</span>
                             {c.required && <u>필수</u>}
-                          </span>
+                          </button>
                         )}
                       </li>
                     ))}
