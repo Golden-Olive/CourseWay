@@ -3,7 +3,7 @@ import json
 from collections import Counter
 from datetime import datetime
 
-from app.helpers.config import COURSE_ELEMENT_TYPES, EDGES_DIR, EDGE_SCHEMAS, GRAPH_DIR, NODES_DIR, NODE_SCHEMAS, course_element_path, course_field_primary_path, course_unit_path, judge_cache_path
+from app.helpers.config import EDGES_DIR, EDGE_SCHEMAS, GRAPH_DIR, NODES_DIR, NODE_SCHEMAS, course_element_path, course_field_primary_path, course_unit_path, judge_cache_path
 from .io_utils import read_jsonl, read_rows, write_rows
 
 EXPORT_DIR = GRAPH_DIR / "export"
@@ -126,32 +126,17 @@ def check_consistency(nodes, edges):
         raise SystemExit(f"일관성 오류: 노드 중복 {len(ids) - len(id_set)}, 끊어진 엣지 {len(broken)}")
 
 
-def edge_prop_types(name):
-    """종류별 엣지 파일에 들어가는 속성 열의 타입(시작·끝 노드 키는 제외)."""
-    if name == "course_element":
-        return {k: COURSE_ELEMENT_TYPES[k] for k in COURSE_ELEMENT_PROPS}
-    return {k: v for k, v in EDGE_SCHEMAS[name]["types"].items() if k not in ("src", "dst")}
-
-
 def write_graph_files(out_dir, nodes, edges):
-    """합친 nodes.parquet·edges.parquet와 종류별 nodes_<종류>.parquet·edges_<종류>.parquet를 저장한다."""
+    """합친 nodes.parquet·edges.parquet 두 파일을 저장한다(종류별 파일은 만들지 않는다)."""
     dump = lambda d: json.dumps(d, ensure_ascii=False)
     write_rows(out_dir / "nodes.parquet", [{"type": n["type"], "key": n["key"], "properties": dump(n["properties"])}
                                            for n in nodes], COMBINED_NODE_TYPES)
     write_rows(out_dir / "edges.parquet", [{**{k: e[k] for k in COMBINED_EDGE_TYPES if k != "properties"},
                                             "properties": dump(e["properties"])} for e in edges], COMBINED_EDGE_TYPES)
-    for t in NODE_TYPES:
-        write_rows(out_dir / f"nodes_{t}.parquet", [n["properties"] for n in nodes if n["type"] == t],
-                   NODE_SCHEMAS[t]["types"])
-    for name in EDGE_ENDS:
-        types = {"source": "str", "target": "str", **edge_prop_types(name)}
-        write_rows(out_dir / f"edges_{name}.parquet",
-                   [{"source": e["source"], "target": e["target"], **e["properties"]} for e in edges if e["type"] == name],
-                   types)
 
 
 def main():
-    """--test 여부에 따라 하위 그래프나 전체 그래프를 nodes.parquet, edges.parquet(종류별 파일 포함), manifest.json으로 저장한다."""
+    """--test 여부에 따라 하위 그래프나 전체 그래프를 nodes.parquet, edges.parquet, manifest.json 3개 파일로 저장한다."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--test", action="store_true", help="시험 과목 하위 그래프를 export/sample/에 저장")
     test = ap.parse_args().test
@@ -181,6 +166,9 @@ def main():
     print("노드:", node_counts, "합계", len(nodes))
     print("엣지:", edge_counts, "합계", len(edges))
     print("끊어진 엣지 0, 노드 키 중복 0")
+    old = sorted(p.name for p in out_dir.glob("*.parquet") if p.name not in ("nodes.parquet", "edges.parquet"))
+    if old:
+        print("주의: 예전 종류별 파일이 남아 있습니다(이번 export로 만든 게 아님, 직접 지우세요):", ", ".join(old))
     print("아직 없음:", NOT_YET, "| 입력 파일이 없어 빠진 엣지:", missing or "없음")
 
 

@@ -151,7 +151,7 @@ python -m app.graph.run_all --only assign_fields              # 파이프라인�
 - 저장 형식은 **parquet**이다(`pyarrow` 필요, `pip install -r requirements.txt`). 파이썬에서는 `pandas.read_parquet(경로)`나 `app.graph.io_utils.read_rows(경로)`로 읽는다. 열 타입은 `app/helpers/config.py`의 `types`에 정해 두었다.
 - 예외: 판단 캐시(`work/judge_cache*.jsonl`, `work/verify_cache*.jsonl`, `work/field_cache.jsonl`)와 임베딩 `work/embeddings/*/ids.jsonl`은 jsonl이다. 캐시는 호출이 끝날 때마다 한 줄씩 이어 써서 중간에 멈춰도 비용이 남아 있어야 하기 때문이다.
 - `nodes/`, `edges/`: 노드와 엣지 (parquet). 분야는 `nodes/field.parquet`, `edges/course_field_primary.parquet`
-- `export/`: 합친 `nodes.parquet`(type, key, properties)·`edges.parquet`(type, source_type, source, target_type, target, properties), 종류별 `nodes_<종류>.parquet`·`edges_<종류>.parquet`, `manifest.json` (`--test`는 `export/sample/`). 합친 파일의 `properties`는 JSON 문자열이고, 속성을 열로 보려면 종류별 파일을 쓴다.
+- `export/`: 합친 `nodes.parquet`(type, key, properties)·`edges.parquet`(type, source_type, source, target_type, target, properties)와 `manifest.json` 3개만 저장한다(`--test`는 `export/sample/`). `properties`는 JSON 문자열이라 속성을 열로 보려면 `type`으로 거른 뒤 풀어 쓴다. 예전 버전이 만든 종류별 `nodes_<종류>.parquet`·`edges_<종류>.parquet`는 더 이상 만들지 않으며 폴더에 남아 있으면 직접 지운다.
 - 예전 jsonl 결과를 parquet으로 옮기려면 `python -m app.graph.convert_to_parquet`(원본은 지우지 않고 값을 전부 비교한다). 새로 만들 거면 필요 없다.
 - `reports/`: 단계별 리포트 (parquet)
 - `work/`: `chunks.parquet`, `candidates*.parquet`, 임베딩과 judge·verify 캐시 등 중간 산출물
