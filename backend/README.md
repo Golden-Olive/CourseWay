@@ -66,6 +66,11 @@ mysql -e "SHOW TABLES FROM CourseWay_DB"
    ```
 3. 입력 데이터가 `backend/input/`에 있어야 한다 (`courses.json`, `ncs_*.csv`).
 
+### 공통 설정 파일 (`app/helpers`)
+- `app/helpers/config.py`: 입력·출력 폴더 경로(`backend/input`, `backend/output`), 노드·엣지 스키마, 파일 경로 함수.
+- `app/helpers/env.py`: `.env`(또는 환경변수)에서 `OPENAI_API_KEY`, `EMBED_MODEL`, `JUDGE_MODEL`을 읽는 함수.
+- `app/graph`의 각 단계가 `from app.helpers.config import ...`처럼 불러 쓴다. 그래서 `python -m app.graph.xxx`는 항상 `backend/`에서 실행한다.
+
 ### 실행
 `backend/` 폴더에서 실행한다.
 

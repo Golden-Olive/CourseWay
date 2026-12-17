@@ -1,6 +1,7 @@
 import json
+import re
 
-from .config import COURSES_JSON
+from app.helpers.config import COURSES_JSON
 from .io_utils import check_edge_endpoints, write_edges, write_nodes
 
 
@@ -13,6 +14,18 @@ def to_int(value):
     """학점 문자열을 정수로 바꾸고 숫자가 아니면 None을 돌려준다."""
     s = str(value).strip()
     return int(s) if s.isdigit() else None
+
+
+def parse_year(text):
+    """대상학년 문자열이 '3학년'처럼 학년 하나를 가리키면 그 숫자를, '전학년'이거나 숫자가 없으면 None을 돌려준다."""
+    m = re.fullmatch(r"\s*([1-6])\s*학년\s*", text or "")
+    return int(m.group(1)) if m else None
+
+
+def pick_year(plans):
+    """과목의 학년을 정한다. 모든 분반이 같은 한 학년이면 그 숫자, 아니면(전학년·값 없음·분반마다 다름) None."""
+    years = {parse_year(p.get("target_year")) for p in plans.values()}
+    return years.pop() if len(years) == 1 else None
 
 
 def build():
@@ -28,6 +41,7 @@ def build():
             "course_code": c["kwamokcode"].strip(),
             "name": c["kwamokname"],
             "credit": to_int(c.get("hakjum")),
+            "target_year": pick_year(c.get("plans") or {}),
             "overview": plan.get("overview") or "",
             "goal": plan.get("goal") or "",
             "weekly_topics": topics,

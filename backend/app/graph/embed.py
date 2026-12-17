@@ -6,8 +6,8 @@ from hashlib import sha1
 
 import numpy as np
 
-from .config import CHUNKS_PATH, embed_dir
-from .env import get_api_key, require_embed_model
+from app.helpers.config import CHUNKS_PATH, embed_dir
+from app.helpers.env import get_api_key, require_embed_model
 from .io_utils import read_jsonl
 
 # 모델 이름은 main()에서 .env(또는 환경변수)의 EMBED_MODEL을 읽어 정한다. 모델마다 출력 폴더가 따로 생긴다.

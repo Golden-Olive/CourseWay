@@ -2,7 +2,7 @@ import csv
 import json
 from pathlib import Path
 
-from .config import EDGES_DIR, EDGE_SCHEMAS, NODES_DIR, NODE_SCHEMAS, UNIT_CODE_LEN
+from app.helpers.config import EDGES_DIR, EDGE_SCHEMAS, NODES_DIR, NODE_SCHEMAS, UNIT_CODE_LEN
 
 ENCODINGS = ("utf-8-sig", "cp949")
 

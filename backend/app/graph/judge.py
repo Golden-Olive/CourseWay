@@ -5,8 +5,8 @@ import sys
 import time
 from collections import Counter, defaultdict
 
-from .config import NODES_DIR, candidates_path, course_element_path, course_element_stage1_path, judge_cache_path
-from .env import get_api_key, require_judge_model
+from app.helpers.config import NODES_DIR, candidates_path, course_element_path, course_element_stage1_path, judge_cache_path
+from app.helpers.env import get_api_key, require_judge_model
 from .io_utils import check_rows, read_jsonl, write_jsonl
 
 # 판단 모델 이름은 main()에서 .env(또는 환경변수)의 JUDGE_MODEL을 읽어 정함(바꾸면 캐시 키가 달라져 새로 판단함)

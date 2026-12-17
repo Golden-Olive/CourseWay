@@ -20,7 +20,7 @@ from collections import Counter, defaultdict
 from datetime import datetime
 
 from .aggregate import HIGH
-from .config import EDGES_DIR, GRAPH_DIR, NODES_DIR, course_element_path, course_unit_path, judge_cache_path
+from app.helpers.config import EDGES_DIR, GRAPH_DIR, NODES_DIR, course_element_path, course_unit_path, judge_cache_path
 from .io_utils import read_jsonl
 
 VIZ_PATH = GRAPH_DIR / "viz" / "graph.json"

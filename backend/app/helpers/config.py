@@ -64,7 +64,8 @@ UNIT_CODE_LEN = 10
 NODE_SCHEMAS = {
     "course": dict(
         file="course.jsonl", key=["course_code"],
-        fields=["course_code", "name", "credit", "overview", "goal", "weekly_topics", "prerequisite_raw"],
+        fields=["course_code", "name", "credit", "target_year",
+                "overview", "goal", "weekly_topics", "prerequisite_raw"],
         lists=["weekly_topics"],
     ),
     "track": dict(
