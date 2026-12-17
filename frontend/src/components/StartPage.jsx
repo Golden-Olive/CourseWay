@@ -16,7 +16,7 @@ const FOOTPRINTS = [
   { k: 4, x: 45, y: 97, w: 18, s: 1, t: 1.95 },
 ]
 
-export default function StartPage({ onStart }) {
+export default function StartPage({ onStart, onGuide }) {
   const [intro] = useState(() => !played)
   useEffect(() => {
     played = true // 렌더 중에 바꾸면 개발 모드(StrictMode)의 두 번째 렌더에서 애니메이션이 꺼진다
@@ -36,9 +36,14 @@ export default function StartPage({ onStart }) {
           목표 직업만 골라 주세요. 1학년 1학기부터 4학년 2학기까지,
           <br />꼭 맞는 과목으로 로드맵을 그려 드릴게요.
         </p>
-        <button className="start-button reveal" style={{ '--d': '3.4s' }} onClick={onStart}>
-          로드맵 시작하기
-        </button>
+        <div className="start-actions reveal" style={{ '--d': '3.4s' }}>
+          <button className="start-button" onClick={onStart}>
+            상상로드 시작하기
+          </button>
+          <button className="start-button sub" onClick={onGuide}>
+            사용법 알아보기
+          </button>
+        </div>
       </section>
       <div className="walker">
         {FOOTPRINTS.map((f) => (
