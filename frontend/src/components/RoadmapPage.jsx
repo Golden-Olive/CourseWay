@@ -5,6 +5,8 @@ import { loadPlan, savePlan } from '../plan.js'
 import JobPicker from './JobPicker.jsx'
 import RoadBar from './RoadBar.jsx'
 import SemesterDetail from './SemesterDetail.jsx'
+import { SITE } from '../data/site.js'
+import { saveRoadmapImage } from '../saveImage.js'
 
 const LABELS = ['1-1', '1-2', '2-1', '2-2', '3-1', '3-2', '4-1', '4-2']
 const GRADUATION = 130
@@ -40,8 +42,10 @@ function useCountUp(target, ms = 800) {
 const nameGroup = (n) => (/^[가-힣]/.test(n) ? 0 : /^[A-Za-z]/.test(n) ? 1 : 2)
 
 export default function RoadmapPage({ user }) {
-  const [plan, setPlan] = useState(() => loadPlan(user.studentId))
-  const [picking, setPicking] = useState(() => !loadPlan(user.studentId).jobId)
+  // user가 없으면 로그인 없이 쓰는 모드: 1-1부터 4-2까지 모두 고를 수 있고, 저장하지 않고 이미지로만 내보낸다
+  const guest = !user
+  const [plan, setPlan] = useState(() => (guest ? { jobId: null, selected: [] } : loadPlan(user.studentId)))
+  const [picking, setPicking] = useState(() => !plan.jobId)
   const [saved, setSaved] = useState(false)
   // 학기 상세: detail은 펼친 학기 번호(없으면 null), closing은 접히는 중
   const [detail, setDetail] = useState(null)
@@ -65,16 +69,18 @@ export default function RoadmapPage({ user }) {
   const field = found?.field ?? null
 
   // 현재 학기 번호(0~7). 이보다 앞선 학기는 이미 들은 학기라 바꿀 수 없다.
-  const current = ((user.grade ?? 1) - 1) * 2 + ((user.semester ?? 1) - 1)
-  const completed = user.completedCourses ?? []
+  const current = guest ? -1 : ((user.grade ?? 1) - 1) * 2 + ((user.semester ?? 1) - 1)
+  const completed = guest ? [] : user.completedCourses ?? []
   const completedNames = new Set(completed.map((c) => c.name))
   const selected = new Set(plan.selected)
   const taken = new Set([...completedNames, ...selected])
 
   function update(next) {
     setPlan(next)
-    savePlan(user.studentId, next)
-    setSaved(true)
+    if (!guest) {
+      savePlan(user.studentId, next)
+      setSaved(true)
+    }
   }
   const pickJob = (jobId) => {
     update({ ...plan, jobId })
@@ -82,6 +88,12 @@ export default function RoadmapPage({ user }) {
   }
   const toggle = (name) =>
     update({ ...plan, selected: selected.has(name) ? plan.selected.filter((n) => n !== name) : [...plan.selected, name] })
+
+  // 남은(고를 수 있는) 모든 학기의 과목을 한 번에 선택/해제
+  const pickable = catalog.slice(Math.max(current, 0)).flat().map((c) => c.name)
+  const allOn = pickable.every((n) => selected.has(n))
+  const toggleAll = () =>
+    update({ ...plan, selected: allOn ? plan.selected.filter((n) => !pickable.includes(n)) : [...new Set([...plan.selected, ...pickable])] })
 
   // 가나다순: 한글로 시작하는 과목이 먼저, 그다음 영어로 시작하는 과목, 나머지(숫자 등)는 맨 뒤
   const byName = (a, b) => nameGroup(a.name) - nameGroup(b.name) || a.name.localeCompare(b.name, 'ko')
@@ -98,6 +110,32 @@ export default function RoadmapPage({ user }) {
   const ncsGot = ncs?.reduce((a, u) => a + u.got, 0) ?? 0
   const ncsNeed = ncs?.reduce((a, u) => a + u.need, 0) ?? 0
 
+  // 내가 이미 가진 트랙(2학년 이상). 직업의 추천 트랙과 겹치면 "내 트랙"으로 표시한다.
+  const myTracks = [user?.tracks?.first, user?.tracks?.second].filter(Boolean).map((t) => t.replace(/트랙$/, ''))
+  const myLine = myTracks.length ? myTracks.join(', ') : user ? '아직 없어요' : '로그인하면 표시돼요'
+
+  function saveImage() {
+    saveRoadmapImage({
+      siteName: SITE.name,
+      title: guest ? '나의 상상로드' : `${user.name} 님의 상상로드`,
+      jobName: job.name,
+      field,
+      tracks: job.tracks,
+      myLine: user ? myLine : null, // 로그인 없이 만든 이미지에는 내 트랙 줄을 넣지 않는다
+      semesters: LABELS.map((label, s) => ({
+        label,
+        past: s < current,
+        credits: semCredits(s),
+        courses: rowsOf(s).filter((c) => s < current || selected.has(c.name)), // 이미 들은 학기는 이수한 과목 전부
+      })),
+      totalCredits,
+      graduation: GRADUATION,
+      ncs,
+      ncsGot,
+      ncsNeed,
+    })
+  }
+
   const shownCredits = useCountUp(totalCredits)
   const shownNcs = useCountUp(ncsGot)
 
@@ -109,14 +147,41 @@ export default function RoadmapPage({ user }) {
         <button className="pill" onClick={() => setPicking(true)}>
           {job ? '직업 바꾸기' : '직업 선택하기'}
         </button>
-        {job && saved && <span className="saved">자동 저장됨</span>}
+        {job && saved && !guest && <span className="saved">자동 저장됨</span>}
       </div>
       )}
 
       {job && (
         <div className="rm-body" key={'b-' + job.id}>
           <div className={`rm-left${detail !== null && !closing ? ' open' : ''}`} style={{ '--field': found.field.color }}>
-          <h2 className="rm-hello" key={'h-' + job.id}>{user.name} 님의 진로로드맵</h2>
+          <div className="rm-hellorow">
+            <h2 className="rm-hello" key={'h-' + job.id}>{guest ? '나의' : `${user.name} 님의`} 상상로드</h2>
+            {detail !== null && (
+              <button className={`d-back${closing ? ' out' : ''}`} onClick={startClose}>
+                <svg viewBox="0 0 10 16" aria-hidden="true">
+                  <path d="M8 2 2 8l6 6" />
+                </svg>
+                전체 학기 보기
+              </button>
+            )}
+            {(
+              <div className="hello-actions">
+                {detail === null && (
+                  <button className="sel-all" onClick={toggleAll}>
+                    {allOn ? '전체 해제' : '과목 전체 선택'}
+                  </button>
+                )}
+                {(
+                  <button className="save-img" onClick={saveImage}>
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14" />
+                    </svg>
+                    이미지로 저장
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
           <div className="rm-stage">
           <div className="semesters">
             {LABELS.map((label, s) => {
@@ -201,12 +266,15 @@ export default function RoadmapPage({ user }) {
               {job.tracks.length ? (
                 <ul className="tracks">
                   {job.tracks.map((t) => (
-                    <li key={t}>{t}</li>
+                    <li key={t}>
+                      {t}
+                    </li>
                   ))}
                 </ul>
               ) : (
                 <p className="muted">준비 중</p>
               )}
+              <p className="my-tracks"><em>내 트랙</em>{myLine}</p>
             </section>
             <section>
               <h3>졸업학점</h3>

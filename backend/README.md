@@ -51,6 +51,21 @@ mysql -e "SHOW TABLES FROM CourseWay_DB"
 
 > **주의:** `schema.sql`은 실행할 때마다 `CourseWay_DB`를 지우고 새로 만든다. 들어 있던 데이터도 모두 지워진다.
 
+### 직업·직업 분야 적재 (`app/job_import`)
+`input/`의 NCS CSV로 `job_fields`(NCS 대분류)와 `jobs`(NCS 직업)를 채운다. DB를 만든 뒤 `backend/` 폴더에서 실행한다.
+
+```bash
+python -m app.job_import             # DB에 직업 및 직업 분야 테이블 채우는 기본 명령어
+```
+
+| 옵션 | 설명 |
+| --- | --- |
+| `--dry-run` | DB에 연결하지 않고 개수와 검증 결과만 출력 |
+| `--no-llm` | 분야 설명을 새로 만들지 않음 (DB에 이미 있는 설명은 유지) |
+| `--refresh-field-descriptions` | DB에 있는 분야 설명을 무시하고 전부 다시 생성 |
+
+- 읽는 파일: `ncs_job_titles.csv`(직업), `ncs_job_titles_map.csv`(직업→세분류), `ncs_clpos_unit.csv`(세분류→대분류·중분류)
+
 ## 지식 그래프 구축 (`app/graph`)
 
 ### 준비
@@ -66,6 +81,11 @@ mysql -e "SHOW TABLES FROM CourseWay_DB"
    ```
 3. 입력 데이터가 `backend/input/`에 있어야 한다 (`courses.json`, `ncs_*.csv`).
 
+### 공통 설정 파일 (`app/helpers`)
+- `app/helpers/config.py`: 입력·출력 폴더 경로(`backend/input`, `backend/output`), 노드·엣지 스키마, 파일 경로 함수.
+- `app/helpers/env.py`: `.env`(또는 환경변수)에서 `OPENAI_API_KEY`, `EMBED_MODEL`, `JUDGE_MODEL`을 읽는 함수.
+- `app/graph`의 각 단계가 `from app.helpers.config import ...`처럼 불러 쓴다. 그래서 `python -m app.graph.xxx`는 항상 `backend/`에서 실행한다.
+
 ### 실행
 `backend/` 폴더에서 실행한다.
 
@@ -78,20 +98,58 @@ python -m app.graph.run         # 뼈대(nodes, edges)는 이미 있다고 보�
 
 | 옵션 | 설명 |
 | --- | --- |
-| `--test` | 시험 모드. 시험 과목만 처리하고 결과를 `export/sample/`에 저장 |
+| `--test` | 시험 모드. 입력 과목 중 시드 42로 고른 30과목만 처리하고 결과를 `_test` 파일과 `export/sample/`에 저장 |
+| `--sample-size N` | `--test`로 고르는 과목 수(기본 30, 시드 42와 선정 규칙은 그대로). 지정하면 자동으로 시험 모드가 됨 |
+| `--courses 코드…` | 지정한 과목만 처리(retrieve에 넘김). 자동으로 시험 모드가 되고 `--sample-size`보다 우선 |
 | `--from 단계명` | 이 단계부터 끝까지 실행 |
 | `--only 단계명` | 이 단계 하나만 실행 |
-| `--yes` | judge 전 비용 확인 질문 생략 |
+| `--yes` | judge와 verify 전 비용 확인 질문 생략 |
 
-단계 순서: `build_ncs` → `build_courses` → `make_chunks` → `embed` → `retrieve` → `judge` → `aggregate` → `export`
+단계 순서: `build_ncs` → `build_courses` → `make_chunks` → `embed` → `retrieve` → `judge` → `verify` → `aggregate` → `export`
 (`run`은 `embed`부터)
 
-- `judge`는 OpenAI 호출 비용이 든다. 처음에는 `--test`로 돌리거나 `python -m app.graph.judge --dry-run`으로 호출 수와 토큰 규모를 먼저 확인한다. 옵션 없이 실행하면 judge 직전에 같은 규모를 보여 주고 계속할지 묻는다.
-- `embed`와 `judge`는 중간에 끊겨도 같은 명령으로 다시 실행하면 이어서 한다. 나머지 단계는 다시 만들어 덮어쓴다.
+- `judge`(1단계 판단)와 `verify`(2단계 점검: 근거가 약한 2점 이상 엣지를 낮춤)는 OpenAI 호출 비용이 든다. 각 명령에 `--dry-run`을 붙이면 호출 수와 토큰 규모만 보여 준다. 옵션 없이 `run`을 실행하면 두 단계 직전마다 같은 규모를 보여 주고 계속할지 묻는다(`--yes`로 생략).
+- `embed`, `judge`, `verify`는 중간에 끊겨도 같은 명령으로 다시 실행하면 이어서 한다. 나머지 단계는 다시 만들어 덮어쓴다.
 - 단계가 실패하면 원인을 고친 뒤 `--from 실패한단계`로 다시 실행한다.
+
+#### 샘플 과목만 돌리기
+새 입력으로 몇 과목만 확인하고 싶으면 과목코드를 지정한다. `--courses`를 쓰면 자동으로 시험 모드가 되어 결과가 `_test` 파일과 `export/sample/`에 저장되고 전체 결과는 덮어쓰지 않는다(이전 `_test` 결과는 덮어쓰므로 필요하면 복사해 둔다).
+
+```
+python -m app.graph.run --courses V021005 W080026 Y030018
+```
+- 뼈대(`build_ncs`, `build_courses`, `make_chunks`)가 새 입력으로 만들어져 있어야 한다. 처음이면 `run_all --courses …`를 쓴다.
+- judge와 verify 직전에 호출 수·토큰 규모를 보여 주고 y/N을 묻는다. 시험 모드의 판단 결과는 `work/judge_cache_test.jsonl`, `work/verify_cache_test.jsonl`에 쌓이며, 같은 과목은 다시 돌려도 새 호출이 없다.
+- `--test`만 쓰면 코드에 정해진 규칙(전공/기타에서 시드 42로 30과목)으로 고른다. 과목 수는 `--sample-size N`으로 바꾼다(예: `run --sample-size 10`). 같은 시드라서 N을 늘려도 앞서 고른 과목이 그대로 들어간다(N이 30보다 크면 전공/기타 30개 뒤에 다른 구분의 과목이 더해진다). `--courses`를 함께 쓰면 `--courses`가 우선이고 `--sample-size`는 무시된다.
 
 ### 결과 (`backend/output/`)
 - `nodes/`, `edges/`: 노드와 엣지 (jsonl)
 - `export/`: `nodes.jsonl`, `edges.jsonl`, `manifest.json` (`--test`는 `export/sample/`)
 - `reports/`: 단계별 리포트
 - `work/`: 임베딩과 judge 캐시 등 중간 산출물
+- `viz/`: 개발용 그래프 뷰어가 읽는 `graph.json` (아래 `viz_export`로 생성)
+
+## 지식 그래프 뷰어 (`tools/graph_viewer`, 개발용)
+
+그래프 품질을 눈으로 확인하는 개발용 페이지다. 학생용 `frontend`(5173), FastAPI(8000)와 따로 돌아간다.
+
+### 실행
+`backend/` 폴더에서 실행한다.
+
+```
+python -m app.graph.viz_export     # output/ 결과로 output/viz/graph.json 만들기
+python -m http.server 8100         # 정적 파일 서버 켜기
+```
+
+- 브라우저에서 `http://localhost:8100/tools/graph_viewer/`로 접속한다.
+- 서버는 이 터미널이 켜져 있는 동안만 돌아간다. 다 보면 `Ctrl+C`로 끈다.
+- HTML 파일을 더블클릭(`file://`)으로 열면 `graph.json`을 읽지 못한다. 반드시 서버로 연다.
+- 인덱싱 결과가 바뀌면 `viz_export`만 다시 실행하고 브라우저를 새로 고친다.
+- `viz_export`는 입력 파일을 읽기만 한다. 인덱싱 중에도 실행할 수 있다.
+- `edges/course_element.jsonl`, `edges/course_unit.jsonl`이 아직 없으면 `work/judge_cache.jsonl`의 2점 이상으로 임시 통합 엣지를 만든다. 어느 쪽을 썼는지는 오른쪽 패널의 범례 아래에 표시된다.
+
+### 화면
+| 페이지 | 설명 |
+| --- | --- |
+| `index.html` | 개요. 왼쪽부터 트랙, 과목 / 통합 영역 / 능력단위, 세분류, 직업 순으로 고정 배치. 능력단위를 클릭하면 요소가 펼쳐지고, 다시 클릭하면 접힌다 |
+| `ego.html` | 상세. 과목·직업·능력단위 하나를 중심으로 과목→요소 판정(점수·근거)까지 그린다. 개요의 상세 패널에서 "상세 그래프 열기"로 들어간다 |

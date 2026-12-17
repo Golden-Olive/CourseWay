@@ -4,16 +4,16 @@ from collections import Counter, defaultdict
 
 import numpy as np
 
-from .config import CHUNKS_PATH, EDGES_DIR, NODES_DIR, candidates_path, embed_dir
-from .env import require_embed_model
+from app.helpers.config import CHUNKS_PATH, EDGES_DIR, NODES_DIR, candidates_path, embed_dir
+from app.helpers.env import require_embed_model
 from .io_utils import check_rows, read_jsonl, write_jsonl
 
 TOP_K_PER_CHUNK = 30      # 과목 조각 하나당 뽑는 요소 조각 수
-TOP_N_PER_COURSE = 25     # 과목마다 남기는 요소 수
+TOP_N_PER_COURSE = 40     # 과목마다 남기는 요소 수
 COURSE_FILTER = None      # 시험용: 과목코드 리스트 또는 None(전체)
 QUERY_BATCH = 500         # 한 번에 행렬곱할 과목 조각 수
 TEST_COURSES = 30
-TEST_QUOTA = {"전공/기타": 20, "교양": 10}   # 시험 과목을 뽑을 때 구분별 개수
+TEST_QUOTA = {"전공/기타": 30}   # 시험 과목을 뽑을 때 구분별 개수
 TEST_SEED = 42
 
 CANDIDATE_SCHEMA = dict(
@@ -94,16 +94,23 @@ def main():
     """명령행 인자로 과목 범위를 정해 후보를 만들고 저장한 뒤 과목 수·후보 수·평균을 출력한다."""
     model = require_embed_model()
     ap = argparse.ArgumentParser()
-    ap.add_argument("--test", action="store_true", help=f"시험용 과목 {TEST_COURSES}개만 처리")
-    ap.add_argument("--courses", nargs="+", help="처리할 과목코드 목록")
+    ap.add_argument("--test", action="store_true", help=f"시험용 과목 {TEST_COURSES}개(--sample-size로 변경)만 처리")
+    ap.add_argument("--sample-size", type=int, metavar="N",
+                    help=f"--test로 고르는 과목 수(기본 {TEST_COURSES}, 시드와 선정 규칙은 그대로). 지정하면 시험 모드가 됨")
+    ap.add_argument("--courses", nargs="+", help="처리할 과목코드 목록(--test, --sample-size보다 우선)")
     args = ap.parse_args()
+    if args.sample_size is not None and args.sample_size < 1:
+        ap.error("--sample-size는 1 이상이어야 합니다.")
 
     course_filter = COURSE_FILTER
     if args.courses:
         course_filter = args.courses
-    elif args.test:
+        if args.sample_size is not None:
+            print("--courses를 지정했으므로 --sample-size는 무시합니다.")
+    elif args.test or args.sample_size is not None:
+        n = TEST_COURSES if args.sample_size is None else args.sample_size
         available = {c["course_code"] for c in read_jsonl(CHUNKS_PATH) if c["kind"] != "element"}
-        course_filter = pick_test_courses(available=available)
+        course_filter = pick_test_courses(n=n, available=available)
     if course_filter is not None:
         course_filter = set(course_filter)
         print(f"과목 {len(course_filter)}개만 처리: {sorted(course_filter)}")

@@ -37,6 +37,16 @@ def course_element_path(test=False):
     return EDGES_DIR / f"course_element{test_suffix(test)}.jsonl"
 
 
+def course_element_stage1_path(test=False):
+    """judge(1단계)가 만든 과목-요소 엣지의 보존본. verify가 이 파일을 읽어 점검한 뒤 course_element를 다시 쓴다."""
+    return EDGES_DIR / f"course_element_stage1{test_suffix(test)}.jsonl"
+
+
+def verify_cache_path(test=False):
+    """verify(2단계 점검)의 판단 캐시 파일 경로."""
+    return WORK_DIR / f"verify_cache{test_suffix(test)}.jsonl"
+
+
 def course_unit_path(test=False):
     """aggregate가 만드는 과목-능력단위 엣지 파일 경로."""
     return EDGES_DIR / f"course_unit{test_suffix(test)}.jsonl"
@@ -54,7 +64,8 @@ UNIT_CODE_LEN = 10
 NODE_SCHEMAS = {
     "course": dict(
         file="course.jsonl", key=["course_code"],
-        fields=["course_code", "name", "credit", "overview", "goal", "weekly_topics", "prerequisite_raw"],
+        fields=["course_code", "name", "credit", "target_year",
+                "overview", "goal", "weekly_topics", "prerequisite_raw"],
         lists=["weekly_topics"],
     ),
     "track": dict(

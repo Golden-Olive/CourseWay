@@ -687,3 +687,313 @@ button.course:focus-visible { outline: 0.125rem solid color-mix(in srgb, var(--b
 .account .link:hover, .account .link:focus-visible { color: var(--ink); }
 .account .link:hover::after, .account .link:focus-visible::after { opacity: 1; transform: translate(0, -50%); }
 @media (prefers-reduced-motion: reduce) { .account .link, .account .link::after { transition: none; } }
+
+/* ===== 전체 학기 화면: 학기를 카드로 (여백은 촘촘하게) ===== */
+.rm-left .semesters { column-gap: 1rem; row-gap: 1rem; padding-right: 2.5rem; }
+.rm-left .semesters > .sem,
+.rm-left .semesters > .sem:nth-child(4n+1),
+.rm-left .semesters > .sem:nth-child(4n),
+.rm-left .semesters > .sem.now,
+.rm-left .semesters > .sem.now:nth-child(4n+1) { padding: 0.875rem 1.125rem 0.625rem; border: 0; top: 0; transition: top .3s cubic-bezier(.22, 1, .36, 1); }
+.rm-left .semesters > .sem:nth-child(5)::before { display: none; }
+.rm-left .semesters > .sem::after,
+.rm-left .semesters > .sem:nth-child(4n+1)::after,
+.rm-left .semesters > .sem:nth-child(4n)::after { inset: 0; left: 0; right: 0; opacity: 1; transform: none; background: #fff; border-radius: 1.25rem; box-shadow: 0 0 0 0.0625rem #dbe2ef, 0 0.25rem 1rem rgba(18, 26, 48, 0.05); transition: box-shadow .3s, background .3s; }
+.rm-left .semesters > .sem:hover { top: -0.25rem; }
+.rm-left .semesters > .sem:hover::after { background: linear-gradient(#fff, color-mix(in srgb, var(--blue) 5%, #fff)); box-shadow: 0 0 0 0.0625rem color-mix(in srgb, var(--blue) 22%, #fff), 0 1rem 2.25rem color-mix(in srgb, var(--blue) 14%, transparent); }
+.rm-left .semesters > .sem header { margin-bottom: 0.5rem; }
+.rm-left .semesters > .sem .course { height: 2.125rem; }
+
+/* ===== 전체 학기 화면 글자 크기: 여기 숫자만 바꾸면 된다 (기존: 제목 2.625 / 학점 1.0625 / 과목 1.125 / 필수 0.8125 / 뱃지 0.8125) ===== */
+.rm-left { --fs-sem-title: 2.75rem; --fs-sem-credit: 1.1875rem; --fs-course: 1.25rem; --fs-course-tag: 0.9375rem; --fs-sem-badge: 0.9375rem; }
+.sem h2 { font-size: var(--fs-sem-title); }
+.sem header em { font-size: var(--fs-sem-credit); }
+.sem .course, button.course { font-size: var(--fs-course); }
+.sem .course u { font-size: var(--fs-course-tag); }
+.sem header .badge, .sem header .lock { font-size: var(--fs-sem-badge); }
+
+/* 가독성: 아직 고르지 않은 과목도 또렷하게, 선택한 과목은 진하게 */
+.rm-left .sem .course { color: #5f6a80; font-weight: 400; }
+.rm-left .sem .course.done { color: var(--ink); }
+.rm-left .sem .course.on { color: var(--ink); font-weight: 700; }
+.rm-left .sem header em { color: #5f6a80; }
+.rm-left .sem .course u { color: #6b7488; }
+
+/* 카드 높이는 남는 공간에 맞춰 자동으로: 과목이 8개여도 맨 아래 카드가 부기 머리 위(가장 높이 올라갈 때 기준)에서 멈춘다 */
+.rm-stage { padding-bottom: var(--bugi-room, 5.25rem); }
+.rm-stage > .semesters { flex: 1; min-height: 0; row-gap: 1.25rem; grid-template-rows: repeat(2, minmax(0, 1fr)); }
+.rm-left .semesters > .sem,
+.rm-left .semesters > .sem:nth-child(4n+1),
+.rm-left .semesters > .sem:nth-child(4n),
+.rm-left .semesters > .sem.now,
+.rm-left .semesters > .sem.now:nth-child(4n+1) { display: flex; flex-direction: column; min-height: 0; padding: 1.1875rem 1.125rem 1rem; }
+.rm-left .semesters > .sem header { flex: none; margin-bottom: 0.875rem; }
+.rm-left .semesters > .sem ul { flex: 1; min-height: 0; display: grid; grid-auto-rows: minmax(0, 2.3125rem); align-content: start; }
+.rm-left .semesters > .sem li { min-height: 0; display: flex; }
+.rm-left .semesters > .sem .course { height: 100%; min-height: 0; }
+
+/* 과목에 마우스를 올리거나 포커스하면 파랗게 (위의 글씨 색 규칙보다 우선) */
+.rm-left .sem button.course:hover,
+.rm-left .sem button.course:focus-visible,
+.rm-left .sem button.course.on:hover { color: var(--blue); }
+.rm-body { grid-template-rows: minmax(0, 1fr); }
+.rm-left { min-height: 0; }
+
+/* ===== 인사말과 오른쪽 패널 글자 크기: 여기 숫자만 바꾸면 된다 ===== */
+.rm-left { --fs-hello: 2.125rem; }
+.rm-hello { font-size: var(--fs-hello); margin-bottom: 1.375rem; }
+.roadmap { --fs-panel-label: 1.125rem; --fs-panel-job: 1.875rem; --fs-panel-track: 1.875rem; --fs-panel-unit: 1.1875rem; --fs-panel-btn: 1rem; }
+.panel h3 { font-size: var(--fs-panel-label); }
+.job-name { font-size: var(--fs-panel-job); }
+.tracks li { font-size: var(--fs-panel-track); }
+.units li { font-size: var(--fs-panel-unit); }
+.units { gap: 0.625rem; }
+.pill.sm { height: 2.125rem; padding: 0 1rem; font-size: var(--fs-panel-btn); }
+.job-head .saved { font-size: 1rem; }
+.panel .muted { font-size: 1.125rem; }
+
+/* ===== "전체 학기 보기" 버튼을 제목 옆으로, 상세 카드는 세로로 길게 ===== */
+.rm-hellorow { display: flex; align-items: center; gap: 1.25rem; margin-bottom: 1.375rem; position: relative; z-index: 4; }
+.rm-hellorow .rm-hello { margin-bottom: 0; }
+.rm-hellorow .d-back { align-self: center; position: relative; animation: d-appear .4s ease .3s backwards; }
+.rm-hellorow .d-back.out { animation: d-out .3s ease forwards; }
+@keyframes d-out { to { opacity: 0; } }
+.d-head { margin-top: 0; }
+.d-grid { grid-template-rows: repeat(2, minmax(0, var(--d-card-h, 18rem))); grid-auto-rows: minmax(0, var(--d-card-h, 18rem)); }
+
+/* ===== 푸터, 사용법 화면 (시작 화면과 사용법 화면에만 보인다) ===== */
+:root { --footer: 8rem; }
+.head-right { display: flex; align-items: center; gap: 2.5rem; }
+.guide-link { font-size: 1.25rem; color: var(--gray); transition: color .15s; }
+.guide-link:hover, .guide-link:focus-visible { color: var(--blue); }
+
+.footer { height: var(--footer); padding: 0 3.5rem; background: #343536; color: #fff; display: flex; align-items: center; justify-content: space-between; }
+.foot-brand { display: flex; align-items: center; gap: 1rem; }
+.foot-brand img { width: 2.75rem; height: 2.75rem; }
+.foot-brand b { display: block; font-family: 'Sora', 'Pretendard Variable', sans-serif; font-size: 1.5rem; font-weight: 700; color: #fff; line-height: 1.2; }
+.foot-brand p { margin-top: 0.125rem; font-size: 1.0625rem; color: #a9acb3; }
+.foot-links { display: flex; align-items: center; gap: 2.5rem; }
+.foot-links a, .foot-links button { font-size: 1.1875rem; font-weight: 600; color: #fff; text-decoration: none; transition: color .15s; }
+.foot-links a:hover, .foot-links button:hover, .foot-links a:focus-visible, .foot-links button:focus-visible { color: #8dd6f7; }
+.foot-links a[target]::after { content: '↗'; margin-left: 0.3125rem; font-size: 0.875em; opacity: .7; }
+.foot-links .contact { color: #8dd6f7; padding-left: 2.5rem; border-left: 1px solid #66686c; }
+
+.start { min-height: calc(100vh - var(--header) - var(--footer)); }
+
+.brand .guide-link { margin-left: 2.25rem; font-size: 1.25rem; font-weight: 600; }
+
+/* 헤더: CourseWay와 사용법은 같은 층위라서 같은 크기·굵기·색 */
+.brand .guide-link { margin-left: 1.125rem; padding-left: 1.125rem; border-left: 1px solid #cdd5e4; font-family: 'Pretendard Variable', Pretendard, sans-serif; font-size: 1.875rem; font-weight: 700; letter-spacing: -0.01em; color: var(--blue); transition: color .15s; }
+.brand .guide-link:hover, .brand .guide-link:focus-visible { color: #0b2a6b; }
+
+/* 푸터: 얇게, 문의는 이메일 글자만 */
+:root { --footer: 5.5rem; }
+.foot-brand img { width: 2.25rem; height: 2.25rem; }
+.foot-brand b { font-size: 1.25rem; }
+.foot-brand p { font-size: 0.9375rem; margin-top: 0; }
+.foot-links { gap: 2.25rem; }
+.foot-links a, .foot-links button { font-size: 1.0625rem; }
+.foot-links .contact { color: #fff; padding-left: 0; border-left: 0; font-weight: 400; }
+.foot-links .contact b { margin-right: 0.625rem; font-weight: 600; color: #a9acb3; }
+
+/* 헤더: 로고 + 메인화면 / 사용법 / CourseWay (세 메뉴는 같은 층위) */
+.brand .logo { display: flex; }
+.brand .logo img { width: 3.25rem; height: 3.25rem; }
+.main-nav { display: flex; align-items: center; gap: 3rem; margin-left: 2.5rem; }
+.main-nav button { position: relative; padding: 0.5rem 0; font-size: 1.5rem; font-weight: 700; letter-spacing: -0.01em; color: #2a3346; transition: color .15s; }
+.main-nav button::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 0.1875rem; border-radius: 99rem; background: var(--blue); transform: scaleX(0); transition: transform .25s cubic-bezier(.22, 1, .36, 1); }
+.main-nav button.on { color: var(--blue); }
+.main-nav button.on::after { transform: scaleX(1); }
+
+/* 시작 화면: 로드맵 시작하기 옆에 사용법 알아보기 */
+.start-actions { display: flex; align-items: flex-end; gap: 3.5rem; margin-top: 2.75rem; }
+.start-actions .start-button { margin-top: 0; }
+.start-button.sub { color: #8a95aa; font-weight: 700; }
+.start-button.sub:hover, .start-button.sub:focus-visible { color: var(--blue); }
+
+/* 헤더: 앱 로고 + 이름(한성길부기), 메뉴는 홈 / 사용법 / 상상로드 */
+.brand .logo { align-items: center; gap: 0.75rem; }
+.brand .logo b { font-size: 1.75rem; font-weight: 800; letter-spacing: -0.02em; color: #0b2a6b; }
+.main-nav { margin-left: 3rem; }
+
+/* 푸터: 학교 로고 (흰색 단색) */
+.foot-school { display: flex; align-items: center; gap: 0.625rem; padding-right: 1.5rem; margin-right: 0.5rem; border-right: 1px solid #66686c; color: #fff; text-decoration: none; font-size: 1.1875rem; font-weight: 700; white-space: nowrap; }
+.foot-school img { width: 2.25rem; height: auto; filter: grayscale(1) invert(1) brightness(1.4); mix-blend-mode: screen; }
+.foot-links .contact::after { content: none; }
+
+/* ===== 사용법 화면: 길게 스크롤되는 안내 페이지 ===== */
+
+/* 비로그인 모드: 이미지로 저장 버튼 */
+.save-img { display: inline-flex; align-items: center; gap: 0.5rem; height: 2.5rem; padding: 0 1.25rem 0 1rem; border: 0.0625rem solid var(--blue); border-radius: 99rem; background: #fff; color: var(--blue); font-size: 1.0625rem; font-weight: 700; cursor: pointer; transition: background .2s, color .2s; }
+.save-img svg { width: 1.25rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform .3s cubic-bezier(.34, 1.56, .64, 1); }
+.save-img:hover, .save-img:focus-visible { background: var(--blue); color: #fff; }
+.save-img:hover svg { transform: translateY(0.125rem); }
+
+
+/* 시작하기: 로그인 / 로그인 없이 선택 */
+.modal.choice { width: min(52rem, calc(100% - 2rem)); padding: 3.5rem; }
+.choice-list { margin-top: 2.25rem; display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; }
+.choice-card { position: relative; text-align: left; padding: 2rem 2rem 2.25rem; border: 1px solid #d5dce9; border-radius: 0.5rem; background: #fff; display: flex; flex-direction: column; gap: 1rem; transition: border-color 0.2s, box-shadow 0.2s; }
+.choice-card:hover { border-color: var(--blue); box-shadow: 0 0.5rem 1.5rem rgba(15, 91, 232, 0.12); }
+.choice-card b { font-size: 1.5rem; font-weight: 800; color: var(--ink, #14213d); }
+.choice-card.main { border-color: var(--blue); }
+.choice-tag { align-self: flex-start; padding: 0.25rem 0.75rem; border-radius: 1rem; background: var(--blue); color: #fff; font-size: 0.9375rem; font-weight: 700; }
+.choice-card ul { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 0.625rem; }
+.choice-card li { position: relative; padding-left: 1.25rem; font-size: 1.125rem; line-height: 1.5; color: #6b7488; }
+.choice-card li::before { content: ''; position: absolute; left: 0; top: 0.7em; width: 0.4rem; height: 0.4rem; border-radius: 50%; background: #aab4c8; }
+.choice-card.main li::before { background: var(--blue); }
+
+/* 시작 선택창 크기 (중간) */
+.modal.choice { width: min(62rem, calc(100% - 2rem)); padding: 4rem; }
+.modal.choice h2 { font-size: 3rem; }
+.modal.choice p { font-size: 1.4375rem; margin-top: 0.625rem; }
+.choice-list { margin-top: 2.5rem; gap: 1.5rem; }
+.choice-card { padding: 2.25rem 2.25rem 2.5rem; gap: 1.25rem; }
+.choice-card b { font-size: 1.875rem; }
+.choice-tag { font-size: 1.25rem; padding: 0.3125rem 1rem; }
+.choice-card ul { gap: 0.875rem; }
+.choice-card li { font-size: 1.375rem; padding-left: 1.5rem; line-height: 1.55; }
+.choice-card li::before { width: 0.5rem; height: 0.5rem; }
+
+/* 제목 줄 오른쪽 버튼 묶음 + 과목 전체 선택 */
+.hello-actions { margin-left: auto; margin-right: 2.5rem; display: flex; align-items: center; gap: 0.75rem; }
+.sel-all { height: 2.5rem; padding: 0 1.25rem; border: 0.0625rem solid #c9d2e3; border-radius: 99rem; background: #fff; color: var(--gray); font-size: 1.0625rem; font-weight: 700; cursor: pointer; transition: background .2s, color .2s, border-color .2s; }
+.sel-all:hover, .sel-all:focus-visible { border-color: var(--blue); color: var(--blue); }
+
+/* 새 로고(워드마크): 헤더 / 푸터 */
+.brand .logo img { width: auto; height: 3.25rem; }
+.foot-brand img.foot-logo { width: auto; height: 2.5rem; }
+.foot-brand p { margin: 0; }
+
+/* 이미 들은 학기(이수 완료): 카드 배경만 연한 회색. 호버는 다른 카드와 똑같이 떠오른다. 과목은 넣고 뺄 수 없다 */
+.rm-left .semesters > .sem.past::after { background: #eef1f6; box-shadow: 0 0 0 0.0625rem #dde2ec; }
+.sem .course.done { cursor: default; }
+.sem.past .lock { background: #dfe4ee; color: #5d6a85; }
+
+/* 내 트랙 표시 */
+.my-tracks { margin-top: 0.75rem; font-size: 1.0625rem; font-weight: 600; color: var(--ink); }
+.my-tracks em { margin-right: 0.625rem; font-style: normal; font-size: 0.9375rem; color: var(--gray); }
+
+/* 직무역량 목록이 5개를 넘으면 목록만 스크롤 */
+.units li { line-height: 1.2; }
+.units { max-height: calc(5 * 1.2 * var(--fs-panel-unit) + 4 * 0.625rem); overflow-y: auto; padding-right: 0.75rem; scrollbar-width: thin; scrollbar-color: #c3cde0 transparent; overscroll-behavior: contain; }
+.units::-webkit-scrollbar { width: 0.375rem; }
+.units::-webkit-scrollbar-thumb { background: #c3cde0; border-radius: 99rem; }
+
+/* 헤더 메뉴·로고 호버 */
+.main-nav button { transition: color .2s, transform .35s cubic-bezier(.34, 1.56, .64, 1); }
+.main-nav button::after { transform-origin: right center; }
+.main-nav button:hover { color: var(--blue); transform: translateY(-0.1875rem); }
+.main-nav button:hover::after { transform: scaleX(1); transform-origin: left center; }
+.main-nav button:active { transform: translateY(0); }
+.brand .logo { display: inline-block; transition: transform .4s cubic-bezier(.34, 1.56, .64, 1); }
+.brand .logo:hover { transform: scale(1.05); }
+.brand .logo:active { transform: scale(.98); }
+@media (prefers-reduced-motion: reduce) { .main-nav button, .main-nav button::after, .brand .logo { transition: none; } .main-nav button:hover, .brand .logo:hover { transform: none; } }
+
+/* ===== 사용법: 한 화면씩 멈추면서 넘어가는 구성 ===== */
+html:has(.guide) { scroll-snap-type: y mandatory; scroll-padding-top: var(--header); }
+body:has(.guide) .header { position: sticky; top: 0; z-index: 50; }
+html:has(.guide) .footer { scroll-snap-align: end; }
+.guide { padding: 0 5rem; }
+.g-panel { min-height: calc(100vh - var(--header)); scroll-snap-align: start; scroll-snap-stop: always; display: flex; align-items: center; padding: 3rem 0; }
+.g-inner { width: 100%; }
+.g-inner.col { display: flex; flex-direction: column; }
+.g-inner.mid { align-items: flex-start; }
+
+.g-intro .g-inner { display: flex; align-items: center; justify-content: space-between; gap: 4rem; }
+.g-intro .statement { margin-top: 2.75rem; font-size: 2.5rem; font-weight: 700; letter-spacing: -0.01em; line-height: 1.4; }
+.g-intro .body { margin-top: 1.5rem; max-width: 57rem; font-size: 1.5rem; line-height: 1.8; color: var(--gray); }
+.g-intro h1 { margin-top: 0; display: flex; align-items: flex-end; gap: 1rem; line-height: 1; }
+.g-intro h1 img { height: 11rem; width: auto; }
+.g-intro h1 span { font-size: 7.5rem; font-weight: 800; letter-spacing: -0.02em; color: #0f2d6b; margin-bottom: 1.375rem; }
+.scroll-cue { display: inline-flex; align-items: center; gap: 0.75rem; margin-top: 3.5rem; font-size: 1.5rem; font-weight: 700; color: var(--ink); align-self: flex-start; }
+.scroll-cue svg { width: 1.75rem; height: 1.75rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; animation: cue 1.6s ease-in-out infinite; }
+@keyframes cue { 0%, 100% { transform: translateY(-0.125rem); } 50% { transform: translateY(0.375rem); } }
+@media (prefers-reduced-motion: reduce) { .scroll-cue svg { animation: none; } }
+.g-intro .g-lead { padding-left: 2.5rem; }
+.g-intro .mascot { height: 38rem; flex: none; margin-right: 5rem; }
+
+.g-title { font-size: 3rem; font-weight: 800; letter-spacing: -0.01em; margin-bottom: 1.5rem; }
+.g-defs > div { display: grid; grid-template-columns: 22rem 1fr; gap: 3rem; padding: 2rem 0; border-bottom: 0.0625rem solid #d5dbe8; }
+.g-defs dt { font-size: 1.75rem; font-weight: 800; letter-spacing: -0.01em; }
+.g-defs dd { font-size: 1.375rem; line-height: 1.75; color: var(--gray); }
+.g-defs dd b { display: block; margin-bottom: 0.25rem; font-size: 1.5rem; font-weight: 700; color: var(--ink); }
+.g-defs.faq { display: grid; grid-template-columns: 1fr 1fr; column-gap: 4rem; }
+.g-defs.faq > div { grid-template-columns: 1fr; gap: 0.5rem; padding: 1.25rem 0; }
+.g-defs.faq dt { font-size: 1.375rem; }
+.g-defs.faq dd { font-size: 1.1875rem; line-height: 1.65; }
+
+.g-ask { margin-top: 4rem; font-size: 2.25rem; font-weight: 700; }
+.g-tabs { display: flex; gap: 3rem; margin-top: 1.5rem; }
+.g-tabs button { position: relative; padding: 0.75rem 0; font-size: 2rem; font-weight: 800; color: #b3bccd; transition: color .2s; }
+.g-tabs button:hover { color: var(--ink); }
+.g-tabs button.on { color: var(--blue); }
+.g-tabs button::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 0.25rem; background: var(--blue); transform: scaleX(0); transform-origin: left center; transition: transform .3s cubic-bezier(.22, 1, .36, 1); }
+.g-tabs button.on::after { transform: scaleX(1); }
+.g-sum { margin-top: 2rem; max-width: 60rem; font-size: 1.625rem; line-height: 1.75; color: var(--gray); }
+
+.g-inner.step { display: grid; grid-template-columns: 34rem 1fr; gap: 5rem; align-items: center; }
+.g-steps .no, .step .no { display: block; font-size: 6rem; font-weight: 300; line-height: 1; color: #9db4de; font-variant-numeric: tabular-nums; }
+.step h3 { margin-top: 1.5rem; font-size: 2.75rem; font-weight: 800; letter-spacing: -0.01em; line-height: 1.3; }
+.step .g-text p { margin-top: 1.5rem; font-size: 1.4375rem; line-height: 1.8; color: var(--gray); }
+.g-shots { display: flex; gap: 1.5rem; align-items: flex-start; justify-content: center; }
+.g-shots figure { flex: 0 1 auto; min-width: 0; }
+.g-shots img { display: block; width: auto; max-width: 100%; max-height: 40rem; border: 0.0625rem solid #d5dbe8; border-radius: 0.5rem; }
+.g-shots:has(figure + figure) img { max-height: 32rem; }
+.g-shots.narrow img { max-height: 42rem; }
+.g-shots figcaption { margin-top: 0.875rem; font-size: 1.125rem; color: #7c879c; }
+
+/* 화면에 들어오면 아래에서 올라오며 나타남 */
+.g-panel .reveal { opacity: 0; transform: translateY(2.5rem); transition: opacity .7s cubic-bezier(.22, 1, .36, 1) var(--d, 0s), transform .7s cubic-bezier(.22, 1, .36, 1) var(--d, 0s); }
+.g-panel .reveal.from-right { transform: translateX(4rem) scale(.97); }
+.g-panel .reveal.in { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { .g-panel .reveal { opacity: 1; transform: none; transition: none; } html:has(.guide) { scroll-snap-type: none; } }
+
+/* 먼저 알아두기: 실제 화면 한 장에 선으로 설명을 이어 붙임 */
+.g-panel.g-terms { padding: 1rem 0 1.5rem; }
+.g-terms .g-title { margin-bottom: 0.5rem; }
+.g-anno { --H: 45rem; --W: calc(var(--H) * 0.476); --gap: 9rem; position: relative; height: var(--H); margin-top: 1rem; }
+.g-anno .pic { display: block; height: var(--H); width: var(--W); }
+.g-anno .note { position: absolute; left: calc(var(--W) + var(--gap)); top: calc(var(--y) * var(--H) - 1.5rem); width: 80rem; }
+.g-anno .note h3 { font-size: 2.5rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.25; }
+.g-anno .note p { margin-top: 0.75rem; font-size: 1.5rem; line-height: 1.7; color: var(--gray); text-align: justify; }
+.g-anno .ln { position: absolute; top: 1.5rem; right: 100%; margin-right: 1.25rem; width: calc((1 - var(--x)) * var(--W) + var(--gap) - 2rem); border-top: 0.125rem dashed #9bbcff; }
+.g-anno .ln::before { content: ''; position: absolute; left: -0.5rem; top: -0.4375rem; width: 0.75rem; height: 0.75rem; border-radius: 50%; background: var(--blue); }
+
+/* 이렇게 써요: 로그인하면 지도를 든 부기, 로그인 없이는 지도를 접은 부기 */
+.g-inner.how { display: flex; align-items: center; justify-content: space-between; }
+.g-how-bugi { height: 38rem; flex: none; margin-right: 5rem; animation: bugi-swap .45s ease; }
+@keyframes bugi-swap { from { opacity: 0; transform: translateY(1rem); } to { opacity: 1; transform: none; } }
+.g-how-text .g-ask { font-size: 3rem; margin-top: 4.5rem; }
+.g-how-text .g-tabs { gap: 3.5rem; margin-top: 2rem; }
+.g-how-text .g-tabs button { font-size: 2.75rem; }
+.g-how-text .g-sum { max-width: 64rem; margin-top: 2.5rem; font-size: 2rem; line-height: 1.7; }
+.g-how-text .scroll-cue { margin-top: 4.5rem; }
+.g-inner.step { grid-template-columns: 42rem 1fr; gap: 4rem; }
+.step .no { font-size: 7.5rem; }
+.step h3 { font-size: 3.5rem; margin-top: 1.75rem; }
+.step .g-text p { font-size: 1.875rem; line-height: 1.75; margin-top: 1.75rem; }
+.step .g-text .scroll-cue { margin-top: 3rem; font-size: 1.625rem; }
+
+/* 오른쪽 위 쪽수 표시: 현재 쪽 / 전체 쪽, 눈금을 누르면 그 쪽으로 이동 */
+.g-pager { position: fixed; top: 7rem; right: 1.5rem; z-index: 40; display: flex; flex-direction: column; align-items: flex-end; }
+.g-pager .count { font-size: 1.375rem; color: #9aa5b8; font-variant-numeric: tabular-nums; letter-spacing: 0.02em; }
+.g-pager .count b { font-size: 1.625rem; font-weight: 800; color: var(--ink); }
+.g-pager ul { list-style: none; margin-top: 0.75rem; display: flex; flex-direction: column; align-items: flex-end; }
+.g-pager button { position: relative; display: block; width: 2.5rem; height: 1.5rem; }
+.g-pager button::before { content: ''; position: absolute; right: 0; top: 50%; width: 1rem; height: 0.125rem; margin-top: -0.0625rem; background: #c3cbd9; transition: width .25s ease, background .25s ease, height .25s ease; }
+.g-pager button:hover::before { width: 1.75rem; background: var(--ink); }
+.g-pager button.on::before { width: 2.25rem; height: 0.1875rem; margin-top: -0.09375rem; background: var(--blue); }
+.g-pager .pg-tip { position: absolute; right: 3rem; top: 50%; transform: translateY(-50%); white-space: nowrap; font-size: 1.25rem; font-weight: 700; color: var(--ink); opacity: 0; pointer-events: none; transition: opacity .2s; }
+.g-pager button:hover .pg-tip, .g-pager button:focus-visible .pg-tip { opacity: 1; }
+.step .g-shots figcaption { font-size: 1.5rem; margin-top: 1rem; }
+.step .no { font-weight: 800; color: #a3b8e3; letter-spacing: -0.02em; }
+/* 먼저 알아두기: 같은 간격의 설명 + 꺾은선 연결 (선명한 파란 실선) */
+.g-anno .note { top: var(--t); }
+.g-anno .lines { position: absolute; left: 0; top: 0; width: calc(var(--W) + var(--gap)); height: var(--H); overflow: visible; pointer-events: none; }
+.g-anno .lines path { fill: none; stroke: #7fa6f4; stroke-width: 0.11; stroke-linejoin: round; }
+.g-anno .lines circle { fill: #4f86ee; }
+/* 이렇게 써요: 제목을 없애고 질문이 맨 위로 */
+.g-how-text .g-ask { margin-top: 0; font-size: 3.5rem; font-weight: 800; letter-spacing: -0.01em; }
+.step .g-text p { font-size: 1.625rem; }
