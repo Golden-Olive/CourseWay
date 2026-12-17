@@ -24,3 +24,6 @@ backend/input/*
 !backend/input/.gitkeep
 backend/output/*
 !backend/output/.gitkeep
+
+# 배치 결과 확인용 파일
+result.json
