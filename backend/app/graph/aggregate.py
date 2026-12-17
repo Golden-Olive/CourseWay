@@ -13,8 +13,8 @@ API 호출 없이 로컬 계산만 한다.
 2점 이상 요소가 하나도 없는 능력단위는 엣지를 만들지 않는다.
 
 실행(backend/ 에서):
-  python -m app.graph.aggregate --test   # course_element_test.jsonl → course_unit_test.jsonl
-  python -m app.graph.aggregate          # course_element.jsonl → course_unit.jsonl
+  python -m app.graph.aggregate --test   # course_element_test.parquet → course_unit_test.parquet
+  python -m app.graph.aggregate          # course_element.parquet → course_unit.parquet
 """
 import argparse
 import sys
@@ -22,7 +22,7 @@ from collections import Counter, defaultdict
 
 from app.helpers.config import EDGES_DIR, NODES_DIR, course_element_path, course_unit_path
 from app.helpers.config import EDGE_SCHEMAS
-from .io_utils import check_rows, read_jsonl, write_jsonl
+from .io_utils import check_rows, read_rows, write_rows
 
 HIGH = 2      # 이 점수 이상이면 '커버한 요소'
 TOP_N = 3     # 근거로 담을 요소 수
@@ -30,7 +30,7 @@ TOP_N = 3     # 근거로 담을 요소 수
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--test", action="store_true", help="course_element_test.jsonl을 읽어 course_unit_test.jsonl로 저장")
+    ap.add_argument("--test", action="store_true", help="course_element_test.parquet을 읽어 course_unit_test.parquet로 저장")
     args = ap.parse_args()
 
     src = course_element_path(args.test)
@@ -38,13 +38,13 @@ def main():
         sys.exit(f"입력 파일이 없습니다: {src}")
 
     # 능력단위별 전체 요소 수(unit_element 엣지)
-    n_elements = Counter(r["src"] for r in read_jsonl(EDGES_DIR / "unit_element.jsonl"))
+    n_elements = Counter(r["src"] for r in read_rows(EDGES_DIR / "unit_element.parquet"))
     # 요소 이름(근거 표시용)
-    names = {r["element_key"]: r["name"] for r in read_jsonl(NODES_DIR / "element.jsonl")}
+    names = {r["element_key"]: r["name"] for r in read_rows(NODES_DIR / "element.parquet")}
 
     # (과목, 능력단위) → 요소 점수 행들 (같은 요소가 중복되면 점수 높은 쪽만)
     groups = defaultdict(dict)
-    for r in read_jsonl(src):
+    for r in read_rows(src):
         unit = r["element_key"].split("#")[0]
         cur = groups[(r["course_code"], unit)].get(r["element_key"])
         if cur is None or r["score"] > cur["score"]:
@@ -74,9 +74,9 @@ def main():
         courses.add(course)
 
     out = course_unit_path(args.test)
-    # 스키마 검사(속성·순서·키 중복) 후 저장. write_edges는 시험 모드 경로를 못 쓰므로 check_rows + write_jsonl로 한다.
+    # 스키마 검사(속성·순서·키 중복) 후 저장. write_edges는 시험 모드 경로를 못 쓰므로 check_rows + write_rows로 한다.
     rows = check_rows(rows, EDGE_SCHEMAS["course_unit"], "edge:course_unit")
-    write_jsonl(out, rows)
+    write_rows(out, rows, EDGE_SCHEMAS["course_unit"]["types"])
 
     print(f"입력: {src}")
     print(f"출력: {out}")
