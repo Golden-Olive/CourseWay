@@ -1,6 +1,6 @@
-"""뼈대 만들기(build_ncs → build_courses → make_chunks)부터 embed → retrieve → judge → verify → aggregate → export 까지 전부 실행한다.
+"""뼈대 만들기(build_ncs → build_courses → make_chunks → build_fields)부터 assign_fields → embed → retrieve → judge → verify → aggregate → export 까지 전부 실행한다.
 
-judge와 verify는 OpenAI 호출 비용이 들어서, 각 단계 전에 --dry-run 결과를 보여 주고 계속할지 묻는다(--yes로 생략).
+assign_fields, judge, verify는 OpenAI 호출 비용이 들어서, 각 단계 전에 --dry-run 결과를 보여 주고 계속할지 묻는다(--yes로 생략).
 
 실행(backend/ 에서):
   python -m app.graph.run_all                      # 전부
@@ -13,4 +13,4 @@ judge와 verify는 OpenAI 호출 비용이 들어서, 각 단계 전에 --dry-ru
 from .pipeline import MAIN_STEPS, SKELETON_STEPS, run_pipeline
 
 if __name__ == "__main__":
-    run_pipeline(SKELETON_STEPS + MAIN_STEPS, "뼈대 만들기 → embed → retrieve → judge → verify → aggregate → export 전부 실행")
+    run_pipeline(SKELETON_STEPS + MAIN_STEPS, "뼈대 만들기 → assign_fields → embed → retrieve → judge → verify → aggregate → export 전부 실행")

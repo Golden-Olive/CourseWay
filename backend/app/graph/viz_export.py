@@ -1,9 +1,9 @@
 """개발용 그래프 뷰어(backend/tools/graph_viewer)가 읽는 graph.json을 만든다.
 
 입력 파일은 읽기만 한다(인덱싱 중이어도 실행 가능).
-  - nodes/*.jsonl, edges/*.jsonl              : 두 그래프의 뼈대
-  - edges/course_element.jsonl (judge 결과)    : 통합 엣지(과목→요소). 없으면 work/judge_cache.jsonl의 2점 이상을 임시로 씀
-  - edges/course_unit.jsonl (aggregate 결과)   : 통합 엣지(과목→능력단위). 없으면 위 과목→요소에서 같은 식으로 임시 계산
+  - nodes/*.parquet, edges/*.parquet             : 두 그래프의 뼈대
+  - edges/course_element.parquet (judge 결과)    : 통합 엣지(과목→요소). 없으면 work/judge_cache.jsonl의 2점 이상을 임시로 씀
+  - edges/course_unit.parquet (aggregate 결과)   : 통합 엣지(과목→능력단위). 없으면 위 과목→요소에서 같은 식으로 임시 계산
   - work/judge_cache.jsonl                     : 0~1점(탈락) 후보. 뷰어의 '탈락 후보' 토글로만 보임
 
 출력: output/viz/graph.json
@@ -21,7 +21,7 @@ from datetime import datetime
 
 from .aggregate import HIGH
 from app.helpers.config import EDGES_DIR, GRAPH_DIR, NODES_DIR, course_element_path, course_unit_path, judge_cache_path
-from .io_utils import read_jsonl
+from .io_utils import read_rows
 
 VIZ_PATH = GRAPH_DIR / "viz" / "graph.json"
 OVERVIEW_CHARS = 200   # 과목 개요를 툴팁용으로 자르는 길이
@@ -45,25 +45,25 @@ def read_jsonl_partial(path):
 def load_nodes():
     """element를 뺀 노드를 뷰어 형식으로 읽고, element는 능력단위별 [키, 이름] 목록으로 모은다."""
     nodes = []
-    for r in read_jsonl(NODES_DIR / "track.jsonl"):
+    for r in read_rows(NODES_DIR / "track.parquet"):
         nodes.append({"id": nid("track", r["track_code"]), "t": "track", "label": r["name"],
                       "category": r["category"]})
-    for r in read_jsonl(NODES_DIR / "course.jsonl"):
+    for r in read_rows(NODES_DIR / "course.parquet"):
         ov = (r["overview"] or "").strip()
         nodes.append({"id": nid("course", r["course_code"]), "t": "course", "label": r["name"],
                       "code": r["course_code"], "credit": r["credit"],
                       "overview": ov[:OVERVIEW_CHARS] + ("…" if len(ov) > OVERVIEW_CHARS else "")})
-    for r in read_jsonl(NODES_DIR / "job.jsonl"):
+    for r in read_rows(NODES_DIR / "job.parquet"):
         nodes.append({"id": nid("job", r["job_id"]), "t": "job", "label": r["name"], "code": r["job_id"]})
-    for r in read_jsonl(NODES_DIR / "segment.jsonl"):
+    for r in read_rows(NODES_DIR / "segment.parquet"):
         nodes.append({"id": nid("segment", r["segment_code"]), "t": "segment", "label": r["name"],
                       "code": r["segment_code"],
                       "path": " > ".join([r["large_name"], r["middle_name"], r["small_name"]])})
-    for r in read_jsonl(NODES_DIR / "unit.jsonl"):
+    for r in read_rows(NODES_DIR / "unit.parquet"):
         nodes.append({"id": nid("unit", r["unit_code"]), "t": "unit", "label": r["name"],
                       "code": r["unit_code"], "level": r["level"]})
     elements = defaultdict(list)
-    for r in read_jsonl(NODES_DIR / "element.jsonl"):
+    for r in read_rows(NODES_DIR / "element.parquet"):
         elements[r["unit_code"]].append([r["element_key"], r["name"], r["element_no"]])
     for els in elements.values():
         els.sort(key=lambda e: e[2])
@@ -73,15 +73,15 @@ def load_nodes():
 def load_inner_edges():
     """두 그래프 내부 엣지(course_track, job_segment, job_unit, segment_unit)를 뷰어 형식으로 읽는다."""
     edges = []
-    for r in read_jsonl(EDGES_DIR / "course_track.jsonl"):
+    for r in read_rows(EDGES_DIR / "course_track.parquet"):
         edges.append({"s": nid("course", r["src"]), "d": nid("track", r["dst"]), "type": "course_track",
                       "isu": r["isu_type"], "sem": r["semester"]})
-    for r in read_jsonl(EDGES_DIR / "job_segment.jsonl"):
+    for r in read_rows(EDGES_DIR / "job_segment.parquet"):
         edges.append({"s": nid("job", r["src"]), "d": nid("segment", r["dst"]), "type": "job_segment"})
-    for r in read_jsonl(EDGES_DIR / "job_unit.jsonl"):
+    for r in read_rows(EDGES_DIR / "job_unit.parquet"):
         edges.append({"s": nid("job", r["src"]), "d": nid("unit", r["dst"]), "type": "job_unit",
                       "levels": r["title_levels"]})
-    for r in read_jsonl(EDGES_DIR / "segment_unit.jsonl"):
+    for r in read_rows(EDGES_DIR / "segment_unit.parquet"):
         edges.append({"s": nid("segment", r["src"]), "d": nid("unit", r["dst"]), "type": "segment_unit"})
     return edges
 
@@ -104,7 +104,7 @@ def load_bridge_elements(judged):
     rows, source = [], ""
     if path.exists():
         source = path.name
-        for r in read_jsonl(path):
+        for r in read_rows(path):
             rows.append({"course": r["course_code"], "el": r["element_key"], "score": r["score"],
                          "sim": r["best_sim"], "ev": r["evidence"], "rejected": False})
     else:
@@ -127,7 +127,7 @@ def load_bridge_units(bridge_el, elements):
     if path.exists():
         return [{"s": nid("course", r["src"]), "d": nid("unit", r["dst"]), "type": "course_unit",
                  "weight": r["weight"], "coverage": r["coverage"], "max": r["max_score"],
-                 "n_high": r["n_high"], "n_el": r["n_elements"]} for r in read_jsonl(path)], path.name
+                 "n_high": r["n_high"], "n_el": r["n_elements"]} for r in read_rows(path)], path.name
     groups = defaultdict(list)
     for r in bridge_el:
         if not r["rejected"]:

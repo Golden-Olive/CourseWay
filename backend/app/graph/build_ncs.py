@@ -1,7 +1,7 @@
 from collections import Counter, defaultdict
 
-from app.helpers.config import NCS_CLPOS_CSV, NCS_JOB_TITLES_CSV, NCS_JOB_TITLES_MAP_CSV, NCS_KSA_CSV, REPORTS_DIR
-from .io_utils import check_edge_endpoints, iter_csv, norm_unit_code, write_edges, write_jsonl, write_nodes
+from app.helpers.config import NCS_CLPOS_CSV, NCS_JOB_TITLES_CSV, NCS_JOB_TITLES_MAP_CSV, NCS_KSA_CSV, NODE_SCHEMAS, REPORTS_DIR
+from .io_utils import check_edge_endpoints, iter_csv, norm_unit_code, write_edges, write_nodes, write_rows
 
 KSA_FIELD = {"수행준거": "performance_criteria", "지식": "knowledge", "기술": "skills", "태도": "attitude"}
 
@@ -122,9 +122,11 @@ def build():
     }
     linked_jobs = {j for j, _, _ in links}
     unmatched_jobs = [j for j in jobs if j["job_id"] not in linked_jobs]
-    write_jsonl(REPORTS_DIR / "unmatched_jobs.jsonl", unmatched_jobs)
-    write_jsonl(REPORTS_DIR / "excluded_titles.jsonl", excluded)
-    write_jsonl(REPORTS_DIR / "title_without_units.jsonl", no_units)
+    write_rows(REPORTS_DIR / "unmatched_jobs.parquet", unmatched_jobs, NODE_SCHEMAS["job"]["types"])
+    write_rows(REPORTS_DIR / "excluded_titles.parquet", excluded,
+               dict(title_id="str", segment_code="str", title_name="str", reason="str"))
+    write_rows(REPORTS_DIR / "title_without_units.parquet", no_units,
+               dict(job_id="str", title_id="str", segment_code="str", reason="str"))
 
     print("개수:", counts)
     print("끊어진 엣지:", broken)

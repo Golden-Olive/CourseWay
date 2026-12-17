@@ -8,7 +8,7 @@ import numpy as np
 
 from app.helpers.config import CHUNKS_PATH, embed_dir
 from app.helpers.env import get_api_key, require_embed_model
-from .io_utils import read_jsonl
+from .io_utils import read_jsonl, read_rows
 
 # 모델 이름은 main()에서 .env(또는 환경변수)의 EMBED_MODEL을 읽어 정한다. 모델마다 출력 폴더가 따로 생긴다.
 IDS_NAME, VEC_NAME = "ids.jsonl", "vectors.npy"
@@ -100,7 +100,7 @@ def make_batches(items):
 
 
 def main():
-    """chunks.jsonl을 읽어 아직 없거나 바뀐 조각만 임베딩하고 주기적으로 저장한다."""
+    """chunks.parquet을 읽어 아직 없거나 바뀐 조각만 임베딩하고 주기적으로 저장한다."""
     model = require_embed_model()
     out_dir = embed_dir(model)
     key = get_api_key()
@@ -123,7 +123,7 @@ def main():
         print("tiktoken이 없어 글자 수로 대략 잘라 씁니다(설치하면 정확해집니다: pip install tiktoken).")
     done = load_existing(out_dir)
     todo, blank, clipped = [], 0, 0
-    for c in read_jsonl(CHUNKS_PATH):
+    for c in read_rows(CHUNKS_PATH):
         text, n_tok = clip_text(c["text"], enc)
         if not text.strip():
             blank += 1
