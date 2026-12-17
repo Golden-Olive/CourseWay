@@ -4,8 +4,8 @@ from collections import Counter, defaultdict
 
 import numpy as np
 
-from .config import CHUNKS_PATH, EDGES_DIR, NODES_DIR, candidates_path, embed_dir
-from .env import require_embed_model
+from app.helpers.config import CHUNKS_PATH, EDGES_DIR, NODES_DIR, candidates_path, embed_dir
+from app.helpers.env import require_embed_model
 from .io_utils import check_rows, read_jsonl, write_jsonl
 
 TOP_K_PER_CHUNK = 30      # 과목 조각 하나당 뽑는 요소 조각 수

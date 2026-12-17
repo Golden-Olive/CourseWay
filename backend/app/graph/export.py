@@ -3,7 +3,7 @@ import json
 from collections import Counter
 from datetime import datetime
 
-from .config import EDGES_DIR, EDGE_SCHEMAS, GRAPH_DIR, NODES_DIR, NODE_SCHEMAS, course_element_path, course_unit_path, judge_cache_path
+from app.helpers.config import EDGES_DIR, EDGE_SCHEMAS, GRAPH_DIR, NODES_DIR, NODE_SCHEMAS, course_element_path, course_unit_path, judge_cache_path
 from .io_utils import read_jsonl, write_jsonl
 
 EXPORT_DIR = GRAPH_DIR / "export"
