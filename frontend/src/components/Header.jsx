@@ -1,15 +1,22 @@
-export default function Header({ user, onLogin, onLogout, onHome, onRoadmap }) {
+import { SITE } from '../data/site.js'
+
+export default function Header({ user, onLogin, onLogout, onHome, onRoadmap, onGuide, page }) {
   return (
     <header className="header">
       <div className="brand">
-        <button className="home" onClick={onHome}>
-          <img src="/logo.png" alt="" />
-          한성대학교
+        <button className="logo" onClick={onHome} aria-label={`${SITE.name} 홈`}>
+          <img src="/logo-full.png" alt={SITE.name} />
         </button>
-        <button className="project" onClick={onRoadmap}>
-          Course<em>Way</em>
-        </button>
+        <nav className="main-nav" aria-label="메뉴">
+          <button className={page === 'guide' ? 'on' : ''} onClick={onGuide}>
+            사용법
+          </button>
+          <button className={page === 'roadmap' ? 'on' : ''} onClick={onRoadmap}>
+            {SITE.feature}
+          </button>
+        </nav>
       </div>
+      <div className="head-right">
       {user ? (
         <div className="account">
           <span>
@@ -24,6 +31,7 @@ export default function Header({ user, onLogin, onLogout, onHome, onRoadmap }) {
           로그인
         </button>
       )}
+      </div>
     </header>
   )
 }
