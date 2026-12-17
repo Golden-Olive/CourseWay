@@ -907,14 +907,14 @@ html:has(.guide) .footer { scroll-snap-align: end; }
 .g-intro h1 { margin-top: 0; display: flex; align-items: flex-end; gap: 1rem; line-height: 1; }
 .g-intro h1 img { height: 11rem; width: auto; }
 .g-intro h1 span { font-size: 7.5rem; font-weight: 800; letter-spacing: -0.02em; color: #0f2d6b; margin-bottom: 1.375rem; }
-.g-intro .scroll-cue { display: inline-flex; align-items: center; gap: 0.75rem; margin-top: 3.5rem; font-size: 1.5rem; font-weight: 700; color: var(--ink); }
-.g-intro .scroll-cue svg { width: 1.75rem; height: 1.75rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; animation: cue 1.6s ease-in-out infinite; }
+.scroll-cue { display: inline-flex; align-items: center; gap: 0.75rem; margin-top: 3.5rem; font-size: 1.5rem; font-weight: 700; color: var(--ink); align-self: flex-start; }
+.scroll-cue svg { width: 1.75rem; height: 1.75rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; animation: cue 1.6s ease-in-out infinite; }
 @keyframes cue { 0%, 100% { transform: translateY(-0.125rem); } 50% { transform: translateY(0.375rem); } }
-@media (prefers-reduced-motion: reduce) { .g-intro .scroll-cue svg { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .scroll-cue svg { animation: none; } }
 .g-intro .g-lead { padding-left: 2.5rem; }
 .g-intro .mascot { height: 38rem; flex: none; margin-right: 5rem; }
 
-.g-title { font-size: 3rem; font-weight: 800; letter-spacing: -0.01em; padding-bottom: 1.5rem; border-bottom: 0.125rem solid var(--ink); }
+.g-title { font-size: 3rem; font-weight: 800; letter-spacing: -0.01em; margin-bottom: 1.5rem; }
 .g-defs > div { display: grid; grid-template-columns: 22rem 1fr; gap: 3rem; padding: 2rem 0; border-bottom: 0.0625rem solid #d5dbe8; }
 .g-defs dt { font-size: 1.75rem; font-weight: 800; letter-spacing: -0.01em; }
 .g-defs dd { font-size: 1.375rem; line-height: 1.75; color: var(--gray); }
@@ -949,3 +949,14 @@ html:has(.guide) .footer { scroll-snap-align: end; }
 .g-panel .reveal.from-right { transform: translateX(4rem) scale(.97); }
 .g-panel .reveal.in { opacity: 1; transform: none; }
 @media (prefers-reduced-motion: reduce) { .g-panel .reveal { opacity: 1; transform: none; transition: none; } html:has(.guide) { scroll-snap-type: none; } }
+
+/* 먼저 알아두기: 실제 화면 한 장에 선으로 설명을 이어 붙임 */
+.g-panel.g-terms { padding: 1rem 0 1.5rem; }
+.g-terms .g-title { margin-bottom: 0.5rem; }
+.g-anno { --H: 45rem; --W: calc(var(--H) * 0.476); --gap: 9rem; position: relative; height: var(--H); margin-top: 1rem; }
+.g-anno .pic { display: block; height: var(--H); width: var(--W); }
+.g-anno .note { position: absolute; left: calc(var(--W) + var(--gap)); top: calc(var(--y) * var(--H) - 1.5rem); width: 80rem; }
+.g-anno .note h3 { font-size: 2.5rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.25; }
+.g-anno .note p { margin-top: 0.75rem; font-size: 1.5rem; line-height: 1.7; color: var(--gray); text-align: justify; }
+.g-anno .ln { position: absolute; top: 1.5rem; right: 100%; margin-right: 1.25rem; width: calc((1 - var(--x)) * var(--W) + var(--gap) - 2rem); border-top: 0.125rem dashed #9bbcff; }
+.g-anno .ln::before { content: ''; position: absolute; left: -0.5rem; top: -0.4375rem; width: 0.75rem; height: 0.75rem; border-radius: 50%; background: var(--blue); }

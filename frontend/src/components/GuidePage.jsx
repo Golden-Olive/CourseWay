@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
 import { SITE } from '../data/site.js'
 
+// 실제 화면(오른쪽 패널)의 어느 줄을 가리키는지: y는 이미지 높이 기준, x는 이미지 너비 기준 위치
 const TERMS = [
-  { k: SITE.feature, t: '내 목표 직업까지 이어지는 길', d: '가고 싶은 직업을 고르면 1학년 1학기부터 4학년 2학기까지, 학기마다 어떤 과목을 들으면 좋은지 길처럼 이어서 보여 주는 로드맵이에요.' },
-  { k: '직무역량 · NCS', t: '직업이 요구하는 능력', d: 'NCS는 직업마다 해야 하는 일을 능력 단위로 나눈 국가직무능력표준이에요. 내가 고른 과목이 그 능력을 얼마나 채우는지 숫자로 보여 줘요.' },
-  { k: '졸업학점', t: '졸업까지 채운 학점', d: '이미 이수한 학점과 내가 고른 과목의 학점을 더해서 졸업에 필요한 130학점 중 얼마나 왔는지 알려 줘요.' },
-  { k: '추천 트랙', t: '직업에 어울리는 전공 트랙', d: '선택한 직업과 가장 잘 맞는 전공 트랙이에요. 맨 위에 파란색으로 나오는 트랙이 가장 추천하는 트랙이에요.' },
+  { y: 0.028, x: 0.74, q: `${SITE.feature}란?`, d: '가고 싶은 직업을 고르면 학기마다 들으면 좋을 과목을 길처럼 이어서 보여 주는 나만의 로드맵이에요.' },
+  { y: 0.2, x: 0.33, q: '추천 트랙이란?', d: '직업과 가장 잘 맞는 전공 트랙이에요. 맨 위 파란색이 가장 추천하는 트랙이고, 로그인하면 내 트랙도 바로 밑에 보여요.' },
+  { y: 0.471, x: 0.32, q: '졸업학점이란?', d: '이미 이수한 학점과 고른 과목의 학점을 더해, 졸업에 필요한 130학점 중 얼마나 선택했는지 알려 줘요.' },
+  { y: 0.674, x: 0.47, q: '직무역량 · NCS란?', d: 'NCS는 직업마다 필요한 능력을 단위로 나눈 국가직무능력표준이에요. 고른 과목이 그 능력을 얼마나 채우는지 숫자로 보여 줘요.' },
 ]
 
 const FAQ = [
@@ -81,6 +82,8 @@ const MODES = {
     ],
   },
 }
+
+const next = (e) => e.currentTarget.closest('.g-panel')?.nextElementSibling?.scrollIntoView({ behavior: 'smooth' })
 
 export default function GuidePage() {
   const [mode, setMode] = useState('login')
@@ -167,9 +170,9 @@ export default function GuidePage() {
             <button
               className="scroll-cue reveal"
               style={{ '--d': '.32s' }}
-              onClick={() => document.querySelectorAll('.g-panel')[1]?.scrollIntoView({ behavior: 'smooth' })}
+              onClick={next}
             >
-              사용법은 아래에서 확인하세요
+              사용법은 아래서 확인해부기
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M12 4v15M6 13l6 6 6-6" />
               </svg>
@@ -179,20 +182,25 @@ export default function GuidePage() {
         </div>
       </section>
 
-      <section className="g-panel">
+      <section className="g-panel g-terms">
         <div className="g-inner col">
           <h2 className="g-title reveal">먼저 알아두기</h2>
-          <dl className="g-defs">
+          <div className="g-anno">
+            <img className="pic reveal" src="/guide/g-terms.jpg" alt="상상로드 오른쪽 패널" />
             {TERMS.map((x, i) => (
-              <div key={x.k} className="reveal" style={{ '--d': `${0.08 * (i + 1)}s` }}>
-                <dt>{x.k}</dt>
-                <dd>
-                  <b>{x.t}</b>
-                  {x.d}
-                </dd>
+              <div key={x.q} className="note reveal" style={{ '--y': x.y, '--x': x.x, '--d': `${0.12 * (i + 1)}s` }}>
+                <i className="ln" />
+                <h3>{x.q}</h3>
+                <p>{x.d}</p>
               </div>
             ))}
-          </dl>
+          </div>
+          <button className="scroll-cue reveal" style={{ '--d': '.4s' }} onClick={next}>
+            이제 사용법을 알아부기
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 4v15M6 13l6 6 6-6" />
+            </svg>
+          </button>
         </div>
       </section>
 
