@@ -3,8 +3,8 @@ import json
 from collections import Counter
 from datetime import datetime
 
-from app.helpers.config import EDGES_DIR, EDGE_SCHEMAS, GRAPH_DIR, NODES_DIR, NODE_SCHEMAS, course_element_path, course_unit_path, judge_cache_path
-from .io_utils import read_jsonl, write_jsonl
+from app.helpers.config import COURSE_ELEMENT_TYPES, EDGES_DIR, EDGE_SCHEMAS, GRAPH_DIR, NODES_DIR, NODE_SCHEMAS, course_element_path, course_unit_path, judge_cache_path
+from .io_utils import read_jsonl, read_rows, write_rows
 
 EXPORT_DIR = GRAPH_DIR / "export"
 NODE_TYPES = ["course", "track", "job", "segment", "unit", "element"]
@@ -18,6 +18,9 @@ EDGE_ENDS = {
     "course_element": ("course", "element"),
     "course_unit": ("course", "unit"),
 }
+# 합친 파일의 열. properties는 노드·엣지 종류마다 속성이 달라 JSON 문자열(한글 그대로)로 담는다.
+COMBINED_NODE_TYPES = dict(type="str", key="str", properties="str")
+COMBINED_EDGE_TYPES = dict(type="str", source_type="str", source="str", target_type="str", target="str", properties="str")
 COURSE_ELEMENT_PROPS = ["score", "evidence", "best_sim", "hit_weeks", "judge_model", "prompt_version", "score1", "verify_version"]
 NOT_YET = {"nodes": ["topic"], "edges": ["course_job", "course_course", "course_topic"]}
 
@@ -47,7 +50,7 @@ def load_edges(name, test):
         extra = [f for f in EDGE_SCHEMAS[name]["fields"] if f not in ("src", "dst")]
         keys = lambda r: (r["src"], r["dst"], {k: r[k] for k in extra})
     out = []
-    for r in read_jsonl(path):
+    for r in read_rows(path):
         s, d, props = keys(r)
         out.append({"type": name, "source_type": EDGE_ENDS[name][0], "source": s,
                     "target_type": EDGE_ENDS[name][1], "target": d, "properties": props})
@@ -99,7 +102,7 @@ def collect(test):
     for t in NODE_TYPES:
         key = NODE_SCHEMAS[t]["key"][0]
         used.append(node_path(t))
-        for r in read_jsonl(node_path(t)):
+        for r in read_rows(node_path(t)):
             if keep is None or r[key] in keep[t]:
                 nodes.append({"type": t, "key": r[key], "properties": r})
     return nodes, [e for name in EDGE_ENDS for e in edges[name]], missing, used
@@ -115,8 +118,32 @@ def check_consistency(nodes, edges):
         raise SystemExit(f"일관성 오류: 노드 중복 {len(ids) - len(id_set)}, 끊어진 엣지 {len(broken)}")
 
 
+def edge_prop_types(name):
+    """종류별 엣지 파일에 들어가는 속성 열의 타입(시작·끝 노드 키는 제외)."""
+    if name == "course_element":
+        return {k: COURSE_ELEMENT_TYPES[k] for k in COURSE_ELEMENT_PROPS}
+    return {k: v for k, v in EDGE_SCHEMAS[name]["types"].items() if k not in ("src", "dst")}
+
+
+def write_graph_files(out_dir, nodes, edges):
+    """합친 nodes.parquet·edges.parquet와 종류별 nodes_<종류>.parquet·edges_<종류>.parquet를 저장한다."""
+    dump = lambda d: json.dumps(d, ensure_ascii=False)
+    write_rows(out_dir / "nodes.parquet", [{"type": n["type"], "key": n["key"], "properties": dump(n["properties"])}
+                                           for n in nodes], COMBINED_NODE_TYPES)
+    write_rows(out_dir / "edges.parquet", [{**{k: e[k] for k in COMBINED_EDGE_TYPES if k != "properties"},
+                                            "properties": dump(e["properties"])} for e in edges], COMBINED_EDGE_TYPES)
+    for t in NODE_TYPES:
+        write_rows(out_dir / f"nodes_{t}.parquet", [n["properties"] for n in nodes if n["type"] == t],
+                   NODE_SCHEMAS[t]["types"])
+    for name in EDGE_ENDS:
+        types = {"source": "str", "target": "str", **edge_prop_types(name)}
+        write_rows(out_dir / f"edges_{name}.parquet",
+                   [{"source": e["source"], "target": e["target"], **e["properties"]} for e in edges if e["type"] == name],
+                   types)
+
+
 def main():
-    """--test 여부에 따라 하위 그래프나 전체 그래프를 nodes.jsonl, edges.jsonl, manifest.json으로 저장한다."""
+    """--test 여부에 따라 하위 그래프나 전체 그래프를 nodes.parquet, edges.parquet(종류별 파일 포함), manifest.json으로 저장한다."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--test", action="store_true", help="시험 과목 하위 그래프를 export/sample/에 저장")
     test = ap.parse_args().test
@@ -124,8 +151,7 @@ def main():
     nodes, edges, missing, used = collect(test)
     check_consistency(nodes, edges)
     out_dir = EXPORT_DIR / "sample" if test else EXPORT_DIR
-    write_jsonl(out_dir / "nodes.jsonl", nodes)
-    write_jsonl(out_dir / "edges.jsonl", edges)
+    write_graph_files(out_dir, nodes, edges)
 
     node_counts = dict(Counter(n["type"] for n in nodes))
     edge_counts = dict(Counter(e["type"] for e in edges))

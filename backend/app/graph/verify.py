@@ -1,6 +1,6 @@
 """2단계 점검: judge(1단계)가 2점 이상으로 판정한 과목-요소 엣지를 근거 구절과 후보만 보여 주고 다시 점검한다.
 
-1단계 결과(course_element_stage1*.jsonl)는 그대로 두고, 점검을 거친 최종 점수로 course_element*.jsonl을 다시 쓴다.
+1단계 결과(course_element_stage1*.parquet)는 그대로 두고, 점검을 거친 최종 점수로 course_element*.parquet을 다시 쓴다.
 2단계는 점수를 올리지 않는다: 2점은 keep이면 2, demote이면 1 / 3점은 demote이면 1, keep+central이면 3, keep이고 central이 아니면 2.
 같은 문장을 근거로 2점 이상을 받은 후보가 과목마다 상한(개요·목표 줄 3개, 주차 줄 4개)을 넘으면 점수가 높은 순으로 남기고
 나머지는 점검 호출 없이 1점으로 낮춘다.
@@ -22,7 +22,7 @@ from collections import Counter, defaultdict
 
 from app.helpers.config import NODES_DIR, course_element_path, course_element_stage1_path, verify_cache_path
 from app.helpers.env import get_api_key, require_judge_model
-from .io_utils import check_rows, read_jsonl, write_jsonl
+from .io_utils import check_rows, read_jsonl, read_rows, write_rows
 from .judge import (EDGE_SCHEMA, MAX_RETRIES, TEMPERATURE, candidate_text, course_prompt_text,
                     estimate_tokens, norm_text, strip_labels)
 
@@ -228,7 +228,7 @@ def append_cache(path, rows):
 def main():
     """1단계 엣지를 읽어 상한 검사와 2단계 점검을 거친 최종 점수로 course_element 엣지를 다시 쓴다."""
     ap = argparse.ArgumentParser()
-    ap.add_argument("--test", action="store_true", help="시험 과목(course_element_test.jsonl)만 처리")
+    ap.add_argument("--test", action="store_true", help="시험 과목(course_element_test.parquet)만 처리")
     ap.add_argument("--dry-run", action="store_true", help="호출 없이 호출 수와 입력 토큰 대략치만 출력")
     ap.add_argument("--strict", action="store_true", help="변형: 애매하면 demote(기본은 애매하면 keep)")
     ap.add_argument("--relax-a", action="store_true", help="변형 s2v2: 개요·목표 문장이어도 후보 핵심 용어가 있으면 keep(캐시는 따로)")
@@ -244,10 +244,10 @@ def main():
         shutil.copyfile(out_path, stage1_path)
         print(f"1단계 보존본이 없어 {out_path.name}을 {stage1_path.name}으로 복사했습니다.")
     stage1 = [dict(r, score1=r.get("score1") or r["score"], verify_version=r.get("verify_version", ""))
-              for r in read_jsonl(stage1_path)]
-    courses = {c["course_code"]: c for c in read_jsonl(NODES_DIR / "course.jsonl")}
-    units = {u["unit_code"]: u["name"] for u in read_jsonl(NODES_DIR / "unit.jsonl")}
-    elements = {e["element_key"]: e for e in read_jsonl(NODES_DIR / "element.jsonl")}
+              for r in read_rows(stage1_path)]
+    courses = {c["course_code"]: c for c in read_rows(NODES_DIR / "course.parquet")}
+    units = {u["unit_code"]: u["name"] for u in read_rows(NODES_DIR / "unit.parquet")}
+    elements = {e["element_key"]: e for e in read_rows(NODES_DIR / "element.parquet")}
     course_texts = {c: course_prompt_text(courses[c]) for c in {e["course_code"] for e in stage1}}
     stage1_version = ",".join(sorted({e["prompt_version"] for e in stage1})) or "none"
 
@@ -328,7 +328,7 @@ def main():
         dist[(e["score1"], score)] += 1
         if score >= 2:
             final.append(dict(e, score=score, verify_version=ver))
-    write_jsonl(out_path, check_rows(final, EDGE_SCHEMA, "course_element"))
+    write_rows(out_path, check_rows(final, EDGE_SCHEMA, "course_element"), EDGE_SCHEMA["types"])
     print("점수 변화(1단계→최종):", {f"{a}→{b}": n for (a, b), n in sorted(dist.items())})
     print("분류:", dict(crit), f"| 점검 못 한 쌍 {unchecked}개" + (f" | 실패 과목 {failed}" if failed else ""))
     print(f"사용 토큰: 입력 {usage['in']:,} + 출력 {usage['out']:,} = {usage['in'] + usage['out']:,}")

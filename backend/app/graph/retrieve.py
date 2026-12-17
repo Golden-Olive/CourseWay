@@ -6,7 +6,7 @@ import numpy as np
 
 from app.helpers.config import CHUNKS_PATH, EDGES_DIR, NODES_DIR, candidates_path, embed_dir
 from app.helpers.env import require_embed_model
-from .io_utils import check_rows, read_jsonl, write_jsonl
+from .io_utils import check_rows, read_jsonl, read_rows, write_rows
 
 TOP_K_PER_CHUNK = 30      # 과목 조각 하나당 뽑는 요소 조각 수
 TOP_N_PER_COURSE = 40     # 과목마다 남기는 요소 수
@@ -20,6 +20,8 @@ CANDIDATE_SCHEMA = dict(
     key=["course_code", "element_key"],
     fields=["course_code", "element_key", "unit_code", "best_sim", "hits", "rank"],
     lists=["hits"],
+    types=dict(course_code="str", element_key="str", unit_code="str", best_sim="float",
+               hits="list[struct{chunk_id:str,kind:str,week:int,sim:float}]", rank="int"),
 )
 
 
@@ -36,9 +38,9 @@ def load_vectors(model):
 
 def pick_test_courses(n=TEST_COURSES, seed=TEST_SEED, available=None):
     """전공/교양을 섞어 고정 시드로 시험용 과목코드를 무작위로 뽑는다."""
-    cats = {t["track_code"]: t["category"] for t in read_jsonl(NODES_DIR / "track.jsonl")}
+    cats = {t["track_code"]: t["category"] for t in read_rows(NODES_DIR / "track.parquet")}
     course_cat = {}
-    for e in read_jsonl(EDGES_DIR / "course_track.jsonl"):
+    for e in read_rows(EDGES_DIR / "course_track.parquet"):
         course_cat.setdefault(e["src"], cats.get(e["dst"], ""))
     codes = sorted(c for c in course_cat if available is None or c in available)
     rng = random.Random(seed)
@@ -54,7 +56,7 @@ def pick_test_courses(n=TEST_COURSES, seed=TEST_SEED, available=None):
 def search(model, course_filter=None):
     """과목 조각별 상위 K 요소 조각을 찾아 과목 단위로 모으고 요소별 최고 유사도 순 상위 N개만 남긴다."""
     row_of, vecs = load_vectors(model)
-    chunks = [c for c in read_jsonl(CHUNKS_PATH) if c["chunk_id"] in row_of]
+    chunks = [c for c in read_rows(CHUNKS_PATH) if c["chunk_id"] in row_of]
     elems = [c for c in chunks if c["kind"] == "element"]
     queries = [c for c in chunks if c["kind"] != "element"
                and (course_filter is None or c["course_code"] in course_filter)]
@@ -109,7 +111,7 @@ def main():
             print("--courses를 지정했으므로 --sample-size는 무시합니다.")
     elif args.test or args.sample_size is not None:
         n = TEST_COURSES if args.sample_size is None else args.sample_size
-        available = {c["course_code"] for c in read_jsonl(CHUNKS_PATH) if c["kind"] != "element"}
+        available = {c["course_code"] for c in read_rows(CHUNKS_PATH) if c["kind"] != "element"}
         course_filter = pick_test_courses(n=n, available=available)
     if course_filter is not None:
         course_filter = set(course_filter)
@@ -117,7 +119,7 @@ def main():
 
     rows = check_rows(search(model, course_filter), CANDIDATE_SCHEMA, "candidates")
     out = candidates_path(course_filter is not None)
-    write_jsonl(out, rows)
+    write_rows(out, rows, CANDIDATE_SCHEMA["types"])
     n_course = len(Counter(r["course_code"] for r in rows))
     print(f"과목 {n_course}개, 후보 {len(rows)}개, 과목당 평균 후보 {len(rows) / max(n_course, 1):.1f}개 → {out}")
 

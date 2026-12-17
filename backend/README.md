@@ -123,10 +123,13 @@ python -m app.graph.run --courses V021005 W080026 Y030018
 - `--test`만 쓰면 코드에 정해진 규칙(전공/기타에서 시드 42로 30과목)으로 고른다. 과목 수는 `--sample-size N`으로 바꾼다(예: `run --sample-size 10`). 같은 시드라서 N을 늘려도 앞서 고른 과목이 그대로 들어간다(N이 30보다 크면 전공/기타 30개 뒤에 다른 구분의 과목이 더해진다). `--courses`를 함께 쓰면 `--courses`가 우선이고 `--sample-size`는 무시된다.
 
 ### 결과 (`backend/output/`)
-- `nodes/`, `edges/`: 노드와 엣지 (jsonl)
-- `export/`: `nodes.jsonl`, `edges.jsonl`, `manifest.json` (`--test`는 `export/sample/`)
-- `reports/`: 단계별 리포트
-- `work/`: 임베딩과 judge 캐시 등 중간 산출물
+- 저장 형식은 **parquet**이다(`pyarrow` 필요, `pip install -r requirements.txt`). 파이썬에서는 `pandas.read_parquet(경로)`나 `app.graph.io_utils.read_rows(경로)`로 읽는다. 열 타입은 `app/helpers/config.py`의 `types`에 정해 두었다.
+- 예외: 판단 캐시(`work/judge_cache*.jsonl`, `work/verify_cache*.jsonl`)와 임베딩 `work/embeddings/*/ids.jsonl`은 jsonl이다. 캐시는 호출이 끝날 때마다 한 줄씩 이어 써서 중간에 멈춰도 비용이 남아 있어야 하기 때문이다.
+- `nodes/`, `edges/`: 노드와 엣지 (parquet)
+- `export/`: 합친 `nodes.parquet`(type, key, properties)·`edges.parquet`(type, source_type, source, target_type, target, properties), 종류별 `nodes_<종류>.parquet`·`edges_<종류>.parquet`, `manifest.json` (`--test`는 `export/sample/`). 합친 파일의 `properties`는 JSON 문자열이고, 속성을 열로 보려면 종류별 파일을 쓴다.
+- 예전 jsonl 결과를 parquet으로 옮기려면 `python -m app.graph.convert_to_parquet`(원본은 지우지 않고 값을 전부 비교한다). 새로 만들 거면 필요 없다.
+- `reports/`: 단계별 리포트 (parquet)
+- `work/`: `chunks.parquet`, `candidates*.parquet`, 임베딩과 judge·verify 캐시 등 중간 산출물
 - `viz/`: 개발용 그래프 뷰어가 읽는 `graph.json` (아래 `viz_export`로 생성)
 
 ## 지식 그래프 뷰어 (`tools/graph_viewer`, 개발용)
@@ -146,7 +149,7 @@ python -m http.server 8100         # 정적 파일 서버 켜기
 - HTML 파일을 더블클릭(`file://`)으로 열면 `graph.json`을 읽지 못한다. 반드시 서버로 연다.
 - 인덱싱 결과가 바뀌면 `viz_export`만 다시 실행하고 브라우저를 새로 고친다.
 - `viz_export`는 입력 파일을 읽기만 한다. 인덱싱 중에도 실행할 수 있다.
-- `edges/course_element.jsonl`, `edges/course_unit.jsonl`이 아직 없으면 `work/judge_cache.jsonl`의 2점 이상으로 임시 통합 엣지를 만든다. 어느 쪽을 썼는지는 오른쪽 패널의 범례 아래에 표시된다.
+- `edges/course_element.parquet`, `edges/course_unit.parquet`이 아직 없으면 `work/judge_cache.jsonl`의 2점 이상으로 임시 통합 엣지를 만든다. 어느 쪽을 썼는지는 오른쪽 패널의 범례 아래에 표시된다.
 
 ### 화면
 | 페이지 | 설명 |
