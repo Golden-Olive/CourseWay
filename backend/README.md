@@ -78,17 +78,29 @@ python -m app.graph.run         # 뼈대(nodes, edges)는 이미 있다고 보�
 
 | 옵션 | 설명 |
 | --- | --- |
-| `--test` | 시험 모드. 시험 과목만 처리하고 결과를 `export/sample/`에 저장 |
+| `--test` | 시험 모드. 입력 과목 중 시드 42로 고른 30과목만 처리하고 결과를 `_test` 파일과 `export/sample/`에 저장 |
+| `--sample-size N` | `--test`로 고르는 과목 수(기본 30, 시드 42와 선정 규칙은 그대로). 지정하면 자동으로 시험 모드가 됨 |
+| `--courses 코드…` | 지정한 과목만 처리(retrieve에 넘김). 자동으로 시험 모드가 되고 `--sample-size`보다 우선 |
 | `--from 단계명` | 이 단계부터 끝까지 실행 |
 | `--only 단계명` | 이 단계 하나만 실행 |
-| `--yes` | judge 전 비용 확인 질문 생략 |
+| `--yes` | judge와 verify 전 비용 확인 질문 생략 |
 
-단계 순서: `build_ncs` → `build_courses` → `make_chunks` → `embed` → `retrieve` → `judge` → `aggregate` → `export`
+단계 순서: `build_ncs` → `build_courses` → `make_chunks` → `embed` → `retrieve` → `judge` → `verify` → `aggregate` → `export`
 (`run`은 `embed`부터)
 
-- `judge`는 OpenAI 호출 비용이 든다. 처음에는 `--test`로 돌리거나 `python -m app.graph.judge --dry-run`으로 호출 수와 토큰 규모를 먼저 확인한다. 옵션 없이 실행하면 judge 직전에 같은 규모를 보여 주고 계속할지 묻는다.
-- `embed`와 `judge`는 중간에 끊겨도 같은 명령으로 다시 실행하면 이어서 한다. 나머지 단계는 다시 만들어 덮어쓴다.
+- `judge`(1단계 판단)와 `verify`(2단계 점검: 근거가 약한 2점 이상 엣지를 낮춤)는 OpenAI 호출 비용이 든다. 각 명령에 `--dry-run`을 붙이면 호출 수와 토큰 규모만 보여 준다. 옵션 없이 `run`을 실행하면 두 단계 직전마다 같은 규모를 보여 주고 계속할지 묻는다(`--yes`로 생략).
+- `embed`, `judge`, `verify`는 중간에 끊겨도 같은 명령으로 다시 실행하면 이어서 한다. 나머지 단계는 다시 만들어 덮어쓴다.
 - 단계가 실패하면 원인을 고친 뒤 `--from 실패한단계`로 다시 실행한다.
+
+#### 샘플 과목만 돌리기
+새 입력으로 몇 과목만 확인하고 싶으면 과목코드를 지정한다. `--courses`를 쓰면 자동으로 시험 모드가 되어 결과가 `_test` 파일과 `export/sample/`에 저장되고 전체 결과는 덮어쓰지 않는다(이전 `_test` 결과는 덮어쓰므로 필요하면 복사해 둔다).
+
+```
+python -m app.graph.run --courses V021005 W080026 Y030018
+```
+- 뼈대(`build_ncs`, `build_courses`, `make_chunks`)가 새 입력으로 만들어져 있어야 한다. 처음이면 `run_all --courses …`를 쓴다.
+- judge와 verify 직전에 호출 수·토큰 규모를 보여 주고 y/N을 묻는다. 시험 모드의 판단 결과는 `work/judge_cache_test.jsonl`, `work/verify_cache_test.jsonl`에 쌓이며, 같은 과목은 다시 돌려도 새 호출이 없다.
+- `--test`만 쓰면 코드에 정해진 규칙(전공/기타에서 시드 42로 30과목)으로 고른다. 과목 수는 `--sample-size N`으로 바꾼다(예: `run --sample-size 10`). 같은 시드라서 N을 늘려도 앞서 고른 과목이 그대로 들어간다(N이 30보다 크면 전공/기타 30개 뒤에 다른 구분의 과목이 더해진다). `--courses`를 함께 쓰면 `--courses`가 우선이고 `--sample-size`는 무시된다.
 
 ### 결과 (`backend/output/`)
 - `nodes/`, `edges/`: 노드와 엣지 (jsonl)

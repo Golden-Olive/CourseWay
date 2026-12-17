@@ -2,7 +2,7 @@
 
 각 단계는 하위 프로세스(python -m app.graph.단계)로 실행한다. 기존 모듈이 argparse와 sys.exit를 쓰기 때문에
 함수를 직접 부르면 한 단계의 종료가 전체를 끊거나 인자가 섞일 수 있어 프로세스를 나눈다.
-이어서 하기(이미 만든 결과를 재사용)는 embed와 judge만 지원한다. 나머지 단계는 다시 만들어 덮어쓰며, 여기서는 건너뛰기를 따로 판단하지 않는다.
+이어서 하기(이미 만든 결과를 재사용)는 embed, judge, verify만 지원한다. 나머지 단계는 다시 만들어 덮어쓰며, 여기서는 건너뛰기를 따로 판단하지 않는다.
 """
 import argparse
 import subprocess
@@ -11,8 +11,8 @@ import sys
 from .config import BACKEND_DIR   # python -m app.graph.xxx 를 실행할 위치(backend/)
 
 SKELETON_STEPS = ["build_ncs", "build_courses", "make_chunks"]
-MAIN_STEPS = ["embed", "retrieve", "judge", "aggregate", "export"]
-TEST_STEPS = {"retrieve", "judge", "aggregate", "export"}          # --test를 받는 단계
+MAIN_STEPS = ["embed", "retrieve", "judge", "verify", "aggregate", "export"]
+TEST_STEPS = {"retrieve", "judge", "verify", "aggregate", "export"}          # --test를 받는 단계
 
 
 def run_module(step, extra=()):
@@ -29,14 +29,17 @@ def fail(step, code):
     sys.exit(code or 1)
 
 
-def confirm_judge(test):
-    """judge --dry-run 결과(호출 수·토큰)를 보여 주고 계속할지 묻는다. 계속하면 True."""
+PAID_STEPS = ["judge", "verify"]   # OpenAI 호출 비용이 드는 단계(실행 전에 --dry-run 결과를 보여 주고 묻는다)
+
+
+def confirm_step(step, test):
+    """judge나 verify의 --dry-run 결과(호출 수·토큰)를 보여 주고 계속할지 묻는다. 계속하면 True."""
     extra = ["--dry-run"] + (["--test"] if test else [])
-    code = run_module("judge", extra)
+    code = run_module(step, extra)
     if code != 0:
-        fail("judge(--dry-run)", code)
+        fail(f"{step}(--dry-run)", code)
     try:
-        ans = input("\n위 규모로 judge(LLM 호출)를 실행할까요? [y/N] ").strip().lower()
+        ans = input(f"\n위 규모로 {step}(LLM 호출)를 실행할까요? [y/N] ").strip().lower()
     except EOFError:
         ans = ""
     return ans in ("y", "yes", "ㅛ")
@@ -45,14 +48,27 @@ def confirm_judge(test):
 def run_pipeline(steps, description):
     """steps 목록을 옵션에 맞게 골라 순서대로 실행한다."""
     ap = argparse.ArgumentParser(description=description)
-    ap.add_argument("--test", action="store_true", help="retrieve, judge, aggregate, export를 시험 모드로 실행")
+    ap.add_argument("--test", action="store_true", help="retrieve, judge, verify, aggregate, export를 시험 모드로 실행")
     group = ap.add_mutually_exclusive_group()
     group.add_argument("--from", dest="from_step", choices=steps, metavar="단계명",
                        help="이 단계부터 끝까지 실행 (" + ", ".join(steps) + ")")
     group.add_argument("--only", dest="only_step", choices=steps, metavar="단계명",
                        help="이 단계 하나만 실행")
-    ap.add_argument("--yes", action="store_true", help="judge 전에 확인 질문을 하지 않음")
+    ap.add_argument("--yes", action="store_true", help="judge와 verify 전에 확인 질문을 하지 않음")
+    ap.add_argument("--sample-size", type=int, metavar="N",
+                    help="--test로 고르는 과목 수(기본 30, 시드 42 규칙 그대로). 지정하면 시험 모드로 실행. --courses와 같이 쓰면 무시")
+    ap.add_argument("--courses", nargs="+", metavar="과목코드",
+                    help="처리할 과목코드 목록(retrieve에 넘김). 지정하면 시험 모드(--test)로 실행하고 결과는 _test 파일에 저장")
     args = ap.parse_args()
+    if args.sample_size is not None and args.sample_size < 1:
+        ap.error("--sample-size는 1 이상이어야 합니다.")
+    if args.courses and args.sample_size is not None:
+        print("--courses를 지정했으므로 --sample-size는 무시합니다.", flush=True)
+        args.sample_size = None
+    if (args.courses or args.sample_size is not None) and not args.test:
+        args.test = True
+        flag = "--courses" if args.courses else "--sample-size"
+        print(f"{flag}를 지정해서 시험 모드(--test)로 실행합니다(결과는 _test 파일, export/sample/에 저장).", flush=True)
 
     if args.only_step:
         selected = [args.only_step]
@@ -63,10 +79,14 @@ def run_pipeline(steps, description):
     print("실행할 단계:", " → ".join(selected), "(시험 모드)" if args.test else "", flush=True)
 
     for step in selected:
-        if step == "judge" and not args.yes and not confirm_judge(args.test):
-            print("judge 전에 중단했습니다. 계속하려면 --from judge 로 다시 실행하세요.")
+        if step in PAID_STEPS and not args.yes and not confirm_step(step, args.test):
+            print(f"{step} 전에 중단했습니다. 계속하려면 --from {step} 로 다시 실행하세요.")
             return
         extra = ["--test"] if args.test and step in TEST_STEPS else []
+        if step == "retrieve" and args.courses:
+            extra = ["--courses", *args.courses]   # retrieve는 --courses가 있으면 시험 파일에 저장
+        elif step == "retrieve" and args.sample_size is not None:
+            extra = ["--test", "--sample-size", str(args.sample_size)]
         code = run_module(step, extra)
         if code != 0:
             fail(step, code)
