@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { SITE } from '../data/site.js'
 
 const TERMS = [
@@ -46,7 +46,6 @@ const MODES = {
       {
         t: '로그인하기',
         d: '오른쪽 위의 로그인 버튼을 누르고 학번과 비밀번호를 입력해요. 로그인하면 내 이름과 학년·학기가 나오고, 헤더의 ' + SITE.feature + ' 메뉴로 로드맵을 열 수 있어요.',
-        chips: ['내 이름 · 학년/학기 표시', '골라 둔 직업과 과목 불러오기'],
         imgs: [{ src: '/guide/g-login.jpg', cap: '학번과 비밀번호로 로그인', narrow: true }],
       },
       PICK,
@@ -77,7 +76,6 @@ const MODES = {
       {
         t: '이미지로 저장하기',
         d: '화면 위쪽의 이미지로 저장 버튼을 누르면 내가 고른 과목과 졸업학점, 직무역량, 추천 트랙이 한 장에 담긴 이미지가 내려받아져요. 새로고침하거나 창을 닫으면 선택이 사라지니 마음에 드는 로드맵은 꼭 저장해 두세요.',
-        chips: ['PNG 이미지 한 장', '새로고침하면 선택이 사라져요'],
         imgs: [{ src: '/guide/g-saved.jpg', cap: '저장되는 이미지 예시' }],
       },
     ],
@@ -87,85 +85,166 @@ const MODES = {
 export default function GuidePage() {
   const [mode, setMode] = useState('login')
   const m = MODES[mode]
+
+  // 화면에 들어온 구역만 서서히 나타나게 한다 (다시 올라오면 한 번 더 보인다)
+  useEffect(() => {
+    const els = document.querySelectorAll('.g-panel .reveal')
+    const io = new IntersectionObserver(
+      (list) => list.forEach((e) => e.target.classList.toggle('in', e.isIntersecting)),
+      { threshold: 0.35 },
+    )
+    els.forEach((el) => io.observe(el))
+    return () => io.disconnect()
+  }, [mode])
+
+  // 휠이나 방향키를 한 번 움직이면 한 화면씩 넘어간다
+  useEffect(() => {
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches
+    let busy = false
+    let lock = 0
+    const targets = () => {
+      const head = parseFloat(getComputedStyle(document.documentElement).fontSize) * 5
+      const list = [...document.querySelectorAll('.g-panel')].map((el) => Math.round(el.offsetTop - head))
+      const end = document.documentElement.scrollHeight - innerHeight
+      if (end - list[list.length - 1] > 4) list.push(end)
+      return list
+    }
+    const go = (dir) => {
+      const t = targets()
+      let i = 0
+      t.forEach((y, k) => {
+        if (Math.abs(y - scrollY) < Math.abs(t[i] - scrollY)) i = k
+      })
+      const n = Math.max(0, Math.min(t.length - 1, i + dir))
+      if (n === i && Math.abs(t[i] - scrollY) < 4) return
+      busy = true
+      scrollTo({ top: t[n], behavior: still ? 'auto' : 'smooth' })
+      setTimeout(() => (busy = false), still ? 0 : 850)
+    }
+    const onWheel = (e) => {
+      if (e.ctrlKey) return
+      e.preventDefault()
+      const now = Date.now()
+      if (busy || now < lock) {
+        lock = now + 200 // 트랙패드의 남은 관성은 무시
+        return
+      }
+      if (Math.abs(e.deltaY) < 6) return
+      lock = now + 200
+      go(e.deltaY > 0 ? 1 : -1)
+    }
+    const onKey = (e) => {
+      if (e.target.closest?.('button, a, input')) return
+      const down = ['ArrowDown', 'PageDown', ' '].includes(e.key)
+      const up = ['ArrowUp', 'PageUp'].includes(e.key)
+      if (!down && !up) return
+      e.preventDefault()
+      if (!busy) go(down ? 1 : -1)
+    }
+    addEventListener('wheel', onWheel, { passive: false })
+    addEventListener('keydown', onKey)
+    return () => {
+      removeEventListener('wheel', onWheel)
+      removeEventListener('keydown', onKey)
+    }
+  }, [])
+
   return (
     <main className="guide">
-      <section className="g-hero">
-        <div>
-          <h1>사용법</h1>
-          <p>{SITE.name}가 처음이어도 괜찮아요. 순서대로 따라오면 나만의 상상로드가 완성돼요.</p>
-        </div>
-        <img src="/pose-s.png" alt="" />
-      </section>
-
-      <section className="g-block">
-        <h2 className="g-title">
-          <span>먼저 알아두기</span>
-        </h2>
-        <ul className="g-terms">
-          {TERMS.map((x, i) => (
-            <li key={x.k} style={{ '--i': i }}>
-              <em>{x.k}</em>
-              <b>{x.t}</b>
-              <p>{x.d}</p>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <section className="g-block">
-        <h2 className="g-title">
-          <span>이렇게 써요</span>
-        </h2>
-        <div className="g-tabs" role="tablist">
-          {Object.entries(MODES).map(([k, v]) => (
-            <button key={k} role="tab" aria-selected={mode === k} className={mode === k ? 'on' : ''} onClick={() => setMode(k)}>
-              {v.label}
+      <section className="g-panel g-intro">
+        <div className="g-inner">
+          <div className="g-lead">
+            <h1 className="reveal" style={{ '--d': '.08s' }}>
+              <img src="/logo-full.png" alt={SITE.name} />
+              <span>란?</span>
+            </h1>
+            <p className="statement reveal" style={{ '--d': '.16s' }}>
+              가고 싶은 직업으로 향하는 길을 보여주는 {SITE.feature}
+            </p>
+            <p className="body reveal" style={{ '--d': '.24s' }}>
+              {SITE.feature}는 한성대학교 학생을 위한 진로로드맵이에요. 직업을 하나 고르면 1학년 1학기부터 4학년 2학기까지 어떤 과목을 들으면 좋을지 길처럼 이어서 보여 줘요. 과목을 고를 때마다 졸업학점과 직무역량이 바로 바뀌어서, 지금 내 길이 어디쯤인지 한눈에 알 수 있어요.
+            </p>
+            <button
+              className="scroll-cue reveal"
+              style={{ '--d': '.32s' }}
+              onClick={() => document.querySelectorAll('.g-panel')[1]?.scrollIntoView({ behavior: 'smooth' })}
+            >
+              사용법은 아래에서 확인하세요
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 4v15M6 13l6 6 6-6" />
+              </svg>
             </button>
-          ))}
+          </div>
+          <img className="mascot reveal" style={{ '--d': '.2s' }} src="/bugi-guide.png" alt="" />
         </div>
-        <p className="g-sum">{m.sum}</p>
-        <ol className="g-steps" key={mode}>
-          {m.steps.map((s, i) => (
-            <li key={s.t} className={s.imgs ? '' : 'noimg'}>
-              <div className="g-text">
-                <span className="num">{i + 1}</span>
-                <h3>{s.t}</h3>
-                <p>{s.d}</p>
-                {s.chips && (
-                  <ul className="g-chips">
-                    {s.chips.map((c) => (
-                      <li key={c}>{c}</li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-              {s.imgs && (
-                <div className={`g-shots${s.imgs.length > 1 ? ' two' : ''}${s.imgs[0].narrow ? ' narrow' : ''}`}>
-                  {s.imgs.map((im) => (
-                    <figure key={im.src}>
-                      <img src={im.src} alt={im.cap} loading="lazy" />
-                      <figcaption>{im.cap}</figcaption>
-                    </figure>
-                  ))}
-                </div>
-              )}
-            </li>
-          ))}
-        </ol>
       </section>
 
-      <section className="g-block">
-        <h2 className="g-title">
-          <span>자주 묻는 질문</span>
-        </h2>
-        <ul className="g-faq">
-          {FAQ.map((f) => (
-            <li key={f.q}>
-              <b>{f.q}</b>
-              <p>{f.a}</p>
-            </li>
-          ))}
-        </ul>
+      <section className="g-panel">
+        <div className="g-inner col">
+          <h2 className="g-title reveal">먼저 알아두기</h2>
+          <dl className="g-defs">
+            {TERMS.map((x, i) => (
+              <div key={x.k} className="reveal" style={{ '--d': `${0.08 * (i + 1)}s` }}>
+                <dt>{x.k}</dt>
+                <dd>
+                  <b>{x.t}</b>
+                  {x.d}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </section>
+
+      <section className="g-panel">
+        <div className="g-inner col mid">
+          <h2 className="g-title reveal">이렇게 써요</h2>
+          <p className="g-ask reveal" style={{ '--d': '.08s' }}>어떻게 쓰고 싶어요?</p>
+          <div className="g-tabs reveal" style={{ '--d': '.16s' }} role="tablist">
+            {Object.entries(MODES).map(([k, v]) => (
+              <button key={k} role="tab" aria-selected={mode === k} className={mode === k ? 'on' : ''} onClick={() => setMode(k)}>
+                {v.label}
+              </button>
+            ))}
+          </div>
+          <p className="g-sum reveal" style={{ '--d': '.24s' }} key={mode}>{m.sum}</p>
+        </div>
+      </section>
+
+      {m.steps.map((s, i) => (
+        <section className="g-panel" key={mode + s.t}>
+          <div className="g-inner step">
+            <div className="g-text">
+              <span className="no reveal">{String(i + 1).padStart(2, '0')}</span>
+              <h3 className="reveal" style={{ '--d': '.08s' }}>{s.t}</h3>
+              <p className="reveal" style={{ '--d': '.16s' }}>{s.d}</p>
+            </div>
+            {s.imgs && (
+              <div className={`g-shots reveal from-right${s.imgs[0].narrow ? ' narrow' : ''}`} style={{ '--d': '.2s' }}>
+                {s.imgs.map((im) => (
+                  <figure key={im.src}>
+                    <img src={im.src} alt={im.cap} loading="lazy" />
+                    <figcaption>{im.cap}</figcaption>
+                  </figure>
+                ))}
+              </div>
+            )}
+          </div>
+        </section>
+      ))}
+
+      <section className="g-panel">
+        <div className="g-inner col">
+          <h2 className="g-title reveal">자주 묻는 질문</h2>
+          <dl className="g-defs faq">
+            {FAQ.map((f, i) => (
+              <div key={f.q} className="reveal" style={{ '--d': `${0.05 * i}s` }}>
+                <dt>{f.q}</dt>
+                <dd>{f.a}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
       </section>
     </main>
   )
