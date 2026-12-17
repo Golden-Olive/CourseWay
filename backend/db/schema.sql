@@ -29,11 +29,9 @@ CREATE TABLE tracks (
 
 CREATE TABLE courses (
     id             INT UNSIGNED AUTO_INCREMENT PRIMARY KEY COMMENT '과목 ID',
-    code           VARCHAR(20) COMMENT '학수번호',
+    code           VARCHAR(20) NOT NULL COMMENT '학수번호 (그래프 course_code)',
     name           VARCHAR(100) NOT NULL COMMENT '과목명',
-    credits        TINYINT UNSIGNED NOT NULL COMMENT '학점' CHECK (credits <= 9),
-    category       VARCHAR(10) NOT NULL COMMENT '이수구분'
-                   CHECK (category IN ('전공필수', '전공선택', '교양필수', '교양선택', '일반선택')),
+    credits        TINYINT UNSIGNED COMMENT '학점, 모르면 NULL' CHECK (credits <= 9),
     department_id  SMALLINT UNSIGNED COMMENT '개설 학과 ID, 교양은 NULL',
     description    TEXT COMMENT '과목 설명',
     UNIQUE KEY uq_courses_code (code),
@@ -55,6 +53,8 @@ CREATE TABLE curriculum_courses (
 CREATE TABLE course_tracks (
     course_id  INT UNSIGNED NOT NULL COMMENT '과목 ID',
     track_id   SMALLINT UNSIGNED NOT NULL COMMENT '트랙 ID',
+    category   VARCHAR(10) NOT NULL COMMENT '이수구분 (트랙마다 다름)'
+               CHECK (category IN ('전공필수', '전공선택', '교양필수', '교양선택', '일반선택')),
     PRIMARY KEY (course_id, track_id),
     CONSTRAINT fk_course_tracks_course FOREIGN KEY (course_id) REFERENCES courses (id) ON DELETE CASCADE,
     CONSTRAINT fk_course_tracks_track  FOREIGN KEY (track_id)  REFERENCES tracks (id)  ON DELETE CASCADE
@@ -81,11 +81,13 @@ CREATE TABLE job_fields (
 
 CREATE TABLE jobs (
     id           SMALLINT UNSIGNED AUTO_INCREMENT PRIMARY KEY COMMENT '직업 ID',
-    field_id     SMALLINT UNSIGNED NOT NULL COMMENT '분야 ID',
-    slug         VARCHAR(30) NOT NULL COMMENT '프론트용 키 (backend)',
+    code         VARCHAR(20) NOT NULL COMMENT '직업코드 (그래프 job_id)',
+    field_id     SMALLINT UNSIGNED COMMENT '분야 ID, 없으면 NULL',
+    slug         VARCHAR(30) COMMENT '프론트용 키 (backend), 없으면 NULL',
     name         VARCHAR(50) NOT NULL COMMENT '직업명',
     description  VARCHAR(200) COMMENT '직업 설명',
     sort_order   SMALLINT NOT NULL DEFAULT 0 COMMENT '표시 순서',
+    UNIQUE KEY uq_jobs_code (code),
     UNIQUE KEY uq_jobs_slug (slug),
     CONSTRAINT fk_jobs_field FOREIGN KEY (field_id) REFERENCES job_fields (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='직업';
@@ -112,7 +114,7 @@ CREATE TABLE ncs_duties (
 CREATE TABLE job_duties (
     job_id           SMALLINT UNSIGNED NOT NULL COMMENT '직업 ID',
     duty_id          INT UNSIGNED NOT NULL COMMENT '직무 ID',
-    relevance_score  DECIMAL(5,2) NOT NULL COMMENT '연관 점수 (0~100)' CHECK (relevance_score BETWEEN 0 AND 100),
+    relevance_score  DECIMAL(5,2) COMMENT '연관 점수 (0~100), 계산 규칙 정해지기 전까지 NULL' CHECK (relevance_score BETWEEN 0 AND 100),
     required_count   TINYINT UNSIGNED NOT NULL DEFAULT 1 COMMENT '충족 기준 과목 수' CHECK (required_count > 0),
     sort_order       SMALLINT NOT NULL DEFAULT 0 COMMENT '표시 순서',
     PRIMARY KEY (job_id, duty_id),
@@ -124,7 +126,7 @@ CREATE TABLE job_duties (
 CREATE TABLE duty_courses (
     duty_id    INT UNSIGNED NOT NULL COMMENT '직무 ID',
     course_id  INT UNSIGNED NOT NULL COMMENT '과목 ID',
-    weight     DECIMAL(3,2) NOT NULL DEFAULT 1.00 COMMENT '기여도 (0~1)' CHECK (weight > 0 AND weight <= 1),
+    weight     DECIMAL(5,4) NOT NULL DEFAULT 1.0000 COMMENT '기여도 (0~1), 능력단위 weight를 직무 단위로 합친 값' CHECK (weight > 0 AND weight <= 1),
     PRIMARY KEY (duty_id, course_id),
     KEY idx_duty_courses_course (course_id),
     CONSTRAINT fk_duty_courses_duty   FOREIGN KEY (duty_id)   REFERENCES ncs_duties (id) ON DELETE CASCADE,
@@ -183,11 +185,12 @@ CREATE TABLE user_completed_courses (
 
 CREATE TABLE roadmaps (
     id          BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY COMMENT '로드맵 ID',
-    user_id     BIGINT UNSIGNED NOT NULL COMMENT '사용자 ID',
+    user_id     BIGINT UNSIGNED COMMENT '사용자 ID, 직업 기본 로드맵은 NULL',
     job_id      SMALLINT UNSIGNED NOT NULL COMMENT '직업 ID',
+    owner_key   BIGINT UNSIGNED AS (IFNULL(user_id, 0)) VIRTUAL COMMENT '중복 방지용 (기본 로드맵은 0)',
     created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '생성일시',
     updated_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '수정일시',
-    UNIQUE KEY uq_roadmaps_user_job (user_id, job_id),
+    UNIQUE KEY uq_roadmaps_job_owner (job_id, owner_key),
     CONSTRAINT fk_roadmaps_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
     CONSTRAINT fk_roadmaps_job  FOREIGN KEY (job_id)  REFERENCES jobs (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='직업별 로드맵';
