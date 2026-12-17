@@ -1,11 +1,14 @@
 """배치 실행 진입점: 직업마다 로드맵 데이터를 미리 만들어 둠
 
 흐름: 직업 → [A] 직무 목록 → 직무마다 [B] 관련 과목 → 저장 (job_duties, duty_courses)
+      → 기본 로드맵 저장 (roadmaps, roadmap_courses, job_tracks)
+* 저장 직전에 결과가 가리키는 직무·과목·트랙만 파일에서 읽어서 DB에 넣음 (base_data.BaseDataWriter)
+* 직업 목록(jobs)은 먼저 python -m app.job_import 로 넣어 둬야 함
 
 backend 폴더에서 실행:
     python -m app.batch.build_links                         # 전체 직업
     python -m app.batch.build_links --job "인공지능 개발자"   # 직업 1개
-    python -m app.batch.build_links --graph-only             # 지금 그래프에 있는 직업만 (시험 그래프면 65개)
+    python -m app.batch.build_links --graph-only             # 지금 그래프에 있는 직업만 (시험 그래프로 테스트할 때)
     python -m app.batch.build_links --out-dir output/roadmap2  # 결과 폴더 바꾸기 (기본: output/roadmap)
     python -m app.batch.build_links --finder crag            # [A]를 CRAG 방식으로 (설정 대신 이번만)
     python -m app.batch.build_links --linker graph           # [B]를 그래프만으로 (설정 대신 이번만)
@@ -27,6 +30,8 @@ from app.repositories.graph_repository import GraphRepository, NodeType, get_gra
 from app.repositories.roadmap_repository import RoadmapRepository, create_roadmap_repository
 from app.repositories.track_catalog import load_track_catalog
 
+from .base_data import BaseDataWriter
+from .course_summarizer import CourseSummarizer
 from .config import BATCH_CONFIG, RetrievalMode
 from .duty_finder import CRAGDutyFinder, FallbackDutyFinder, GraphDutyFinder, RequiredUnitDutyFinder
 from .duty_linker import DutyLinker, GraphEvidenceCollector
@@ -69,7 +74,6 @@ def build_duty_finder(
 # ======================================================================
 def build_duty_linker(
     mode: RetrievalMode,
-    repo: RoadmapRepository,
     graph: GraphRepository,
     llm: LLM,
     config: CRAGConfig = CRAGConfig(),
@@ -80,7 +84,7 @@ def build_duty_linker(
         collector = GraphEvidenceCollector(GraphRetriever(graph, top_k=config.graph_top_k))
     return DutyLinker(
         collector=collector,
-        extractor=LLMLinkExtractor(llm=llm, repo=repo, graph=graph, min_relevance=config.lower),
+        extractor=LLMLinkExtractor(llm=llm, graph=graph, min_relevance=config.lower),
     )
 
 
@@ -97,6 +101,7 @@ def build_job_builder(
     graph: GraphRepository | None = None,
     finder_mode: RetrievalMode | None = None,
     linker_mode: RetrievalMode | None = None,
+    base_data: BaseDataWriter | None = None,
 ) -> JobRoadmapBuilder:
     llm = llm or OpenAILLM(model=config.llm_model)
     graph = graph or get_graph()
@@ -112,9 +117,10 @@ def build_job_builder(
     return JobRoadmapBuilder(
         repo=repo,
         finder=build_duty_finder(finder_mode, graph, llm, config),
-        linker=build_duty_linker(linker_mode, repo, graph, llm, config),
+        linker=build_duty_linker(linker_mode, graph, llm, config),
         recommender=recommender,
         composer=composer,
+        base_data=base_data,
     )
 
 
@@ -143,6 +149,9 @@ def main() -> None:
     logging.getLogger("httpx").setLevel(logging.WARNING)
 
     repo = create_roadmap_repository()               # 서버와 같은 저장소 사용
+    if not repo.list_jobs():
+        logger.warning("DB에 직업이 없습니다. 먼저 python -m app.job_import 를 실행하세요")
+        return
     jobs = repo.list_jobs()
     if args.job:
         jobs = [j for j in jobs if j.name == args.job]
@@ -156,7 +165,7 @@ def main() -> None:
 
     finder_mode = RetrievalMode(args.finder) if args.finder else BATCH_CONFIG.duty_finder
     linker_mode = RetrievalMode(args.linker) if args.linker else BATCH_CONFIG.duty_linker
-    builder = build_job_builder(repo, finder_mode=finder_mode, linker_mode=linker_mode)
+    builder = build_job_builder(repo, finder_mode=finder_mode, linker_mode=linker_mode, base_data=BaseDataWriter(summarizer=CourseSummarizer()))
     reports = [builder.ensure(job) for job in jobs]
     logger.info("=== 전체 결과 ===")
     for r in reports:

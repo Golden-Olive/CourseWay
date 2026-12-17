@@ -1,7 +1,8 @@
 """DB 저장소 (MySQL, RoadmapRepository 구현)
 
 DB 표 (db/schema.sql)
-- 읽기: jobs, courses, curriculum_courses(학기), ncs_duties, job_duties, duty_courses
+- 읽기: jobs, courses, curriculum_courses(학기), course_tracks(필수 여부), ncs_duties, job_duties, duty_courses,
+        roadmaps + roadmap_courses
 - 쓰기: job_duties(직업 → 직무), duty_courses(직무 → 과목),
         roadmaps + roadmap_courses(직업 기본 로드맵: 과목 + 학기)
 
@@ -29,12 +30,11 @@ SEMESTERS = ["1-1", "1-2", "2-1", "2-2", "3-1", "3-2", "4-1", "4-2"]   # semeste
 
 class DBRoadmapRepository:
     # ==================================================================
-    # engine        : SQLAlchemy 엔진 (MySQL 접속)
-    # required_codes: 필수 과목 학수번호 (그래프 이수구분에서 계산해서 넣어줌)
+    # engine: SQLAlchemy 엔진 (MySQL 접속)
+    #   - 그래프 파일은 읽지 않음 (서비스는 DB만 기준으로 함)
     # ==================================================================
-    def __init__(self, engine: Engine, required_codes: set[str] | None = None):
+    def __init__(self, engine: Engine):
         self._engine = engine
-        self._required = set(required_codes or ())
 
     # ---------------- 읽기 ----------------
     def find_job(self, name: str) -> Job | None:
@@ -49,12 +49,15 @@ class DBRoadmapRepository:
     # 과목 + 학기
     #   - 학기: curriculum_courses.semester_no (1 → 1-1, 2 → 1-2, 3 → 2-1 ... 8 → 4-2)
     #   - 한 과목이 교육과정에 여러 번 있으면 가장 이른 학기
-    #   - 교육과정에 없는 과목(학년 없음)은 학기 "" 로 돌려줌 (분석 후보에는 들어감)
+    #   - 교육과정에 없는 과목(학년 없음)은 학기 "" 로 돌려줌
+    #   - 필수: course_tracks.category가 전공필수·교양필수인 트랙이 하나라도 있으면 True
     # ------------------------------------------------------------------
     def list_courses(self, semester: str | None = None) -> list[Course]:
         rows = self._all(
-            "SELECT c.code, c.name, c.credits, MIN(cc.semester_no) AS semester_no "
+            "SELECT c.code, c.name, c.credits, MIN(cc.semester_no) AS semester_no, "
+            "MAX(ct.category IN ('전공필수', '교양필수')) AS required "
             "FROM courses c LEFT JOIN curriculum_courses cc ON cc.course_id = c.id "
+            "LEFT JOIN course_tracks ct ON ct.course_id = c.id "
             "GROUP BY c.id, c.code, c.name, c.credits"
         )
         courses = [
@@ -63,7 +66,7 @@ class DBRoadmapRepository:
                 name=r.name,
                 semester=SEMESTERS[r.semester_no - 1] if r.semester_no else "",
                 credit=r.credits,
-                required=r.code in self._required,
+                required=bool(r.required),
             )
             for r in rows
         ]
@@ -174,31 +177,21 @@ class DBRoadmapRepository:
         logger.info("    [DB] duty_courses 저장: 직무 %s → 과목 %d개", duty_id, saved)
 
     # ------------------------------------------------------------------
-    # 직업의 관련 과목 (로드맵 학기 배치용)
-    #   - 과목: job_duties → duty_courses 로 이어진 과목 전부
-    #   - semester_no: 교육과정 학기 (여러 개면 가장 이른 학기, 없으면 None)
+    # 직업의 관련 과목 (배치가 로드맵 만들 때 씀)
+    #   - 배치가 저장한 결과만 읽음: job_duties → duty_courses 로 이어진 과목 + 기여도
     #   - weight: 직무들과의 기여도 중 최고값
+    #   - 학기, 학점, 필수는 비워 둠 (배치가 그래프 파일에서 채움)
     # ------------------------------------------------------------------
     def list_roadmap_courses(self, job_id: str) -> list[RoadmapCourse]:
         rows = self._all(
-            "SELECT c.code, c.credits, MIN(cc.semester_no) AS semester_no, MAX(dc.weight) AS weight "
+            "SELECT c.code, MAX(dc.weight) AS weight "
             "FROM job_duties jd JOIN jobs j ON j.id = jd.job_id "
             "JOIN duty_courses dc ON dc.duty_id = jd.duty_id "
             "JOIN courses c ON c.id = dc.course_id "
-            "LEFT JOIN curriculum_courses cc ON cc.course_id = c.id "
-            "WHERE j.code = :code GROUP BY c.id, c.code, c.credits",
+            "WHERE j.code = :code GROUP BY c.id, c.code",
             code=job_id,
         )
-        return [
-            RoadmapCourse(
-                course_id=r.code,
-                credit=r.credits,
-                semester_no=r.semester_no,
-                required=r.code in self._required,
-                weight=float(r.weight),
-            )
-            for r in rows
-        ]
+        return [RoadmapCourse(course_id=r.code, credit=None, semester_no=None, weight=float(r.weight)) for r in rows]
 
     # ------------------------------------------------------------------
     # 직업 기본 로드맵 저장 (roadmaps + roadmap_courses, 기존 것은 지우고 새로)

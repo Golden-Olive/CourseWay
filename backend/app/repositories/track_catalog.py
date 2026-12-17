@@ -1,17 +1,19 @@
 """트랙 교육과정 (지식그래프 생성 결과의 전체 파일에서 읽음)
 
 읽는 파일 (시험 모드여도 항상 전체가 있음)
-- output/nodes/track.jsonl        : 트랙 (코드, 이름, 구분 전공/교양/외부)
-- output/nodes/course.jsonl       : 과목 (학수번호, 이름, 학점, 학년 target_year, 선수 과목 글)
-- output/edges/course_track.jsonl : 과목 → 트랙 (이수구분 전필/전선/전기/교필..., 개설 학기 20261/20262)
+- output/nodes/track        : 트랙 (코드, 이름, 구분 전공/교양/외부)
+- output/nodes/course       : 과목 (학수번호, 이름, 학점, 학년 target_year, 선수 과목 글)
+- output/edges/course_track : 과목 → 트랙 (이수구분 전필/전선/전기/교필..., 개설 학기 20261/20262)
+* 확장자는 .parquet 우선, 없으면 .jsonl (graph_files.read_rows)
 
 학기 번호 semester_no = (학년 - 1) × 2 + 개설 학기  (예: 3학년 2학기 → 6 = 3-2)
 """
-import json
 import re
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
+
+from app.repositories.graph_files import read_rows
 
 OUTPUT_DIR = Path(__file__).resolve().parents[2] / "output"
 MAJOR_CATEGORY = "전공/기타"
@@ -123,15 +125,10 @@ class TrackCatalog:
         return found
 
 
-def _read_jsonl(path: Path) -> list[dict]:
-    with open(path, encoding="utf-8-sig") as f:
-        return [json.loads(line) for line in f if line.strip()]
-
-
 def load_track_catalog_from(output_dir: Path = OUTPUT_DIR) -> TrackCatalog:
     tracks = {
         r["track_code"]: Track(r["track_code"], r["name"], r.get("category") or "")
-        for r in _read_jsonl(output_dir / "nodes" / "track.jsonl")
+        for r in read_rows(output_dir / "nodes" / "track")
     }
     courses = {
         r["course_code"].strip(): CatalogCourse(
@@ -141,11 +138,11 @@ def load_track_catalog_from(output_dir: Path = OUTPUT_DIR) -> TrackCatalog:
             year=_to_int(r.get("target_year"), 1, 4),
             prereq_text=r.get("prerequisite_raw") or "",
         )
-        for r in _read_jsonl(output_dir / "nodes" / "course.jsonl")
+        for r in read_rows(output_dir / "nodes" / "course")
         if r.get("course_code")
     }
     members = []
-    for r in _read_jsonl(output_dir / "edges" / "course_track.jsonl"):
+    for r in read_rows(output_dir / "edges" / "course_track"):
         term = str(r.get("semester") or "")[-1:]
         members.append((r["src"].strip(), r["dst"], r.get("isu_type") or "", int(term) if term in ("1", "2") else None))
     return TrackCatalog(tracks, courses, members)

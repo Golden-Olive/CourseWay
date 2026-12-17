@@ -52,8 +52,10 @@ def get_crag_pipeline() -> CRAGPipeline:
 # ======================================================================
 @lru_cache
 def _build_service_for(repo: RoadmapRepository) -> RoadmapBuildService:
+    from ...batch.base_data import BaseDataWriter
+    from ...batch.course_summarizer import CourseSummarizer
     from ...batch.build_links import build_job_builder   # 순환 import 방지로 여기서 import
-    return RoadmapBuildService(repo, builder_factory=lambda: build_job_builder(repo))
+    return RoadmapBuildService(repo, builder_factory=lambda: build_job_builder(repo, base_data=BaseDataWriter(summarizer=CourseSummarizer())))
 
 
 def get_build_service(repo: RoadmapRepository = Depends(get_repository)) -> RoadmapBuildService:

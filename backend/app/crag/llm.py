@@ -5,7 +5,7 @@ import re
 
 from openai import OpenAI
 
-from app.graph.env import get_api_key
+from app.helpers.env import get_api_key
 
 logger = logging.getLogger(__name__)
 

@@ -29,12 +29,16 @@ class DutyLinker:
         self._extractor = extractor
 
     def link(self, duty: Duty) -> list[DutyCourseLink]:
+        return self.link_with_evidence(duty)[0]
+
+    def link_with_evidence(self, duty: Duty) -> tuple[list[DutyCourseLink], CRAGEvidence]:
+        """연결 레코드 + 근거 (근거는 결과 파일에 남기려고 같이 돌려줌, DB에는 저장 안 함)"""
         logger.info("    [B-1] 근거 수집 (%s)", type(self._collector).__name__)
         evidence = self._collector.collect_evidence(self.QUESTION.format(duty=duty.name))
         action = evidence.action.name if evidence.action else "없음(그래프만)"
         logger.info("        판정 %s, 근거 %d개", action, len(evidence.documents))
         logger.info("    [B-2] 근거 → 연결 레코드")
-        return self._extractor.extract(duty, evidence.documents)
+        return self._extractor.extract(duty, evidence.documents), evidence
 
 
 # ======================================================================

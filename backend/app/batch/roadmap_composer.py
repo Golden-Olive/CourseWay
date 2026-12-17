@@ -8,7 +8,7 @@
 3. 추천 트랙 필수   : 추천 트랙 2개의 전필, 전기
 4. 선수 과목        : 1~3 과목의 선수 과목 (선수 과목 글을 과목 이름과 맞춘 것)
 5. 트랙 전공선택    : 추천 트랙의 전선을 학년 순으로, 교육과정 학기가 목표 학점(기본 18)을 안 넘을 때만
-학기: 교육과정 학기 (학년 + 개설 학기), 실제 배치(21학점 규칙)는 RoadmapPlanner가 함
+학기·학점: 그래프 파일(TrackCatalog)에서 읽음 (DB 교육과정은 안 읽음), 실제 배치(21학점 규칙)는 RoadmapPlanner가 함
 """
 import logging
 
@@ -59,10 +59,10 @@ class RoadmapComposer:
                     return isu
             return None
 
-        # 1. 직업 관련 과목
+        # 1. 직업 관련 과목 (과목·기여도만 받고, 학기·학점은 그래프 파일에서)
         for c in sorted(job_courses, key=lambda c: -c.weight):
             add(c.course_id, "직업 관련", required=isu_in_tracks(c.course_id) in ("전필", "전기"),
-                weight=c.weight, semester_no=c.semester_no, credit=c.credit, prefer=(5, 8))
+                weight=c.weight, prefer=(5, 8))
         # 2. 교양필수
         for tc in cat.liberal_required():
             add(tc.course_id, "교양필수", required=True, semester_no=cat.semester_no(tc.course_id, tc.term), prefer=(1, 4))

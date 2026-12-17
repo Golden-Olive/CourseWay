@@ -55,7 +55,7 @@ class RoadmapRepository(Protocol):
         """직무 1개의 과목 연결 저장 (기존 연결은 교체)"""
 
     def list_roadmap_courses(self, job_id: str) -> list[RoadmapCourse]:
-        """직업의 관련 과목 (저장된 직무 → 과목) + 교육과정 학기, 학점, 필수, 기여도"""
+        """직업의 관련 과목 + 기여도 (배치가 저장한 직무 → 과목, 학기·학점은 비워 둠)"""
 
     def save_job_roadmap(self, job_id: str, placements: dict[str, int]) -> None:
         """직업 기본 로드맵 저장 ({과목 id: semester_no 1~8}, 기존 것은 교체)"""
@@ -73,7 +73,7 @@ class RoadmapRepository(Protocol):
 # ======================================================================
 # 실제 저장소 만들기 (서버와 배치가 둘 다 여기서 받음)
 #   - backend/.env의 DB_HOST, DB_PORT, DB_USER, DB_PASSWORD, DB_NAME으로 MySQL 접속
-#   - 필수 과목(전필, 교필)은 그래프 이수구분에서 계산해서 넣어줌
+#   - DB만 읽음 (그래프 파일은 안 읽음, 필수 과목은 DB course_tracks에서)
 # ======================================================================
 DB_KEYS = ["DB_HOST", "DB_PORT", "DB_USER", "DB_PASSWORD", "DB_NAME"]
 
@@ -83,7 +83,7 @@ def create_db_engine():
     from sqlalchemy import create_engine
     from sqlalchemy.engine import URL
 
-    from app.graph.env import load_env_value
+    from app.helpers.env import load_env_value
 
     env = {key: load_env_value(key) for key in DB_KEYS}
     missing = [k for k in ("DB_HOST", "DB_USER", "DB_NAME") if not env[k]]
@@ -104,6 +104,5 @@ def create_db_engine():
 
 def create_roadmap_repository() -> RoadmapRepository:
     from app.repositories.db_roadmap_repository import DBRoadmapRepository
-    from app.repositories.graph_repository import get_graph
 
-    return DBRoadmapRepository(create_db_engine(), required_codes=get_graph().required_course_codes())
+    return DBRoadmapRepository(create_db_engine())

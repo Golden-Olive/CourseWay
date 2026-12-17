@@ -6,7 +6,6 @@ from app.crag.interfaces import LLM
 from app.crag.models import Document, Source
 from app.domain.models import Course, Duty, DutyCourseLink
 from app.repositories.graph_repository import GraphRepository
-from app.repositories.roadmap_repository import RoadmapRepository
 
 logger = logging.getLogger(__name__)
 
@@ -14,7 +13,7 @@ logger = logging.getLogger(__name__)
 # ======================================================================
 # LLMLinkExtractor (interfaces.LinkExtractor 구현)
 #   - CRAG가 모은 근거를 LLM에게 보여주고, 직무에 필요한 과목을 JSON으로 받음
-#   - 과목 후보: 그래프에서 이 직무와 이어진 과목 중 교육과정(저장소)에 있는 과목 (학수번호로 맞춤)
+#   - 과목 후보: 그래프에서 이 직무와 이어진 과목 (이름도 그래프 과목 노드에서 읽음, DB는 안 읽음)
 #   - LLM 관련도는 고를지 말지 거르는 데만 쓰고,
 #     저장하는 기여도(weight)는 그래프 값 (직무에 속한 능력단위의 과목 weight 합, DB 설계 기준)
 #   - LLM이 지어내지 못하게 막는 검증 규칙
@@ -40,9 +39,8 @@ class LLMLinkExtractor:
         '"relevance": 0.0, "evidence": [1]}}]}}'
     )
 
-    def __init__(self, llm: LLM, repo: RoadmapRepository, graph: GraphRepository, min_relevance: float = 0.3):
+    def __init__(self, llm: LLM, graph: GraphRepository, min_relevance: float = 0.3):
         self._llm = llm
-        self._repo = repo
         self._graph = graph
         self._min_relevance = min_relevance
 
@@ -55,10 +53,13 @@ class LLMLinkExtractor:
             logger.info("    %s 근거가 없어서 LLM 호출 없이 연결 0개", tag)
             return []
         codes = self._graph.course_codes_of_duty(duty.id)
-        courses = {c.name: c for c in self._repo.list_courses() if c.id in codes}
+        courses = {}
+        for code in sorted(codes):
+            node = self._graph.get_node(f"course:{code}")
+            courses.setdefault(node.name, Course(id=code, name=node.name, semester=node.semester))
         units = self._graph.units_of_duty(duty.id)
         if not courses:
-            logger.info("    %s 교육과정에 있는 과목 후보가 없어서 연결 0개", tag)
+            logger.info("    %s 그래프에 과목 후보가 없어서 연결 0개", tag)
             return []
         logger.info("    %s 과목 후보 %d개, 근거 %d개 → LLM에게 과목 선택 요청", tag, len(courses), len(docs))
 

@@ -1,9 +1,11 @@
 """로드맵 조립 로직 (저장소에서 꺼낸 데이터를 화면용 구조로 묶음, 저장은 안 함)
 
-저장된 데이터: 직업 → 직무 (job_duties), 직무 → 과목 (duty_courses)
+DB만 읽음 (그래프 파일은 안 읽음)
+- 직업 → 직무 (job_duties), 직무 → 과목 (duty_courses)
+- 직업 기본 로드맵 (roadmaps + roadmap_courses): 배치가 21학점 규칙으로 배치한 {과목: 학기}
 화면용 JSON
-- API 1: 직업 → 직무들 → 과목들을 학기(1-1 ~ 4-2)별로 묶음
-- API 2: 학기 하나의 과목마다 관련 직무 목록
+- API 1: 직업 기본 로드맵의 과목들을 학기(1-1 ~ 4-2)별로 묶음
+- API 2: 기본 로드맵에서 학기 하나의 과목마다 관련 직무 목록
 """
 import logging
 
@@ -38,7 +40,7 @@ class RoadmapService:
     #   1. 직업 찾기 (없으면 NotFoundError)
     #   2. 직업의 직무 → 그 직무들의 과목 연결 조회
     #   3. 과목마다 관련도(가장 높은 기여도 weight)를 high/mid/low/none으로 변환
-    #   4. 학기 순서대로 묶고, 학기 안에서는 관련도 높은 과목이 위로
+    #   4. 저장된 기본 로드맵(roadmap_courses)을 학기 순서대로 묶고, 학기 안에서는 관련도 높은 과목이 위로
     #   5. 직무 커버율 (직업의 직무 중 관련 과목이 있는 것)
     # ==================================================================
     def build_roadmap(self, job_name: str) -> RoadmapResponse:
@@ -55,9 +57,10 @@ class RoadmapService:
         logger.info("  [2] 직무-과목 연결 %d개, 관련 과목 %d개", len(links), len(best))
         logger.info("  [3] 학기별 묶기 (관련도 높은 과목이 위로)")
 
+        by_semester = self._roadmap_courses(job.id)
         semesters = []
         for sem in SEMESTER_ORDER:
-            courses = self._repo.list_courses(semester=sem)
+            courses = by_semester.get(sem, [])
             if not courses:
                 continue
             courses = sorted(courses, key=lambda c: -best.get(c.id, -1))
@@ -90,7 +93,7 @@ class RoadmapService:
 
     # ==================================================================
     # API 2: 학기 선택 → 그 학기 과목 + 과목별 관련 직무
-    #   1. 직업 찾기, 학기 과목 조회 (없으면 NotFoundError)
+    #   1. 직업 찾기, 기본 로드맵에서 이 학기 과목 조회 (없으면 NotFoundError)
     #   2. 이 과목들에 걸린 연결을 직무 상관없이 전부 조회
     #   3. 과목마다 NCS 능력단위, 관련 직무 목록 구성
     #      - 선택한 직업의 직무는 selected=True로 맨 위
@@ -102,7 +105,7 @@ class RoadmapService:
         if job is None:
             logger.info("    직업 없음 → 404")
             raise NotFoundError(f"직업을 찾을 수 없습니다: {job_name}")
-        courses = self._repo.list_courses(semester=semester)
+        courses = self._roadmap_courses(job.id).get(semester, [])
         if not courses:
             logger.info("    과목 없음 → 404")
             raise NotFoundError(f"해당 학기의 과목이 없습니다: {semester}")
@@ -143,6 +146,26 @@ class RoadmapService:
             ))
 
         return SemesterDetailResponse(job=job.name, semester=semester, courses=details)
+
+    # ------------------------------------------------------------------
+    # 직업 기본 로드맵 → {학기: [과목]}
+    #   - 학기: roadmap_courses.semester_no (1 → 1-1 ... 8 → 4-2)
+    #   - 과목 이름, 학점, 필수: courses 표
+    # ------------------------------------------------------------------
+    def _roadmap_courses(self, job_id: str) -> dict[str, list[Course]]:
+        placements = self._repo.get_job_roadmap(job_id)
+        info = {c.id: c for c in self._repo.list_courses()}
+        result: dict[str, list[Course]] = {}
+        for code, no in placements.items():
+            c = info.get(code)
+            if c is None or not 1 <= no <= len(SEMESTER_ORDER):
+                continue
+            sem = SEMESTER_ORDER[no - 1]
+            result.setdefault(sem, []).append(
+                Course(id=c.id, name=c.name, semester=sem, credit=c.credit, required=c.required)
+            )
+        logger.info("      기본 로드맵 과목 %d개", sum(len(v) for v in result.values()))
+        return result
 
     # ------------------------------------------------------------------
     # 과목별로 가장 높은 기여도 (DB duty_courses.weight)

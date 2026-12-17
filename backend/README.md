@@ -129,6 +129,32 @@ python -m app.graph.run --courses V021005 W080026 Y030018
 - `work/`: 임베딩과 judge 캐시 등 중간 산출물
 - `viz/`: 개발용 그래프 뷰어가 읽는 `graph.json` (아래 `viz_export`로 생성)
 
+## 로드맵 배치 (`app/batch`)
+직업마다 직무 → 과목(CRAG) → 기본 로드맵을 만들어 DB에 저장하고, 결과를 JSON 파일로 남긴다.
+DB 만들기, 직업 적재, 지식 그래프 구축을 먼저 한 뒤 `backend/` 폴더에서 실행한다.
+
+```bash
+python -m app.batch.build_links --job "UI/UX 개발자"   # 테스트: 직업 1개
+python -m app.batch.build_links --graph-only          # 그래프에 있는 직업 전부
+python -m app.batch.build_links                       # DB의 직업 전부
+```
+
+- 이미 분석한 직업은 CRAG를 다시 돌리지 않고 로드맵만 다시 저장한다
+- 처음부터 다시 분석하려면 `mysql < db/schema.sql` → `python -m app.job_import --no-llm` 후 실행한다
+
+### 결과
+- DB: `job_duties`, `duty_courses`, `roadmaps`, `roadmap_courses`, `job_tracks`
+- 파일: `output/roadmap/직업이름.json` (직업마다 1개, `/` 같은 글자는 `_`로 바뀜)
+  - 직무 → 과목, 추천 트랙, 학기별 로드맵, CRAG 근거(판정, 웹 검색어, 근거 목록)
+
+### 웹에서 보기
+```bash
+start tests/roadmap_viewer.html
+```
+
+- 브라우저가 열리면 "파일 선택" → `output/roadmap/직업이름.json` 선택 (여러 개 가능)
+- 서버·DB 없이 파일만 읽는다
+
 ## 지식 그래프 뷰어 (`tools/graph_viewer`, 개발용)
 
 그래프 품질을 눈으로 확인하는 개발용 페이지다. 학생용 `frontend`(5173), FastAPI(8000)와 따로 돌아간다.

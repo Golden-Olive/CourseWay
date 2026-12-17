@@ -8,3 +8,4 @@ PyMySQL[rsa]
 openai
 numpy
 tiktoken
+pyarrow

@@ -31,6 +31,20 @@ def _state(r: BuildReport) -> str:
     return "이미 있음" if r.cached else ("완료" if r.done else "일부 실패")
 
 
+def _evidence(ev) -> dict | None:
+    """CRAG 근거 → JSON (이번 실행에서 새로 분석한 직무만 있음, 재사용한 직무는 None)"""
+    if ev is None:
+        return None
+    return {
+        "action": ev.action.value if ev.action else None,   # correct / ambiguous / incorrect (그래프만이면 None)
+        "web_query": ev.web_query,                          # 웹 검색어 (웹 검색 안 했으면 None)
+        "documents": [
+            {"source": doc.source.value, "score": doc.score, "content": doc.content, "url": doc.url}
+            for doc in ev.documents
+        ],
+    }
+
+
 def _job_result(repo: RoadmapRepository, job: Job, report: BuildReport, courses: dict) -> dict:
     duties = []
     for d in repo.list_job_duties(job.id):
@@ -54,6 +68,9 @@ def _job_result(repo: RoadmapRepository, job: Job, report: BuildReport, courses:
             "reason": report.reasons.get(code, ""),
         })
         sem["credits"] += (c.credit or 0) if c else 0
+
+    for d in duties:
+        d["evidence"] = _evidence(report.evidence.get(d["code"]))
 
     return {
         "job": job.name,

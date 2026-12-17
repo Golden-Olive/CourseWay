@@ -11,12 +11,13 @@ CRAG 그래프 검색(app/crag/graph_retriever.py)과 배치([A] 직업 → 직�
   둘 다 없으면 오류 (그래프를 먼저 만들어야 함)
 - 그래프 형식을 GraphNode, GraphEdge로 바꿔서 담음 → 쓰는 쪽은 파일 형식을 모름
 """
-import json
 import logging
 from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
 from typing import Protocol
+
+from app.repositories.graph_files import read_rows, table_path
 
 logger = logging.getLogger(__name__)
 
@@ -254,19 +255,14 @@ class InMemoryGraphRepository:
 # ======================================================================
 # 읽기 함수
 # ======================================================================
-def _read_jsonl(path: Path) -> list[dict]:
-    with open(path, encoding="utf-8") as f:
-        return [json.loads(line) for line in f if line.strip()]
-
-
 def load_export_graph(export_dir: Path = DEFAULT_EXPORT_DIR) -> InMemoryGraphRepository:
-    """팀원 그래프 결과 (app/graph/export.py가 만든 nodes.jsonl, edges.jsonl)
+    """팀원 그래프 결과 (app/graph/export.py가 만든 nodes, edges: parquet 우선, 없으면 jsonl)
     - 노드: {type, key, properties}     → id는 "종류:키" (예: course:V012345)
     - 엣지: {type, source_type, source, target_type, target, properties}
     """
     export_dir = Path(export_dir)
     nodes = {}
-    for r in _read_jsonl(export_dir / "nodes.jsonl"):
+    for r in read_rows(export_dir / "nodes"):
         props = r.get("properties", {})
         nid = f"{r['type']}:{r['key']}"
         nodes[nid] = GraphNode(
@@ -282,9 +278,10 @@ def load_export_graph(export_dir: Path = DEFAULT_EXPORT_DIR) -> InMemoryGraphRep
             dst=f"{r['target_type']}:{r['target']}",
             props=r.get("properties") or {},
         )
-        for r in _read_jsonl(export_dir / "edges.jsonl")
+        for r in read_rows(export_dir / "edges")
     ]
-    return InMemoryGraphRepository(nodes, edges, source=f"{export_dir.name}/nodes.jsonl, edges.jsonl")
+    files = ", ".join(table_path(export_dir / n).name for n in ("nodes", "edges"))
+    return InMemoryGraphRepository(nodes, edges, source=f"{export_dir.name}/{files}")
 
 
 # ======================================================================
@@ -294,7 +291,7 @@ def load_export_graph(export_dir: Path = DEFAULT_EXPORT_DIR) -> InMemoryGraphRep
 @lru_cache
 def get_graph() -> InMemoryGraphRepository:
     for folder in EXPORT_DIRS:
-        if (folder / "nodes.jsonl").exists() and (folder / "edges.jsonl").exists():
+        if table_path(folder / "nodes") and table_path(folder / "edges"):
             return load_export_graph(folder)
     raise FileNotFoundError(
         f"그래프 결과가 없습니다: {DEFAULT_EXPORT_DIR} "
