@@ -941,3 +941,20 @@ button.course:focus-visible { outline: 0.125rem solid color-mix(in srgb, var(--b
 .tracks li .mine { margin-left: 0.625rem; font-style: normal; font-size: 0.9375rem; font-weight: 600; letter-spacing: 0; color: var(--gray); vertical-align: middle; }
 .my-tracks { margin-top: 0.75rem; font-size: 1.0625rem; font-weight: 600; color: var(--ink); }
 .my-tracks em { margin-right: 0.625rem; font-style: normal; font-size: 0.9375rem; color: var(--gray); }
+
+/* 직무역량 목록이 5개를 넘으면 목록만 스크롤 */
+.units li { line-height: 1.2; }
+.units { max-height: calc(5 * 1.2 * var(--fs-panel-unit) + 4 * 0.625rem); overflow-y: auto; padding-right: 0.75rem; scrollbar-width: thin; scrollbar-color: #c3cde0 transparent; overscroll-behavior: contain; }
+.units::-webkit-scrollbar { width: 0.375rem; }
+.units::-webkit-scrollbar-thumb { background: #c3cde0; border-radius: 99rem; }
+
+/* 헤더 메뉴·로고 호버 */
+.main-nav button { transition: color .2s, transform .35s cubic-bezier(.34, 1.56, .64, 1); }
+.main-nav button::after { transform-origin: right center; }
+.main-nav button:hover { color: var(--blue); transform: translateY(-0.1875rem); }
+.main-nav button:hover::after { transform: scaleX(1); transform-origin: left center; }
+.main-nav button:active { transform: translateY(0); }
+.brand .logo { display: inline-block; transition: transform .4s cubic-bezier(.34, 1.56, .64, 1); }
+.brand .logo:hover { transform: scale(1.05); }
+.brand .logo:active { transform: scale(.98); }
+@media (prefers-reduced-motion: reduce) { .main-nav button, .main-nav button::after, .brand .logo { transition: none; } .main-nav button:hover, .brand .logo:hover { transform: none; } }
