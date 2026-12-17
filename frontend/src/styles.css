@@ -970,3 +970,30 @@ html:has(.guide) .footer { scroll-snap-align: end; }
 .g-how-text .g-tabs button { font-size: 2.75rem; }
 .g-how-text .g-sum { max-width: 64rem; margin-top: 2.5rem; font-size: 2rem; line-height: 1.7; }
 .g-how-text .scroll-cue { margin-top: 4.5rem; }
+.g-inner.step { grid-template-columns: 42rem 1fr; gap: 4rem; }
+.step .no { font-size: 7.5rem; }
+.step h3 { font-size: 3.5rem; margin-top: 1.75rem; }
+.step .g-text p { font-size: 1.875rem; line-height: 1.75; margin-top: 1.75rem; }
+.step .g-text .scroll-cue { margin-top: 3rem; font-size: 1.625rem; }
+
+/* 오른쪽 위 쪽수 표시: 현재 쪽 / 전체 쪽, 눈금을 누르면 그 쪽으로 이동 */
+.g-pager { position: fixed; top: 7rem; right: 1.5rem; z-index: 40; display: flex; flex-direction: column; align-items: flex-end; }
+.g-pager .count { font-size: 1.375rem; color: #9aa5b8; font-variant-numeric: tabular-nums; letter-spacing: 0.02em; }
+.g-pager .count b { font-size: 1.625rem; font-weight: 800; color: var(--ink); }
+.g-pager ul { list-style: none; margin-top: 0.75rem; display: flex; flex-direction: column; align-items: flex-end; }
+.g-pager button { position: relative; display: block; width: 2.5rem; height: 1.5rem; }
+.g-pager button::before { content: ''; position: absolute; right: 0; top: 50%; width: 1rem; height: 0.125rem; margin-top: -0.0625rem; background: #c3cbd9; transition: width .25s ease, background .25s ease, height .25s ease; }
+.g-pager button:hover::before { width: 1.75rem; background: var(--ink); }
+.g-pager button.on::before { width: 2.25rem; height: 0.1875rem; margin-top: -0.09375rem; background: var(--blue); }
+.g-pager .pg-tip { position: absolute; right: 3rem; top: 50%; transform: translateY(-50%); white-space: nowrap; font-size: 1.25rem; font-weight: 700; color: var(--ink); opacity: 0; pointer-events: none; transition: opacity .2s; }
+.g-pager button:hover .pg-tip, .g-pager button:focus-visible .pg-tip { opacity: 1; }
+.step .g-shots figcaption { font-size: 1.5rem; margin-top: 1rem; }
+.step .no { font-weight: 800; color: #a3b8e3; letter-spacing: -0.02em; }
+/* 먼저 알아두기: 같은 간격의 설명 + 꺾은선 연결 (선명한 파란 실선) */
+.g-anno .note { top: var(--t); }
+.g-anno .lines { position: absolute; left: 0; top: 0; width: calc(var(--W) + var(--gap)); height: var(--H); overflow: visible; pointer-events: none; }
+.g-anno .lines path { fill: none; stroke: #7fa6f4; stroke-width: 0.11; stroke-linejoin: round; }
+.g-anno .lines circle { fill: #4f86ee; }
+/* 이렇게 써요: 제목을 없애고 질문이 맨 위로 */
+.g-how-text .g-ask { margin-top: 0; font-size: 3.5rem; font-weight: 800; letter-spacing: -0.01em; }
+.step .g-text p { font-size: 1.625rem; }

@@ -9,6 +9,13 @@ const TERMS = [
   { y: 0.674, x: 0.47, q: '직무역량 · NCS란?', d: 'NCS는 직업마다 필요한 능력을 단위로 나눈 국가직무능력표준이에요. 고른 과목이 그 능력을 얼마나 채우는지 숫자로 보여 줘요.' },
 ]
 
+// 먼저 알아두기: 이미지 크기(rem)와 설명 간격. CSS의 --H, --W, --gap과 같은 값이어야 한다
+const AH = 45
+const AW = AH * 0.476
+const AGAP = 9
+const APITCH = 12
+const anchorY = (i) => TERMS[0].y * AH + i * APITCH // 설명 제목 높이 (첫 줄은 직선, 나머지는 같은 간격)
+
 const FAQ = [
   { q: '로그인 없이도 쓸 수 있나요?', a: '네, 상상로드 시작하기를 누르고 “로그인 없이 사용하기”를 고르면 바로 쓸 수 있어요. 대신 선택한 내용이 저장되지 않으니 마지막에 이미지로 저장해 두세요.' },
   { q: '로그인하면 무엇이 달라지나요?', a: '내 수강 기록이 반영돼요. 이미 들은 학기는 이수 완료로 표시되고, 남은 학기만 골라요. 고른 직업과 과목은 자동으로 저장돼서 다시 들어와도 그대로예요.' },
@@ -22,8 +29,8 @@ const FAQ = [
 
 const PICK = {
   n: 0,
-  t: '관심 있는 직군 찾기',
-  d: '먼저 개발자, 엔지니어, 전기·전자, 데이터·AI, 보안, 기획·디자인 중에서 끌리는 분야를 골라요. 그다음 분야 안의 세부 직업을 보고 하고 싶은 직업을 골라요. 카드 속 설명을 읽어 보면 어떤 일을 하는 직업인지 알 수 있어요. 마음이 바뀌면 직업 바꾸기로 언제든 다시 고를 수 있어요.',
+  t: '관심 있는 직업 카테고리 찾기',
+  d: '먼저 끌리는 분야를 골라요. 그다음 분야 안의 세부 직업을 보고 하고 싶은 직업을 골라요. 카드 속 설명을 읽어 보면 어떤 일을 하는 직업인지 알 수 있어요. 마음이 바뀌면 직업 바꾸기로 언제든 다시 고를 수 있어요.',
   imgs: [
     { src: '/guide/g-field.jpg', cap: '① 분야 고르기' },
     { src: '/guide/g-job.jpg', cap: '② 세부 직업 고르기' },
@@ -52,32 +59,37 @@ const MODES = {
       PICK,
       {
         t: '남은 학기 로드맵 보기',
-        d: '이미 들은 학기는 이수 완료로 표시되고 바꿀 수 없어요. 파란 핀이 지금 학기이고, 아래 길 위의 부기도 같은 곳에서 기다려요. 지금 학기부터 4학년 2학기까지 과목에 마우스를 올리면 파랗게 바뀌고, 누르면 고른 과목이 돼요.',
+        d: '이미 들은 학기는 이수 완료로 표시되고 바꿀 수 없어요. 파란 핀이 지금 학기이고, 아래 길 위의 부기도 같은 곳에서 출발해요. 지금 학기부터 4학년 2학기까지 과목에 마우스를 올리면 파랗게 바뀌고, 누르면 고른 과목이 돼요.',
         imgs: [{ src: '/guide/g-roadmap.jpg', cap: '이수 완료 학기는 고정, 남은 학기만 고르기' }],
       },
       {
         t: '학기를 크게 보고 과목 고르기',
-        d: '학기 카드를 누르면 그 학기를 크게 볼 수 있어요. 과목 설명과 관련 직무가 함께 나와서 이 과목이 내 직업에 어떻게 도움이 되는지 알 수 있어요. 위의 학기 버튼으로 다른 학기로 옮겨 가거나, 전체 학기 보기로 돌아올 수 있어요.',
-        imgs: [{ src: '/guide/g-detail.jpg', cap: '과목을 고르면 오른쪽 숫자가 바로 바뀌어요' }],
+        d: '학기 카드를 누르면 그 학기를 크게 볼 수 있어요. 과목마다 나오는 관련 직무에 마우스를 올리면 직무 상세보기가 떠요. 그 직무가 어떤 일인지, 이 로드맵에서 관련 과목이 몇 개인지 알려 줘서 이 과목을 왜 들어야 하는지 바로 알 수 있어요. 학기를 옮길 때마다 아래 길 위의 부기도 그 학기까지 함께 걸어가요.',
+        imgs: [{ src: '/guide/g-detail.jpg', cap: '관련 직무에 마우스를 올리면 직무 상세보기' }],
       },
       RESULT,
+      {
+        t: '이미지로 저장하기',
+        d: '화면 위쪽의 이미지로 저장 버튼을 누르면 내가 고른 과목과 졸업학점, 직무역량, 추천 트랙, 내 트랙이 한 장에 담긴 이미지가 내려받아져요. 선택은 자동으로 저장되지만, 이미지로 받아 두면 상담이나 친구와 이야기할 때 바로 보여 줄 수 있어요.',
+        imgs: [{ src: '/guide/g-saved.jpg', cap: '저장되는 이미지 예시' }],
+      },
     ],
   },
   guest: {
     label: '로그인 없이 쓰기',
     sum: '1-1부터 4-2까지 8학기를 처음부터 짜 봐요. 선택한 내용은 저장되지 않으니, 마지막에 이미지로 저장해 두세요.',
     steps: [
-      { ...PICK, t: '상상로드 시작하고 직군 찾기', d: '첫 화면의 상상로드 시작하기를 누르고 “로그인 없이 사용하기”를 골라요. ' + PICK.d },
+      { ...PICK, t: '상상로드 시작하고 직업 카테고리 찾기', d: '첫 화면의 상상로드 시작하기를 누르고 “로그인 없이 사용하기”를 골라요. ' + PICK.d },
       {
         t: '8학기 전부 골라 보기',
-        d: '이수 완료 학기가 없어서 1학년 1학기부터 4학년 2학기까지 모든 학기의 과목을 고를 수 있어요. 학기 카드를 누르면 크게 볼 수 있고, 과목을 고를 때마다 오른쪽 숫자가 바뀌어요.',
+        d: '이수 완료 학기가 없어서 1학년 1학기부터 4학년 2학기까지 모든 학기의 과목을 고를 수 있어요. 학기 카드를 누르면 크게 볼 수 있고, 관련 직무에 마우스를 올리면 직무 상세보기가 떠요. 과목을 고를 때마다 오른쪽 숫자도 바뀌고, 아래 길 위의 부기는 출발선에서 시작해 내가 보는 학기까지 함께 걸어가요.',
         imgs: [{ src: '/guide/g-guest.jpg', cap: '모든 학기에서 과목 고르기' }],
       },
       RESULT_GUEST,
       {
         t: '이미지로 저장하기',
         d: '화면 위쪽의 이미지로 저장 버튼을 누르면 내가 고른 과목과 졸업학점, 직무역량, 추천 트랙이 한 장에 담긴 이미지가 내려받아져요. 새로고침하거나 창을 닫으면 선택이 사라지니 마음에 드는 로드맵은 꼭 저장해 두세요.',
-        imgs: [{ src: '/guide/g-saved.jpg', cap: '저장되는 이미지 예시' }],
+        imgs: [{ src: '/guide/g-saved-guest.jpg', cap: '저장되는 이미지 예시' }],
       },
     ],
   },
@@ -88,6 +100,39 @@ const next = (e) => e.currentTarget.closest('.g-panel')?.nextElementSibling?.scr
 export default function GuidePage() {
   const [mode, setMode] = useState('login')
   const m = MODES[mode]
+  const [pages, setPages] = useState([])
+  const [cur, setCur] = useState(0)
+
+  // 오른쪽 위 쪽수 표시: 구역 이름을 모으고, 지금 보는 구역을 따라간다
+  useEffect(() => {
+    const list = [...document.querySelectorAll('.g-panel')]
+    setPages(list.map((el) => el.dataset.label || el.querySelector('h2, h3')?.textContent || ''))
+    const head = () => parseFloat(getComputedStyle(document.documentElement).fontSize) * 5
+    let raf = 0
+    const onScroll = () => {
+      cancelAnimationFrame(raf)
+      raf = requestAnimationFrame(() => {
+        let k = 0
+        list.forEach((el, i) => {
+          if (Math.abs(el.offsetTop - head() - scrollY) < Math.abs(list[k].offsetTop - head() - scrollY)) k = i
+        })
+        setCur(k)
+      })
+    }
+    onScroll()
+    addEventListener('scroll', onScroll, { passive: true })
+    return () => {
+      removeEventListener('scroll', onScroll)
+      cancelAnimationFrame(raf)
+    }
+  }, [mode])
+
+  const jump = (i) => {
+    const el = document.querySelectorAll('.g-panel')[i]
+    if (!el) return
+    const head = parseFloat(getComputedStyle(document.documentElement).fontSize) * 5
+    scrollTo({ top: Math.round(el.offsetTop - head), behavior: 'smooth' })
+  }
 
   // 화면에 들어온 구역만 서서히 나타나게 한다 (다시 올라오면 한 번 더 보인다)
   useEffect(() => {
@@ -154,7 +199,21 @@ export default function GuidePage() {
 
   return (
     <main className="guide">
-      <section className="g-panel g-intro">
+      <nav className="g-pager" aria-label="사용법 페이지">
+        <p className="count">
+          <b>{String(cur + 1).padStart(2, '0')}</b> / {String(pages.length).padStart(2, '0')}
+        </p>
+        <ul>
+          {pages.map((t, i) => (
+            <li key={i}>
+              <button className={i === cur ? 'on' : ''} onClick={() => jump(i)} aria-label={`${i + 1}쪽 ${t}`} aria-current={i === cur ? 'page' : undefined}>
+                <span className="pg-tip">{t}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </nav>
+      <section className="g-panel g-intro" data-label="한성길부기란?">
         <div className="g-inner">
           <div className="g-lead">
             <h1 className="reveal" style={{ '--d': '.08s' }}>
@@ -187,9 +246,21 @@ export default function GuidePage() {
           <h2 className="g-title reveal">먼저 알아두기</h2>
           <div className="g-anno">
             <img className="pic reveal" src="/guide/g-terms.jpg" alt="상상로드 오른쪽 패널" />
+            <svg className="lines reveal" viewBox={`0 0 ${AW + AGAP} ${AH}`} aria-hidden="true">
+              {TERMS.map((x, i) => {
+                const sx = x.x * AW + 0.9
+                const ly = x.y * AH
+                const bx = AW + AGAP * 0.45
+                return (
+                  <g key={x.q}>
+                    <path d={`M${sx} ${ly}H${bx}V${anchorY(i)}H${AW + AGAP - 0.8}`} />
+                    <circle cx={sx} cy={ly} r="0.42" />
+                  </g>
+                )
+              })}
+            </svg>
             {TERMS.map((x, i) => (
-              <div key={x.q} className="note reveal" style={{ '--y': x.y, '--x': x.x, '--d': `${0.12 * (i + 1)}s` }}>
-                <i className="ln" />
+              <div key={x.q} className="note reveal" style={{ '--t': `${anchorY(i) - 1.5}rem`, '--d': `${0.12 * (i + 1)}s` }}>
                 <h3>{x.q}</h3>
                 <p>{x.d}</p>
               </div>
@@ -204,10 +275,9 @@ export default function GuidePage() {
         </div>
       </section>
 
-      <section className="g-panel">
+      <section className="g-panel" data-label="어떻게 쓰고 싶어요?">
         <div className="g-inner how">
           <div className="g-how-text">
-            <h2 className="g-title reveal">이렇게 써요</h2>
             <p className="g-ask reveal" style={{ '--d': '.08s' }}>어떻게 쓰고 싶어요?</p>
             <div className="g-tabs reveal" style={{ '--d': '.16s' }} role="tablist">
               {Object.entries(MODES).map(([k, v]) => (
@@ -235,6 +305,12 @@ export default function GuidePage() {
               <span className="no reveal">{String(i + 1).padStart(2, '0')}</span>
               <h3 className="reveal" style={{ '--d': '.08s' }}>{s.t}</h3>
               <p className="reveal" style={{ '--d': '.16s' }}>{s.d}</p>
+              <button className="scroll-cue reveal" style={{ '--d': '.24s' }} onClick={next}>
+                {i < m.steps.length - 1 ? `다음은 ${m.steps[i + 1].t}` : '궁금한 점은 여기서 확인해부기'}
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12 4v15M6 13l6 6 6-6" />
+                </svg>
+              </button>
             </div>
             {s.imgs && (
               <div className={`g-shots reveal from-right${s.imgs[0].narrow ? ' narrow' : ''}`} style={{ '--d': '.2s' }}>
