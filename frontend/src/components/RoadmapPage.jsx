@@ -112,7 +112,7 @@ export default function RoadmapPage({ user }) {
 
   // 내가 이미 가진 트랙(2학년 이상). 직업의 추천 트랙과 겹치면 "내 트랙"으로 표시한다.
   const myTracks = [user?.tracks?.first, user?.tracks?.second].filter(Boolean).map((t) => t.replace(/트랙$/, ''))
-  const noMatch = !!job && myTracks.length > 0 && !job.tracks.some((t) => myTracks.includes(t))
+  const myLine = myTracks.length ? myTracks.join(', ') : user ? '아직 없어요' : '로그인하면 표시돼요'
 
   function saveImage() {
     saveRoadmapImage({
@@ -121,8 +121,7 @@ export default function RoadmapPage({ user }) {
       jobName: job.name,
       field,
       tracks: job.tracks,
-      myTracks,
-      noMatch,
+      myLine: user ? myLine : null, // 로그인 없이 만든 이미지에는 내 트랙 줄을 넣지 않는다
       semesters: LABELS.map((label, s) => ({
         label,
         past: s < current,
@@ -269,14 +268,13 @@ export default function RoadmapPage({ user }) {
                   {job.tracks.map((t) => (
                     <li key={t}>
                       {t}
-                      {myTracks.includes(t) && <em className="mine">내 트랙</em>}
                     </li>
                   ))}
                 </ul>
               ) : (
                 <p className="muted">준비 중</p>
               )}
-              {noMatch && <p className="my-tracks"><em>내 트랙</em>{myTracks.join(', ')}</p>}
+              <p className="my-tracks"><em>내 트랙</em>{myLine}</p>
             </section>
             <section>
               <h3>졸업학점</h3>

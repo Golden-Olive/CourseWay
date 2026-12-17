@@ -35,7 +35,7 @@ function loadImage(src) {
   })
 }
 
-export async function saveRoadmapImage({ siteName, title = '나의 상상로드', jobName, field, tracks, myTracks = [], noMatch = false, semesters, totalCredits, graduation, ncs, ncsGot, ncsNeed }) {
+export async function saveRoadmapImage({ siteName, title = '나의 상상로드', jobName, field, tracks, myLine = null, semesters, totalCredits, graduation, ncs, ncsGot, ncsNeed }) {
   if (document.fonts?.ready) await document.fonts.ready
   const logo = await loadImage('/logo-full.png')
 
@@ -55,7 +55,7 @@ export async function saveRoadmapImage({ siteName, title = '나의 상상로드'
   const NCS_COLS = 3
   const ncsRows = ncs ? Math.ceil(ncs.length / NCS_COLS) : 0
   const leftH = ncs ? 176 + (ncsRows - 1) * 44 + 56 : 164
-  const rightH = 253 + (tracks.length - 1) * 44 + (noMatch ? 44 : 0) + 56
+  const rightH = 253 + (tracks.length - 1) * 44 + (myLine ? 44 : 0) + 56
   const sumH = Math.max(leftH, rightH)
   const H = sumTop + sumH + 120
 
@@ -174,13 +174,12 @@ export async function saveRoadmapImage({ siteName, title = '나의 상상로드'
   ctx.fillRect(colR, sumTop + 152, BW - leftW - SPAD * 2, 1) // 졸업학점 / 추천 트랙 사이 가로선
   text(ctx, '추천 트랙', colR, sumTop + 204, { size: 24, weight: 700, color: GRAY })
   tracks.forEach((tr, i) => {
-    const tw2 = text(ctx, tr, colR, sumTop + 253 + i * 44, { size: 34, weight: 800, color: i === 0 ? BLUE : INK })
-    if (myTracks.includes(tr)) text(ctx, '내 트랙', colR + tw2 + 14, sumTop + 253 + i * 44, { size: 20, weight: 600, color: '#8a95aa' })
+    text(ctx, tr, colR, sumTop + 253 + i * 44, { size: 34, weight: 800, color: i === 0 ? BLUE : INK })
   })
-  if (noMatch) {
+  if (myLine) {
     const yy = sumTop + 253 + tracks.length * 44
     const lw = text(ctx, '내 트랙', colR, yy, { size: 20, weight: 600, color: '#8a95aa' })
-    text(ctx, myTracks.join(', '), colR + lw + 14, yy, { size: 22, weight: 600, color: INK })
+    text(ctx, myLine, colR + lw + 14, yy, { size: 22, weight: 600, color: INK })
   }
 
   text(ctx, '한성대학교 HSU e-advisor 진로로드맵 공모전 · 팀 황금올리브', W / 2, H - 52, { size: 22, color: '#8a95aa', align: 'center' })
