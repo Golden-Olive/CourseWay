@@ -15,6 +15,12 @@ NCS_CLPOS_CSV = DATA_DIR / "ncs_clpos_unit.csv"
 NCS_JOB_TITLES_CSV = DATA_DIR / "ncs_job_titles.csv"
 NCS_JOB_TITLES_MAP_CSV = DATA_DIR / "ncs_job_titles_map.csv"
 
+# 분야(상위 분야) 입력: 사람이 확정한 CSV. field_top.csv가 분야 목록의 유일한 출처이다(코드에 분야 이름을 적지 않는다).
+FIELDS_DIR = DATA_DIR / "fields"
+FIELD_TOP_CSV = FIELDS_DIR / "field_top.csv"             # field_id, 이름, 정의, ..., 내 수정
+FIELD_OVERRIDE_CSV = FIELDS_DIR / "field_override.csv"   # 사람이 확정한 과목 분야(LLM 결과보다 우선)
+FIELD_DRAFT_CSV = FIELDS_DIR / "course_field_draft.csv"  # (선택) 정확도 비교용 초안
+
 
 
 def test_suffix(test):
@@ -52,6 +58,16 @@ def course_unit_path(test=False):
     return EDGES_DIR / f"course_unit{test_suffix(test)}.parquet"
 
 
+def field_cache_path():
+    """assign_fields(과목→분야 LLM 판단)의 캐시 파일 경로. 한 줄씩 이어 쓰는 jsonl."""
+    return WORK_DIR / "field_cache.jsonl"
+
+
+def course_field_primary_path(test=False):
+    """assign_fields가 만드는 과목-주 분야 엣지 파일 경로(일부 과목만 돌린 시험 모드는 _test 파일)."""
+    return EDGES_DIR / f"course_field_primary{test_suffix(test)}.parquet"
+
+
 def embed_dir(model):
     """임베딩 모델마다 따로 쓰는 폴더 경로(모델 이름이 비어 있으면 _unset)."""
     return WORK_DIR / "embeddings" / (model or "_unset")
@@ -84,6 +100,13 @@ NODE_SCHEMAS = {
         file="track.parquet", key=["track_code"],
         fields=["track_code", "name", "category"], lists=[],
         types=dict(track_code="str", name="str", category="str"),
+    ),
+    "field": dict(
+        file="field.parquet", key=["field_id"],
+        fields=["field_id", "name", "level", "parent_id", "description", "aliases", "source"],
+        lists=["aliases"],
+        types=dict(field_id="str", name="str", level="str", parent_id="str", description="str",
+                   aliases="list[str]", source="str"),
     ),
     "topic": dict(
         file="topic.parquet", key=["topic_id"],
@@ -151,5 +174,13 @@ EDGE_SCHEMAS = {
         types=dict(src="str", dst="str", coverage="float", max_score="int", weight="float", mean_score="float",
                    n_high="int", n_scored="int", n_elements="int",
                    top_elements="list[struct{element_key:str,name:str,score:int,evidence:str}]"),
+    ),
+    # 과목 → 상위 분야. 과목당 정확히 1개. source는 llm(assign_fields) 또는 human(field_override.csv).
+    "course_field_primary": dict(
+        file="course_field_primary.parquet", key=["src"],
+        fields=["src", "dst", "second_choice", "confidence", "reason", "source", "model", "prompt_version"],
+        lists=[],
+        types=dict(src="str", dst="str", second_choice="str", confidence="str", reason="str", source="str",
+                   model="str", prompt_version="str"),
     ),
 }

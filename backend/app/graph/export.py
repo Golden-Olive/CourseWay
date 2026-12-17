@@ -3,11 +3,12 @@ import json
 from collections import Counter
 from datetime import datetime
 
-from app.helpers.config import COURSE_ELEMENT_TYPES, EDGES_DIR, EDGE_SCHEMAS, GRAPH_DIR, NODES_DIR, NODE_SCHEMAS, course_element_path, course_unit_path, judge_cache_path
+from app.helpers.config import COURSE_ELEMENT_TYPES, EDGES_DIR, EDGE_SCHEMAS, GRAPH_DIR, NODES_DIR, NODE_SCHEMAS, course_element_path, course_field_primary_path, course_unit_path, judge_cache_path
 from .io_utils import read_jsonl, read_rows, write_rows
 
 EXPORT_DIR = GRAPH_DIR / "export"
-NODE_TYPES = ["course", "track", "job", "segment", "unit", "element"]
+NODE_TYPES = ["course", "track", "job", "segment", "unit", "element", "field"]
+OPTIONAL_NODE_TYPES = {"field"}   # build_fields를 안 돌렸으면(분야 CSV 없음) 파일이 없어도 건너뜀
 # 엣지 종류별 (시작 노드 종류, 끝 노드 종류)
 EDGE_ENDS = {
     "course_track": ("course", "track"),
@@ -17,6 +18,7 @@ EDGE_ENDS = {
     "unit_element": ("unit", "element"),
     "course_element": ("course", "element"),
     "course_unit": ("course", "unit"),
+    "course_field_primary": ("course", "field"),
 }
 # 합친 파일의 열. properties는 노드·엣지 종류마다 속성이 달라 JSON 문자열(한글 그대로)로 담는다.
 COMBINED_NODE_TYPES = dict(type="str", key="str", properties="str")
@@ -36,6 +38,9 @@ def edge_path(name, test):
         return course_element_path(test)
     if name == "course_unit":
         return course_unit_path(test)
+    if name == "course_field_primary":   # 시험 모드는 일부 과목만 판단한 _test 파일보다 전체 파일을 우선(하위 그래프가 과목으로 걸러 줌)
+        full = course_field_primary_path(False)
+        return full if full.exists() or not test else course_field_primary_path(True)
     return EDGES_DIR / EDGE_SCHEMAS[name]["file"]
 
 
@@ -75,6 +80,7 @@ def subset_for_test(edges):
     elems = {e["target"] for e in ce}
     units = {k.split("#")[0] for k in elems}
     keep = {"course": courses, "element": elems, "unit": units}
+    keep["field"] = {e["target"] for e in edges["course_field_primary"] if e["source"] in courses}
     keep["track"] = {e["target"] for e in edges["course_track"] if e["source"] in courses}
     keep["segment"] = {e["source"] for e in edges["segment_unit"] if e["target"] in units}
     keep["job"] = {e["source"] for e in edges["job_unit"] if e["target"] in units}
@@ -101,6 +107,8 @@ def collect(test):
     nodes = []
     for t in NODE_TYPES:
         key = NODE_SCHEMAS[t]["key"][0]
+        if t in OPTIONAL_NODE_TYPES and not node_path(t).exists():
+            continue
         used.append(node_path(t))
         for r in read_rows(node_path(t)):
             if keep is None or r[key] in keep[t]:

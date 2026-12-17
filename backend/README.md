@@ -79,7 +79,7 @@ python -m app.job_import             # DB에 직업 및 직업 분야 테이블 
    ```
    pip install -r requirements.txt
    ```
-3. 입력 데이터가 `backend/input/`에 있어야 한다 (`courses.json`, `ncs_*.csv`).
+3. 입력 데이터가 `backend/input/`에 있어야 한다 (`courses.json`, `ncs_*.csv`). 과목 분야를 붙이려면 `backend/input/fields/field_top.csv`도 필요하다(아래 "과목 분야 연결").
 
 ### 공통 설정 파일 (`app/helpers`)
 - `app/helpers/config.py`: 입력·출력 폴더 경로(`backend/input`, `backend/output`), 노드·엣지 스키마, 파일 경로 함수.
@@ -103,13 +103,13 @@ python -m app.graph.run         # 뼈대(nodes, edges)는 이미 있다고 보�
 | `--courses 코드…` | 지정한 과목만 처리(retrieve에 넘김). 자동으로 시험 모드가 되고 `--sample-size`보다 우선 |
 | `--from 단계명` | 이 단계부터 끝까지 실행 |
 | `--only 단계명` | 이 단계 하나만 실행 |
-| `--yes` | judge와 verify 전 비용 확인 질문 생략 |
+| `--yes` | assign_fields, judge, verify 전 비용 확인 질문 생략 |
 
-단계 순서: `build_ncs` → `build_courses` → `make_chunks` → `embed` → `retrieve` → `judge` → `verify` → `aggregate` → `export`
-(`run`은 `embed`부터)
+단계 순서: `build_ncs` → `build_courses` → `make_chunks` → `build_fields` → `assign_fields` → `embed` → `retrieve` → `judge` → `verify` → `aggregate` → `export`
+(`run`은 `assign_fields`부터. `build_fields`는 `input/fields/field_top.csv`가 없으면 건너뛰고, `assign_fields`는 field 노드가 없으면 건너뛴다)
 
-- `judge`(1단계 판단)와 `verify`(2단계 점검: 근거가 약한 2점 이상 엣지를 낮춤)는 OpenAI 호출 비용이 든다. 각 명령에 `--dry-run`을 붙이면 호출 수와 토큰 규모만 보여 준다. 옵션 없이 `run`을 실행하면 두 단계 직전마다 같은 규모를 보여 주고 계속할지 묻는다(`--yes`로 생략).
-- `embed`, `judge`, `verify`는 중간에 끊겨도 같은 명령으로 다시 실행하면 이어서 한다. 나머지 단계는 다시 만들어 덮어쓴다.
+- `assign_fields`(과목 분야 판단), `judge`(1단계 판단)와 `verify`(2단계 점검: 근거가 약한 2점 이상 엣지를 낮춤)는 OpenAI 호출 비용이 든다. 각 명령에 `--dry-run`을 붙이면 호출 수와 토큰 규모만 보여 준다. 옵션 없이 `run`을 실행하면 이 단계들 직전마다 같은 규모를 보여 주고 계속할지 묻는다(`--yes`로 생략).
+- `embed`, `assign_fields`, `judge`, `verify`는 중간에 끊겨도 같은 명령으로 다시 실행하면 이어서 한다. 나머지 단계는 다시 만들어 덮어쓴다.
 - 단계가 실패하면 원인을 고친 뒤 `--from 실패한단계`로 다시 실행한다.
 
 #### 샘플 과목만 돌리기
@@ -122,10 +122,35 @@ python -m app.graph.run --courses V021005 W080026 Y030018
 - judge와 verify 직전에 호출 수·토큰 규모를 보여 주고 y/N을 묻는다. 시험 모드의 판단 결과는 `work/judge_cache_test.jsonl`, `work/verify_cache_test.jsonl`에 쌓이며, 같은 과목은 다시 돌려도 새 호출이 없다.
 - `--test`만 쓰면 코드에 정해진 규칙(전공/기타에서 시드 42로 30과목)으로 고른다. 과목 수는 `--sample-size N`으로 바꾼다(예: `run --sample-size 10`). 같은 시드라서 N을 늘려도 앞서 고른 과목이 그대로 들어간다(N이 30보다 크면 전공/기타 30개 뒤에 다른 구분의 과목이 더해진다). `--courses`를 함께 쓰면 `--courses`가 우선이고 `--sample-size`는 무시된다.
 
+### 과목 분야 연결 (`build_fields`, `assign_fields`)
+모든 과목이 상위 분야 하나에 속하게 한다. 분야 목록은 사람이 정하고(`input/fields/field_top.csv`), 과목에 분야를 붙이는 일은 LLM(`JUDGE_MODEL`)이 한다.
+
+입력 파일(`backend/input/fields/`, git에는 올라가지 않음)
+
+| 파일 | 설명 |
+| --- | --- |
+| `field_top.csv` | 분야 목록(확정본). 열: `field_id`, `이름`, `정의`, …, `내 수정`. `내 수정` 칸에 적으면 그 값이 분야 이름이 된다. 분야를 더하거나 빼면 `field_id` 행만 고친다(코드는 그대로) |
+| `field_override.csv` | (선택) 사람이 확정한 과목 분야. 열 `과목코드`, `내 선택(분야 id)`. LLM 결과보다 항상 우선하고 재실행해도 안 덮인다. `output/reports/field_review.csv`의 `내 선택(분야 id)` 칸을 채워 이 이름으로 저장하면 된다 |
+| `course_field_draft.csv` | (선택) 정확도 비교용 초안. 있으면 초안과의 일치율과 혼동표를 낸다(초안은 정답이 아니라 비교 기준) |
+
+```
+python -m app.graph.build_fields                              # field 노드 만들기(무료)
+python -m app.graph.assign_fields --dry-run                   # 호출 수·토큰만 확인(호출 안 함)
+python -m app.graph.assign_fields --sample-size 40            # 시험: 시드 42로 고른 40과목(결과는 _test 파일)
+python -m app.graph.assign_fields                             # 전체 과목
+python -m app.graph.run_all --only assign_fields              # 파이프라인으로(실행 전 dry-run 보여 주고 y/N)
+```
+
+- 과목당 입력은 과목명, 개요 앞 300자, 의미 있는 주차 주제 8개, 개설 학과·트랙·교양/전공이다. 배치 8과목씩 호출한다.
+- 판단은 `work/field_cache.jsonl`에 배치마다 이어 쓴다. 캐시 키는 (과목, 모델, 프롬프트 버전, 분야 목록 해시)라서 `field_top.csv`의 id·이름·정의를 바꾸면 자동으로 새로 판단하고, 그대로면 새 호출이 없다. 중간에 끊겨도 같은 명령으로 남은 과목만 한다.
+- 끝나면 소속 없는 과목 0개, 과목당 정확히 1개, 한 분야가 전체의 25%를 넘는지, 과목이 없는 분야가 있는지 검사한다. 판단이 빠진 과목이 있으면 오류로 끝내고 일부만 담긴 전체 엣지 파일은 저장하지 않는다(같은 명령을 다시 실행).
+- `output/reports/field_review.csv`: 사람이 확인할 과목(신뢰도 하·중, 2순위가 있는 과목, 초안과 다른 과목). 초안과 다른 과목, 신뢰도 낮은 순으로 정렬된다. 시험 모드는 `field_review_test.csv`.
+- 결과: `nodes/field.parquet`, `edges/course_field_primary.parquet`(과목 → 분야, `source`가 `llm` 또는 `human`)
+
 ### 결과 (`backend/output/`)
 - 저장 형식은 **parquet**이다(`pyarrow` 필요, `pip install -r requirements.txt`). 파이썬에서는 `pandas.read_parquet(경로)`나 `app.graph.io_utils.read_rows(경로)`로 읽는다. 열 타입은 `app/helpers/config.py`의 `types`에 정해 두었다.
-- 예외: 판단 캐시(`work/judge_cache*.jsonl`, `work/verify_cache*.jsonl`)와 임베딩 `work/embeddings/*/ids.jsonl`은 jsonl이다. 캐시는 호출이 끝날 때마다 한 줄씩 이어 써서 중간에 멈춰도 비용이 남아 있어야 하기 때문이다.
-- `nodes/`, `edges/`: 노드와 엣지 (parquet)
+- 예외: 판단 캐시(`work/judge_cache*.jsonl`, `work/verify_cache*.jsonl`, `work/field_cache.jsonl`)와 임베딩 `work/embeddings/*/ids.jsonl`은 jsonl이다. 캐시는 호출이 끝날 때마다 한 줄씩 이어 써서 중간에 멈춰도 비용이 남아 있어야 하기 때문이다.
+- `nodes/`, `edges/`: 노드와 엣지 (parquet). 분야는 `nodes/field.parquet`, `edges/course_field_primary.parquet`
 - `export/`: 합친 `nodes.parquet`(type, key, properties)·`edges.parquet`(type, source_type, source, target_type, target, properties), 종류별 `nodes_<종류>.parquet`·`edges_<종류>.parquet`, `manifest.json` (`--test`는 `export/sample/`). 합친 파일의 `properties`는 JSON 문자열이고, 속성을 열로 보려면 종류별 파일을 쓴다.
 - 예전 jsonl 결과를 parquet으로 옮기려면 `python -m app.graph.convert_to_parquet`(원본은 지우지 않고 값을 전부 비교한다). 새로 만들 거면 필요 없다.
 - `reports/`: 단계별 리포트 (parquet)
