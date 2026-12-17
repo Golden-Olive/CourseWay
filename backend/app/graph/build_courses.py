@@ -1,7 +1,7 @@
 import json
 import re
 
-from .config import COURSES_JSON
+from app.helpers.config import COURSES_JSON
 from .io_utils import check_edge_endpoints, write_edges, write_nodes
 
 

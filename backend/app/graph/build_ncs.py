@@ -1,6 +1,6 @@
 from collections import Counter, defaultdict
 
-from .config import NCS_CLPOS_CSV, NCS_JOB_TITLES_CSV, NCS_JOB_TITLES_MAP_CSV, NCS_KSA_CSV, REPORTS_DIR
+from app.helpers.config import NCS_CLPOS_CSV, NCS_JOB_TITLES_CSV, NCS_JOB_TITLES_MAP_CSV, NCS_KSA_CSV, REPORTS_DIR
 from .io_utils import check_edge_endpoints, iter_csv, norm_unit_code, write_edges, write_jsonl, write_nodes
 
 KSA_FIELD = {"수행준거": "performance_criteria", "지식": "knowledge", "기술": "skills", "태도": "attitude"}

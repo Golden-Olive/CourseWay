@@ -20,8 +20,8 @@ import argparse
 import sys
 from collections import Counter, defaultdict
 
-from .config import EDGES_DIR, NODES_DIR, course_element_path, course_unit_path
-from .config import EDGE_SCHEMAS
+from app.helpers.config import EDGES_DIR, NODES_DIR, course_element_path, course_unit_path
+from app.helpers.config import EDGE_SCHEMAS
 from .io_utils import check_rows, read_jsonl, write_jsonl
 
 HIGH = 2      # 이 점수 이상이면 '커버한 요소'

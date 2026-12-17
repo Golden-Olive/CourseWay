@@ -1,7 +1,7 @@
 import re
 from collections import Counter
 
-from .config import CHUNKS_PATH, NODES_DIR
+from app.helpers.config import CHUNKS_PATH, NODES_DIR
 from .io_utils import check_rows, read_jsonl, write_jsonl
 
 CHUNK_SCHEMA = dict(
