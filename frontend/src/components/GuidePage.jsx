@@ -205,17 +205,26 @@ export default function GuidePage() {
       </section>
 
       <section className="g-panel">
-        <div className="g-inner col mid">
-          <h2 className="g-title reveal">이렇게 써요</h2>
-          <p className="g-ask reveal" style={{ '--d': '.08s' }}>어떻게 쓰고 싶어요?</p>
-          <div className="g-tabs reveal" style={{ '--d': '.16s' }} role="tablist">
-            {Object.entries(MODES).map(([k, v]) => (
-              <button key={k} role="tab" aria-selected={mode === k} className={mode === k ? 'on' : ''} onClick={() => setMode(k)}>
-                {v.label}
-              </button>
-            ))}
+        <div className="g-inner how">
+          <div className="g-how-text">
+            <h2 className="g-title reveal">이렇게 써요</h2>
+            <p className="g-ask reveal" style={{ '--d': '.08s' }}>어떻게 쓰고 싶어요?</p>
+            <div className="g-tabs reveal" style={{ '--d': '.16s' }} role="tablist">
+              {Object.entries(MODES).map(([k, v]) => (
+                <button key={k} role="tab" aria-selected={mode === k} className={mode === k ? 'on' : ''} onClick={() => setMode(k)}>
+                  {v.label}
+                </button>
+              ))}
+            </div>
+            <p className="g-sum reveal" style={{ '--d': '.24s' }} key={mode}>{m.sum}</p>
+            <button className="scroll-cue reveal" style={{ '--d': '.32s' }} onClick={next}>
+              차근차근 따라해부기
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 4v15M6 13l6 6 6-6" />
+              </svg>
+            </button>
           </div>
-          <p className="g-sum reveal" style={{ '--d': '.24s' }} key={mode}>{m.sum}</p>
+          <img className="g-how-bugi reveal" style={{ '--d': '.2s' }} key={mode} src={mode === 'login' ? '/bugi-map.png' : '/bugi-closed.png'} alt="" />
         </div>
       </section>
 

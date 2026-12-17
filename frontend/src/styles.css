@@ -960,3 +960,13 @@ html:has(.guide) .footer { scroll-snap-align: end; }
 .g-anno .note p { margin-top: 0.75rem; font-size: 1.5rem; line-height: 1.7; color: var(--gray); text-align: justify; }
 .g-anno .ln { position: absolute; top: 1.5rem; right: 100%; margin-right: 1.25rem; width: calc((1 - var(--x)) * var(--W) + var(--gap) - 2rem); border-top: 0.125rem dashed #9bbcff; }
 .g-anno .ln::before { content: ''; position: absolute; left: -0.5rem; top: -0.4375rem; width: 0.75rem; height: 0.75rem; border-radius: 50%; background: var(--blue); }
+
+/* 이렇게 써요: 로그인하면 지도를 든 부기, 로그인 없이는 지도를 접은 부기 */
+.g-inner.how { display: flex; align-items: center; justify-content: space-between; }
+.g-how-bugi { height: 38rem; flex: none; margin-right: 5rem; animation: bugi-swap .45s ease; }
+@keyframes bugi-swap { from { opacity: 0; transform: translateY(1rem); } to { opacity: 1; transform: none; } }
+.g-how-text .g-ask { font-size: 3rem; margin-top: 4.5rem; }
+.g-how-text .g-tabs { gap: 3.5rem; margin-top: 2rem; }
+.g-how-text .g-tabs button { font-size: 2.75rem; }
+.g-how-text .g-sum { max-width: 64rem; margin-top: 2.5rem; font-size: 2rem; line-height: 1.7; }
+.g-how-text .scroll-cue { margin-top: 4.5rem; }
