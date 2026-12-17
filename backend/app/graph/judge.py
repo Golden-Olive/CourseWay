@@ -5,7 +5,7 @@ import sys
 import time
 from collections import Counter, defaultdict
 
-from .config import NODES_DIR, candidates_path, course_element_path, judge_cache_path
+from .config import NODES_DIR, candidates_path, course_element_path, course_element_stage1_path, judge_cache_path
 from .env import get_api_key, require_judge_model
 from .io_utils import check_rows, read_jsonl, write_jsonl
 
@@ -88,7 +88,7 @@ CACHE_FIELDS = ["course_code", "element_key", "model", "prompt_version", "status
 EDGE_SCHEMA = dict(
     key=["course_code", "element_key"],
     fields=["course_code", "element_key", "unit_code", "score", "evidence", "best_sim",
-            "hit_weeks", "judge_model", "prompt_version"],
+            "hit_weeks", "judge_model", "prompt_version", "score1", "verify_version"],
     lists=["hit_weeks"],
 )
 
@@ -349,8 +349,11 @@ def main():
                     "score": j["score"], "evidence": j["evidence"], "best_sim": r["best_sim"],
                     "hit_weeks": sorted({h["week"] for h in r["hits"] if h["week"] is not None}),
                     "judge_model": model, "prompt_version": PROMPT_VERSION,
+                    "score1": j["score"], "verify_version": "",   # verify(2단계)를 거치면 이 열이 채워짐
                 })
-    write_jsonl(out_path, check_rows(edges, EDGE_SCHEMA, "course_element"))
+    edges = check_rows(edges, EDGE_SCHEMA, "course_element")
+    write_jsonl(out_path, edges)
+    write_jsonl(course_element_stage1_path(args.test), edges)   # 1단계 결과 보존본(verify가 읽음)
     print("점수 분포:", {s: dist.get(s, 0) for s in (0, 1, 2, 3)}, "| 근거 불일치(evidence_ok=false):", bad_ev)
     print(f"건너뛴 과목(no_ncs_link) {len(no_link)}개, 실패한 과목 {len(failed)}개 {failed}")
     print(f"사용 토큰: 입력 {usage['in']:,} + 출력 {usage['out']:,} = {usage['in'] + usage['out']:,}")

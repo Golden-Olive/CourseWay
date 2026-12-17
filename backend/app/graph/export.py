@@ -18,7 +18,7 @@ EDGE_ENDS = {
     "course_element": ("course", "element"),
     "course_unit": ("course", "unit"),
 }
-COURSE_ELEMENT_PROPS = ["score", "evidence", "best_sim", "hit_weeks", "judge_model", "prompt_version"]
+COURSE_ELEMENT_PROPS = ["score", "evidence", "best_sim", "hit_weeks", "judge_model", "prompt_version", "score1", "verify_version"]
 NOT_YET = {"nodes": ["topic"], "edges": ["course_job", "course_course", "course_topic"]}
 
 
@@ -42,7 +42,7 @@ def load_edges(name, test):
     if not path.exists():
         return None
     if name == "course_element":
-        keys = lambda r: (r["course_code"], r["element_key"], {k: r[k] for k in COURSE_ELEMENT_PROPS})
+        keys = lambda r: (r["course_code"], r["element_key"], {k: r.get(k) for k in COURSE_ELEMENT_PROPS})
     else:
         extra = [f for f in EDGE_SCHEMAS[name]["fields"] if f not in ("src", "dst")]
         keys = lambda r: (r["src"], r["dst"], {k: r[k] for k in extra})
