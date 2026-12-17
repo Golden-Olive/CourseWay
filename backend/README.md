@@ -51,6 +51,21 @@ mysql -e "SHOW TABLES FROM CourseWay_DB"
 
 > **주의:** `schema.sql`은 실행할 때마다 `CourseWay_DB`를 지우고 새로 만든다. 들어 있던 데이터도 모두 지워진다.
 
+### 직업·직업 분야 적재 (`app/job_import`)
+`input/`의 NCS CSV로 `job_fields`(NCS 대분류)와 `jobs`(NCS 직업)를 채운다. DB를 만든 뒤 `backend/` 폴더에서 실행한다.
+
+```bash
+python -m app.job_import             # DB에 직업 및 직업 분야 테이블 채우는 기본 명령어
+```
+
+| 옵션 | 설명 |
+| --- | --- |
+| `--dry-run` | DB에 연결하지 않고 개수와 검증 결과만 출력 |
+| `--no-llm` | 분야 설명을 새로 만들지 않음 (DB에 이미 있는 설명은 유지) |
+| `--refresh-field-descriptions` | DB에 있는 분야 설명을 무시하고 전부 다시 생성 |
+
+- 읽는 파일: `ncs_job_titles.csv`(직업), `ncs_job_titles_map.csv`(직업→세분류), `ncs_clpos_unit.csv`(세분류→대분류·중분류)
+
 ## 지식 그래프 구축 (`app/graph`)
 
 ### 준비
