@@ -1,0 +1,165 @@
+<!doctype html>
+<!--
+개발용 상세 뷰어: 과목·직업·능력단위 하나를 중심으로 주변 그래프를 그린다.
+열기: index.html 상세 패널의 "상세 그래프 열기", 또는 ego.html?id=course:V020002 / job:NJ0740 / unit:2001020235
+-->
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <title>CourseWay 상세 그래프 (개발용)</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+</head>
+<body>
+  <div id="stage"><svg id="graph"></svg><div id="status">불러오는 중…</div></div>
+  <aside id="side">
+    <section>
+      <div class="dtitle" id="title"></div>
+      <div class="meta" id="sub"></div>
+      <div style="margin-top:6px"><a class="btn" href="index.html">← 개요</a></div>
+    </section>
+    <section>
+      <h2>표시</h2>
+      <label class="row">과목-요소 점수 ≥ <select id="minScore"><option value="2">2</option><option value="3">3</option></select></label>
+      <label class="row"><input id="showRejected" type="checkbox" /> 탈락 후보(0~1점)도 보기</label>
+      <label class="row"><input id="showUnitEdge" type="checkbox" checked /> 과목-능력단위 엣지</label>
+      <label class="row"><input id="showJobs" type="checkbox" checked /> 세분류·직업</label>
+      <label class="row">최대 직업 수 <input id="maxJobs" type="number" value="25" min="0" max="300" style="width:60px" /></label>
+    </section>
+    <section><h2>범례</h2><div class="legend" id="legend"></div></section>
+    <section id="detail"></section>
+  </aside>
+  <div id="tooltip"></div>
+  <script src="common.js"></script>
+  <script src="graph-render.js"></script>
+  <script>
+  (async function () {
+    const { TYPES, EDGE_STYLES, SCORE_STYLE, esc } = GV;
+    const status = document.getElementById("status");
+    let G;
+    try { G = await GV.loadGraph(); } catch (err) { status.textContent = err.message; return; }
+
+    const params = new URLSearchParams(location.search);
+    let centerId = params.get("id") || "course:" + G.nodes.find((n) => n.t === "course" && G.bridgeByCourse.has(n.code)).code;
+    const ui = {
+      minScore: document.getElementById("minScore"), showRejected: document.getElementById("showRejected"),
+      showUnitEdge: document.getElementById("showUnitEdge"), showJobs: document.getElementById("showJobs"),
+      maxJobs: document.getElementById("maxJobs"),
+    };
+    const bridgeOk = (b) => (b.rejected ? ui.showRejected.checked : b.score >= +ui.minScore.value);
+    const nb = (id, type) => (G.adj.get(id) || []).filter((a) => a.edge.type === type);
+
+    /** 중심 노드에서 확인에 필요한 만큼만 모은 하위 그래프 */
+    function buildSub(cid) {
+      const nodes = new Map(), edges = [];
+      const add = (id, extra = {}) => {
+        if (nodes.has(id)) return nodes.get(id);
+        let n;
+        if (id.startsWith("element:")) {
+          const key = id.slice(8), info = G.elName.get(key);
+          n = { id, t: "element", label: info ? info.name : key, code: key };
+        } else {
+          const src = G.byId.get(id);
+          n = { id, t: src.t, label: src.label, code: src.code, desc: src.overview || src.path || (src.level ? `수준 ${src.level}` : "") };
+        }
+        Object.assign(n, extra);
+        nodes.set(id, n);
+        return n;
+      };
+      const addEdge = (s, d, type, props = {}) => edges.push({ source: s, target: d, type, ...props });
+      const c = G.byId.get(cid);
+      add(cid, { center: true });
+
+      let courses = [], units = new Set();
+      if (c.t === "course") {
+        courses = [cid];
+        for (const a of nb(cid, "course_track")) { add(a.other); addEdge(cid, a.other, "course_track"); }
+        for (const a of nb(cid, "course_unit")) units.add(a.other);
+      } else if (c.t === "job") {
+        for (const a of nb(cid, "job_unit")) if (nb(a.other, "course_unit").length) units.add(a.other);
+        for (const u of units) for (const a of nb(u, "course_unit")) courses.push(a.other);
+        courses = [...new Set(courses)];
+      } else if (c.t === "unit") {
+        units.add(cid);
+        courses = nb(cid, "course_unit").map((a) => a.other);
+      } else {
+        for (const a of G.adj.get(cid)) { add(a.other); addEdge(a.edge.s, a.edge.d, a.edge.type, a.edge); }
+        return { nodes: [...nodes.values()], edges };
+      }
+
+      for (const u of units) add(u);
+      for (const co of courses) {
+        add(co);
+        for (const a of nb(co, "course_unit")) if (units.has(a.other) && ui.showUnitEdge.checked) addEdge(co, a.other, "course_unit", a.edge);
+        // 과목→요소(근거)와 요소→능력단위
+        for (const b of G.bridgeByCourse.get(G.byId.get(co).code) || []) {
+          const u = "unit:" + b.el.split("#")[0];
+          if (!units.has(u) && !(c.t === "course" && b.rejected)) continue;
+          if (!bridgeOk(b)) continue;
+          const eid = "element:" + b.el;
+          if (!nodes.has(eid)) {
+            add(eid);
+            if (!nodes.has(u)) add(u);
+            addEdge(u, eid, "unit_element");
+          }
+          addEdge(co, eid, "course_element", b);
+        }
+      }
+      if (ui.showJobs.checked) {
+        const unitList = [...nodes.values()].filter((n) => n.t === "unit").map((n) => n.id);
+        for (const u of unitList) for (const a of nb(u, "segment_unit")) { add(a.other); addEdge(a.other, u, "segment_unit"); }
+        if (c.t === "job") {
+          for (const a of nb(cid, "job_segment")) if (nodes.has(a.other)) addEdge(cid, a.other, "job_segment");
+          for (const u of unitList) addEdge(cid, u, "job_unit");
+        } else {
+          // 연결된 능력단위를 많이 가진 직업부터 최대 N개
+          const cnt = new Map();
+          for (const u of unitList) for (const a of nb(u, "job_unit")) cnt.set(a.other, (cnt.get(a.other) || 0) + 1);
+          const top = [...cnt].sort((a, b) => b[1] - a[1]).slice(0, +ui.maxJobs.value);
+          for (const [j] of top) {
+            add(j);
+            for (const u of unitList) if (nb(u, "job_unit").some((a) => a.other === j)) addEdge(j, u, "job_unit");
+          }
+          status.dataset.jobs = `${top.length}/${cnt.size}`;
+        }
+      }
+      return { nodes: [...nodes.values()], edges };
+    }
+
+    function renderDetail(cid, sub) {
+      const c = G.byId.get(cid);
+      document.getElementById("title").innerHTML = `<span class="tag" style="background:${TYPES[c.t].color}">${TYPES[c.t].name}</span>${esc(c.label)}`;
+      document.getElementById("sub").textContent = `${c.code || ""} · 노드 ${sub.nodes.length} · 엣지 ${sub.edges.length}` + (status.dataset.jobs ? ` · 직업 ${status.dataset.jobs} 표시` : "");
+      const ce = sub.edges.filter((e) => e.type === "course_element").sort((a, b) => b.score - a.score || b.sim - a.sim);
+      const name = (id) => sub.nodes.find((n) => n.id === (typeof id === "string" ? id : id.id))?.label ?? id;
+      document.getElementById("detail").innerHTML = `<h2>과목-요소 판정 ${ce.length}</h2>` + (ce.map((e) =>
+        `<div><span class="score s${e.score}">${e.score}</span>${esc(name(e.source))} → ${esc(name(e.target))} <span class="meta">sim ${e.sim.toFixed(3)}</span></div>${e.ev ? `<div class="ev">${esc(e.ev)}</div>` : ""}`).join("") || `<div class="meta">없음</div>`);
+    }
+
+    function draw() {
+      delete status.dataset.jobs;
+      const sub = buildSub(centerId);
+      renderDetail(centerId, sub);
+      status.textContent = "드래그: 노드 이동 · 휠: 확대 · 노드 클릭: 그 노드를 중심으로 다시 그림";
+      renderGraph(document.getElementById("graph"), sub, {
+        onClick: (d) => {
+          if (d.t === "element" || d.id === centerId) return;
+          centerId = d.id;
+          history.replaceState(null, "", "?id=" + encodeURIComponent(centerId));
+          draw();
+        },
+      });
+    }
+    Object.values(ui).forEach((el) => el.addEventListener("change", draw));
+
+    const shapeIcon = (t) => `<svg width="14" height="14" viewBox="-7 -7 14 14"><path d="${GV.shapeSvg(TYPES[t].shape, 5)}" fill="${TYPES[t].color}"/></svg>`;
+    document.getElementById("legend").innerHTML = Object.keys(TYPES).map((t) => `<span>${shapeIcon(t)}${TYPES[t].name}</span>`).join("")
+      + `<span><i class="swatch" style="border-color:${EDGE_STYLES.course_unit.color}"></i>과목-능력단위</span>`
+      + `<span><i class="swatch" style="border-color:${SCORE_STYLE[3].color}"></i>요소 3점</span>`
+      + `<span><i class="swatch" style="border-color:${SCORE_STYLE[2].color};border-top-style:dashed"></i>요소 2점</span>`
+      + `<span><i class="swatch" style="border-color:${SCORE_STYLE.rejected.color};border-top-style:dotted"></i>탈락 0~1점</span>`;
+    draw();
+  })();
+  </script>
+</body>
+</html>
