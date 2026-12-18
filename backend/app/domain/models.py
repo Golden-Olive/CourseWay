@@ -32,6 +32,20 @@ class Job:
 
 
 # ======================================================================
+# 분야 (직업 선택 화면의 큰 묶음) → DB job_fields
+#   - slug: NCS 대분류 코드 (예: "20" = 정보통신)
+#   - jobs : 그 분야에 속한 직업 (sort_order 순)
+# ======================================================================
+@dataclass(frozen=True)
+class JobField:
+    id: int
+    slug: str
+    name: str
+    description: str | None
+    jobs: tuple[Job, ...]
+
+
+# ======================================================================
 # 직무 (NCS 세분류)
 #   - id       : 세분류 코드 (예: "20010705") → DB ncs_duties.code
 #   - relevance: 직업에서 찾았을 때의 연관 점수 0~100 (DB job_duties.relevance_score, 없으면 None)
