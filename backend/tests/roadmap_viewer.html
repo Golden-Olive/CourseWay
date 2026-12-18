@@ -23,6 +23,7 @@
   --c-required: #e5484d;
   --c-prereq: #f5a524;
   --c-elective: #8e98ad;
+  --c-web: #7c3aed;
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 body {
@@ -162,6 +163,7 @@ const KINDS = [
   { key: 'required', label: '전필·전기', color: 'var(--c-required)' },
   { key: 'prereq', label: '선수 과목', color: 'var(--c-prereq)' },
   { key: 'elective', label: '전공선택', color: 'var(--c-elective)' },
+  { key: 'web', label: '웹 보충', color: 'var(--c-web)' },
 ]
 const results = new Map()   // 직업 이름 → JSON
 let filter = null           // 범례에서 고른 종류 (null = 전부)
@@ -170,6 +172,7 @@ let filter = null           // 범례에서 고른 종류 (null = 전부)
 function kindOf(reason = '') {
   if (reason === '직업 관련') return 'job'
   if (reason === '교양필수') return 'liberal'
+  if (reason === '웹 보충') return 'web'
   if (reason.startsWith('선수')) return 'prereq'
   if (reason.endsWith('전필') || reason.endsWith('전기')) return 'required'
   return 'elective'
@@ -249,6 +252,8 @@ function render(jobName) {
         </div>`).join('')}
     </div>
 
+    ${fillsHtml(d.fills)}
+
     <div class="section-title"><span>직무 → 과목 (CRAG 결과와 근거)</span>
       ${failed ? `<span class="state bad">실패한 직무: ${failed.map(esc).join(', ')}</span>` : ''}</div>
     <div class="duties">
@@ -286,6 +291,21 @@ function evidenceHtml(ev) {
       <li><span class="src ${d.source}">${d.source === 'web' ? '웹' : '그래프'}</span>${d.score != null ? `<span class="score">${d.score.toFixed(2)}</span>` : ''}${esc(d.content)}
         ${/^https?:\/\//.test(d.url || '') ? `<br><a href="${esc(d.url)}" target="_blank" rel="noopener">${esc(d.url)}</a>` : ''}</li>`).join('')}</ul>
   </div>`
+}
+
+// ---------------- 빈 학기 웹 보충 기록 (학기, 웹 검색어, 고른 과목, 웹 근거) ----------------
+function fillsHtml(fills) {
+  if (!fills || !fills.length) return ''
+  return `<div class="section-title"><span>빈 학기 웹 보충</span></div>
+    <div class="duties">${fills.map((f) => `
+      <div class="card duty">
+        <h4>${esc(f.semester)}<small>고른 과목 ${f.picks.length}개</small></h4>
+        <p class="query">웹 검색어: <b>${esc(f.query)}</b></p>
+        <ul>${f.picks.map((p) => `<li><span class="src web">보충</span>${esc(p.name)}<span class="num">${esc(p.reason)}</span></li>`).join('') || '<li>고른 과목 없음</li>'}</ul>
+        <ul class="docs">${(f.documents || []).map((doc) => `
+          <li><span class="src web">웹</span>${esc(doc.content)}
+            ${/^https?:\/\//.test(doc.url || '') ? `<br><a href="${esc(doc.url)}" target="_blank" rel="noopener">${esc(doc.url)}</a>` : ''}</li>`).join('')}</ul>
+      </div>`).join('')}</div>`
 }
 
 // ---------------- 과목에 마우스 올리면 설명 ----------------

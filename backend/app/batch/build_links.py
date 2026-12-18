@@ -9,15 +9,21 @@ backend 폴더에서 실행:
     python -m app.batch.build_links                         # 전체 직업
     python -m app.batch.build_links --job "인공지능 개발자"   # 직업 1개
     python -m app.batch.build_links --graph-only             # 지금 그래프에 있는 직업만 (시험 그래프로 테스트할 때)
+    python -m app.batch.build_links --sample 5               # 그래프에 있는 직업 중 랜덤 5개
+    python -m app.batch.build_links --sample 5 --seed 42     # 같은 5개를 다시 뽑고 싶을 때
+    python -m app.batch.build_links --yes                    # 빈 학기 채우기 전에 묻지 않음
+    python -m app.batch.build_links --no-fill                # 빈 학기 채우기를 안 함
     python -m app.batch.build_links --out-dir output/roadmap2  # 결과 폴더 바꾸기 (기본: output/roadmap)
     python -m app.batch.build_links --finder crag            # [A]를 CRAG 방식으로 (설정 대신 이번만)
     python -m app.batch.build_links --linker graph           # [B]를 그래프만으로 (설정 대신 이번만)
 
 이미 분석된 직업·직무는 건너뛰므로 여러 번 실행해도 됨
+전부 저장한 뒤 학점이 적은 학기(9학점 미만)를 웹 검색 + LLM으로 채움 (예상 비용을 보여 주고 y/N, semester_filler.py)
 끝나면 결과를 output/roadmap/직업이름.json에 직업마다 저장 (직업 → 직무 → 과목 + 기본 로드맵)
 """
 import argparse
 import logging
+import random
 from pathlib import Path
 
 from app.crag.config import CRAGConfig
@@ -26,6 +32,7 @@ from app.crag.graph_retriever import GraphRetriever
 from app.crag.interfaces import LLM
 from app.crag.llm import OpenAILLM
 from app.crag.run import build_pipeline
+from app.crag.web_search import DuckDuckGoRetriever
 from app.repositories.graph_repository import GraphRepository, NodeType, get_graph
 from app.repositories.roadmap_repository import RoadmapRepository, create_roadmap_repository
 from app.repositories.track_catalog import load_track_catalog
@@ -39,6 +46,7 @@ from .interfaces import DutyFinder
 from .job_builder import JobRoadmapBuilder
 from .link_extractor import LLMLinkExtractor
 from .result_writer import DEFAULT_RESULT_DIR, write_result
+from .semester_filler import SemesterFiller, fill_empty_semesters
 from .roadmap_composer import RoadmapComposer
 from .track_recommender import TrackRecommender
 
@@ -132,6 +140,14 @@ def main() -> None:
         help="지금 읽은 그래프에 있는 직업만 (시험 그래프로 테스트할 때)",
     )
     parser.add_argument(
+        "--sample", type=int, metavar="N",
+        help="그래프에 있는 직업 중 랜덤 N개만 (--graph-only 포함)",
+    )
+    parser.add_argument(
+        "--seed", type=int,
+        help="--sample의 랜덤 시드 (같은 시드 = 같은 직업, 없으면 매번 다름)",
+    )
+    parser.add_argument(
         "--out-dir", type=Path, default=DEFAULT_RESULT_DIR,
         help="직업별 결과 JSON을 저장할 폴더 (기본: backend/output/roadmap)",
     )
@@ -143,6 +159,8 @@ def main() -> None:
         "--linker", choices=[m.value for m in RetrievalMode],
         help="[B] 방식 (없으면 app/batch/config.py의 BATCH_CONFIG 값)",
     )
+    parser.add_argument("--yes", action="store_true", help="빈 학기 채우기 전에 확인 질문(y/N)을 하지 않음")
+    parser.add_argument("--no-fill", action="store_true", help="빈 학기 채우기를 하지 않음")
     args = parser.parse_args()
 
     logging.basicConfig(level=logging.INFO, format="%(message)s")
@@ -158,15 +176,35 @@ def main() -> None:
         if not jobs:
             logger.warning("직업을 찾을 수 없습니다: %s", args.job)
             return
-    if args.graph_only:
+    if args.graph_only or args.sample:
         graph_jobs = {n.id.split(":", 1)[-1] for n in get_graph().nodes.values() if n.type == NodeType.JOB}
         jobs = [j for j in jobs if j.id in graph_jobs]
         logger.info("그래프에 있는 직업만: %d개", len(jobs))
+    if args.sample:
+        jobs = random.Random(args.seed).sample(jobs, min(args.sample, len(jobs)))
+        logger.info("랜덤 %d개 (시드 %s): %s", len(jobs), args.seed, [j.name for j in jobs])
 
     finder_mode = RetrievalMode(args.finder) if args.finder else BATCH_CONFIG.duty_finder
     linker_mode = RetrievalMode(args.linker) if args.linker else BATCH_CONFIG.duty_linker
-    builder = build_job_builder(repo, finder_mode=finder_mode, linker_mode=linker_mode, base_data=BaseDataWriter(summarizer=CourseSummarizer()))
+    base_data = BaseDataWriter(summarizer=CourseSummarizer())
+    builder = build_job_builder(repo, finder_mode=finder_mode, linker_mode=linker_mode, base_data=base_data)
     reports = [builder.ensure(job) for job in jobs]
+
+    if not args.no_fill:
+        try:
+            catalog = load_track_catalog()
+        except FileNotFoundError:
+            catalog = None
+        if catalog is not None:
+            config = CRAGConfig()
+            filler = SemesterFiller(catalog, llm=OpenAILLM(model=config.llm_model),
+                                    web=DuckDuckGoRetriever(max_results=config.web_max_results), model=config.llm_model)
+
+            def save(job, placements, added):
+                base_data.ensure(course_codes=added)
+                repo.save_job_roadmap(job.id, placements)
+
+            fill_empty_semesters(jobs, reports, filler, save, yes=args.yes)
     logger.info("=== 전체 결과 ===")
     for r in reports:
         state = "이미 있음" if r.cached else ("완료" if r.done else "일부 실패")
