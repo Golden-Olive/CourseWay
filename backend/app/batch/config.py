@@ -24,7 +24,7 @@ class RetrievalMode(str, Enum):
 # ======================================================================
 @dataclass(frozen=True)
 class BatchConfig:
-    duty_finder: RetrievalMode = RetrievalMode.GRAPH
+    duty_finder: RetrievalMode = RetrievalMode.CRAG
     duty_linker: RetrievalMode = RetrievalMode.CRAG
 
 
