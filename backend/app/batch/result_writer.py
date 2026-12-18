@@ -80,6 +80,7 @@ def _job_result(repo: RoadmapRepository, job: Job, report: BuildReport, courses:
         "tracks": report.tracks,
         "duties": duties,
         "roadmap": roadmap,
+        "fills": report.fills,          # 빈 학기 웹 보충 기록 (학기, 웹 검색어, 고른 과목, 근거)
     }
 
 

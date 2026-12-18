@@ -9,13 +9,34 @@
 4. 선수 과목        : 1~3 과목의 선수 과목 (선수 과목 글을 과목 이름과 맞춘 것)
 5. 트랙 전공선택    : 추천 트랙의 전선을 학년 순으로, 교육과정 학기가 목표 학점(기본 18)을 안 넘을 때만
 학기·학점: 그래프 파일(TrackCatalog)에서 읽음 (DB 교육과정은 안 읽음), 실제 배치(21학점 규칙)는 RoadmapPlanner가 함
+개설 학기(term): 1학기만 / 2학기만 열리는 과목은 그 학기 쪽으로만 옮길 수 있게 표시 (교양필수는 아무 학기나)
+영어커뮤니케이션: 독해/작문, 청취/회화 Ⅰ·Ⅱ·Ⅲ 중 학생이 하나씩 고르므로 Ⅱ만 넣고 학기 고정
+  - 독해/작문 Ⅱ → 1-1, 청취/회화 Ⅱ → 1-2
 """
 import logging
+import re
 
 from app.domain.models import RoadmapCourse
 from app.repositories.track_catalog import Track, TrackCatalog, same_course_key
 
 logger = logging.getLogger(__name__)
+
+
+ENGLISH = "영어커뮤니케이션"
+ENGLISH_FIXED = {"독해/작문": 1, "청취/회화": 2}     # 넣는 과목(Ⅱ)과 고정 학기 (1 = 1-1, 2 = 1-2)
+
+
+def english_slot(name: str) -> int | None | bool:
+    """영어커뮤니케이션 과목 → 고정 학기 (Ⅱ), 빼야 하면 False (Ⅰ·Ⅲ), 영어커뮤니케이션이 아니면 None"""
+    compact = re.sub(r"\s+", "", name or "")
+    if not compact.startswith(ENGLISH):
+        return None
+    if not re.search(r"(Ⅱ|II|2)$", compact):
+        return False
+    for kind, semester_no in ENGLISH_FIXED.items():
+        if kind in compact:
+            return semester_no
+    return False
 
 
 class RoadmapComposer:
@@ -38,7 +59,8 @@ class RoadmapComposer:
             return None
 
         def add(code: str, reason: str, required: bool, weight: float = 0.0, semester_no: int | None = None,
-                credit: int | None = None, check_target: bool = False, prefer: tuple[int, int] = (1, 8)) -> bool:
+                credit: int | None = None, check_target: bool = False, prefer: tuple[int, int] = (1, 8),
+                flexible: bool = False, fixed: bool = False) -> bool:
             c = cat.courses.get(code)
             name = same_course_key(c.name) if c else code
             if code in chosen or name in names:
@@ -47,7 +69,8 @@ class RoadmapComposer:
             cr = credit if credit is not None else (c.credit if c else None)
             if check_target and (sem is None or load.get(sem, 0) + (cr or 0) > self._target):
                 return False
-            chosen[code] = RoadmapCourse(code, cr, sem, required, weight, reason, prefer)
+            chosen[code] = RoadmapCourse(code, cr, sem, required, weight, reason, prefer,
+                                         term=cat.offer_term(code), flexible=flexible, fixed=fixed)
             names.add(name)
             if sem is not None:
                 load[sem] = load.get(sem, 0) + (cr or 0)
@@ -63,9 +86,17 @@ class RoadmapComposer:
         for c in sorted(job_courses, key=lambda c: -c.weight):
             add(c.course_id, "직업 관련", required=isu_in_tracks(c.course_id) in ("전필", "전기"),
                 weight=c.weight, prefer=(5, 8))
-        # 2. 교양필수
+        # 2. 교양필수 (아무 학기에나 옮길 수 있음, 영어커뮤니케이션은 Ⅱ만 고정 학기에)
         for tc in cat.liberal_required():
-            add(tc.course_id, "교양필수", required=True, semester_no=cat.semester_no(tc.course_id, tc.term), prefer=(1, 4))
+            c = cat.courses.get(tc.course_id)
+            slot = english_slot(c.name if c else "")
+            if slot is False:
+                continue
+            if slot is not None:
+                add(tc.course_id, "교양필수", required=True, semester_no=slot, fixed=True)
+            else:
+                add(tc.course_id, "교양필수", required=True, semester_no=cat.semester_no(tc.course_id, tc.term),
+                    prefer=(1, 4), flexible=True)
         # 3. 추천 트랙 전필, 전기
         for t in tracks:
             for tc in cat.courses_of_track(t.code):

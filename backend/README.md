@@ -3,10 +3,12 @@
 모든 명령은 `backend` 폴더에서 실행한다. (Git Bash 기준)
 
 ## 준비물
+
 - Python 3.11 이상
 - MySQL 8.0
 
 ## 가상환경
+
 ```bash
 python -m venv courseway-venv
 source courseway-venv/Scripts/activate
@@ -17,6 +19,7 @@ pip install -r requirements.txt
 - 끌 때는 `deactivate`
 
 ## 환경변수
+
 ```bash
 cp .env.example .env
 ```
@@ -26,6 +29,7 @@ cp .env.example .env
 ## 데이터베이스
 
 ### 처음 한 번만
+
 Git Bash에서 `mysql` 명령을 쓸 수 있게 경로를 등록하고, 로그인 정보를 저장한다.
 
 ```bash
@@ -42,6 +46,7 @@ winpty mysql_config_editor set --login-path=client --user=root --password
 - Git Bash에서는 `mysql -p`의 비밀번호 입력이 멈추기 때문에 로그인 정보를 미리 저장해 둔다
 
 ### DB 만들기
+
 ```bash
 mysql < db/schema.sql
 mysql -e "SHOW TABLES FROM CourseWay_DB"
@@ -52,23 +57,25 @@ mysql -e "SHOW TABLES FROM CourseWay_DB"
 > **주의:** `schema.sql`은 실행할 때마다 `CourseWay_DB`를 지우고 새로 만든다. 들어 있던 데이터도 모두 지워진다.
 
 ### 직업·직업 분야 적재 (`app/job_import`)
+
 `input/`의 NCS CSV로 `job_fields`(NCS 대분류)와 `jobs`(NCS 직업)를 채운다. DB를 만든 뒤 `backend/` 폴더에서 실행한다.
 
 ```bash
 python -m app.job_import             # DB에 직업 및 직업 분야 테이블 채우는 기본 명령어
 ```
 
-| 옵션 | 설명 |
-| --- | --- |
-| `--dry-run` | DB에 연결하지 않고 개수와 검증 결과만 출력 |
-| `--no-llm` | 분야 설명을 새로 만들지 않음 (DB에 이미 있는 설명은 유지) |
-| `--refresh-field-descriptions` | DB에 있는 분야 설명을 무시하고 전부 다시 생성 |
+| 옵션                           | 설명                                                      |
+| ------------------------------ | --------------------------------------------------------- |
+| `--dry-run`                    | DB에 연결하지 않고 개수와 검증 결과만 출력                |
+| `--no-llm`                     | 분야 설명을 새로 만들지 않음 (DB에 이미 있는 설명은 유지) |
+| `--refresh-field-descriptions` | DB에 있는 분야 설명을 무시하고 전부 다시 생성             |
 
 - 읽는 파일: `ncs_job_titles.csv`(직업), `ncs_job_titles_map.csv`(직업→세분류), `ncs_clpos_unit.csv`(세분류→대분류·중분류)
 
 ## 지식 그래프 구축 (`app/graph`)
 
 ### 준비
+
 1. `backend/.env`에 아래 세 값을 적는다. 형식은 `.env.example`을 참고한다.
    ```
    OPENAI_API_KEY=...
@@ -82,11 +89,13 @@ python -m app.job_import             # DB에 직업 및 직업 분야 테이블 
 3. 입력 데이터가 `backend/input/`에 있어야 한다 (`courses.json`, `ncs_*.csv`). 과목 분야를 붙이려면 `backend/input/fields/field_top.csv`도 필요하다(아래 "과목 분야 연결").
 
 ### 공통 설정 파일 (`app/helpers`)
+
 - `app/helpers/config.py`: 입력·출력 폴더 경로(`backend/input`, `backend/output`), 노드·엣지 스키마, 파일 경로 함수.
 - `app/helpers/env.py`: `.env`(또는 환경변수)에서 `OPENAI_API_KEY`, `EMBED_MODEL`, `JUDGE_MODEL`을 읽는 함수.
 - `app/graph`의 각 단계가 `from app.helpers.config import ...`처럼 불러 쓴다. 그래서 `python -m app.graph.xxx`는 항상 `backend/`에서 실행한다.
 
 ### 실행
+
 `backend/` 폴더에서 실행한다.
 
 ```
@@ -96,14 +105,14 @@ python -m app.graph.run         # 뼈대(nodes, edges)는 이미 있다고 보�
 
 옵션 (두 명령 공통)
 
-| 옵션 | 설명 |
-| --- | --- |
-| `--test` | 시험 모드. 입력 과목 중 시드 42로 고른 30과목만 처리하고 결과를 `_test` 파일과 `export/sample/`에 저장 |
-| `--sample-size N` | `--test`로 고르는 과목 수(기본 30, 시드 42와 선정 규칙은 그대로). 지정하면 자동으로 시험 모드가 됨 |
-| `--courses 코드…` | 지정한 과목만 처리(retrieve에 넘김). 자동으로 시험 모드가 되고 `--sample-size`보다 우선 |
-| `--from 단계명` | 이 단계부터 끝까지 실행 |
-| `--only 단계명` | 이 단계 하나만 실행 |
-| `--yes` | assign_fields, judge, verify 전 비용 확인 질문 생략 |
+| 옵션              | 설명                                                                                                   |
+| ----------------- | ------------------------------------------------------------------------------------------------------ |
+| `--test`          | 시험 모드. 입력 과목 중 시드 42로 고른 30과목만 처리하고 결과를 `_test` 파일과 `export/sample/`에 저장 |
+| `--sample-size N` | `--test`로 고르는 과목 수(기본 30, 시드 42와 선정 규칙은 그대로). 지정하면 자동으로 시험 모드가 됨     |
+| `--courses 코드…` | 지정한 과목만 처리(retrieve에 넘김). 자동으로 시험 모드가 되고 `--sample-size`보다 우선                |
+| `--from 단계명`   | 이 단계부터 끝까지 실행                                                                                |
+| `--only 단계명`   | 이 단계 하나만 실행                                                                                    |
+| `--yes`           | assign_fields, judge, verify 전 비용 확인 질문 생략                                                    |
 
 단계 순서: `build_ncs` → `build_courses` → `make_chunks` → `build_fields` → `assign_fields` → `embed` → `retrieve` → `judge` → `verify` → `aggregate` → `export`
 (`run`은 `assign_fields`부터. `build_fields`는 `input/fields/field_top.csv`가 없으면 건너뛰고, `assign_fields`는 field 노드가 없으면 건너뛴다)
@@ -113,25 +122,28 @@ python -m app.graph.run         # 뼈대(nodes, edges)는 이미 있다고 보�
 - 단계가 실패하면 원인을 고친 뒤 `--from 실패한단계`로 다시 실행한다.
 
 #### 샘플 과목만 돌리기
+
 새 입력으로 몇 과목만 확인하고 싶으면 과목코드를 지정한다. `--courses`를 쓰면 자동으로 시험 모드가 되어 결과가 `_test` 파일과 `export/sample/`에 저장되고 전체 결과는 덮어쓰지 않는다(이전 `_test` 결과는 덮어쓰므로 필요하면 복사해 둔다).
 
 ```
 python -m app.graph.run --courses V021005 W080026 Y030018
 ```
+
 - 뼈대(`build_ncs`, `build_courses`, `make_chunks`)가 새 입력으로 만들어져 있어야 한다. 처음이면 `run_all --courses …`를 쓴다.
 - judge와 verify 직전에 호출 수·토큰 규모를 보여 주고 y/N을 묻는다. 시험 모드의 판단 결과는 `work/judge_cache_test.jsonl`, `work/verify_cache_test.jsonl`에 쌓이며, 같은 과목은 다시 돌려도 새 호출이 없다.
 - `--test`만 쓰면 코드에 정해진 규칙(전공/기타에서 시드 42로 30과목)으로 고른다. 과목 수는 `--sample-size N`으로 바꾼다(예: `run --sample-size 10`). 같은 시드라서 N을 늘려도 앞서 고른 과목이 그대로 들어간다(N이 30보다 크면 전공/기타 30개 뒤에 다른 구분의 과목이 더해진다). `--courses`를 함께 쓰면 `--courses`가 우선이고 `--sample-size`는 무시된다.
 
 ### 과목 분야 연결 (`build_fields`, `assign_fields`)
+
 모든 과목이 상위 분야 하나에 속하게 한다. 분야 목록은 사람이 정하고(`input/fields/field_top.csv`), 과목에 분야를 붙이는 일은 LLM(`JUDGE_MODEL`)이 한다.
 
 입력 파일(`backend/input/fields/`, git에는 올라가지 않음)
 
-| 파일 | 설명 |
-| --- | --- |
-| `field_top.csv` | 분야 목록(확정본). 열: `field_id`, `이름`, `정의`, …, `내 수정`. `내 수정` 칸에 적으면 그 값이 분야 이름이 된다. 분야를 더하거나 빼면 `field_id` 행만 고친다(코드는 그대로) |
-| `field_override.csv` | (선택) 사람이 확정한 과목 분야. 열 `과목코드`, `내 선택(분야 id)`. LLM 결과보다 항상 우선하고 재실행해도 안 덮인다. `output/reports/field_review.csv`의 `내 선택(분야 id)` 칸을 채워 이 이름으로 저장하면 된다 |
-| `course_field_draft.csv` | (선택) 정확도 비교용 초안. 있으면 초안과의 일치율과 혼동표를 낸다(초안은 정답이 아니라 비교 기준) |
+| 파일                     | 설명                                                                                                                                                                                                           |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `field_top.csv`          | 분야 목록(확정본). 열: `field_id`, `이름`, `정의`, …, `내 수정`. `내 수정` 칸에 적으면 그 값이 분야 이름이 된다. 분야를 더하거나 빼면 `field_id` 행만 고친다(코드는 그대로)                                    |
+| `field_override.csv`     | (선택) 사람이 확정한 과목 분야. 열 `과목코드`, `내 선택(분야 id)`. LLM 결과보다 항상 우선하고 재실행해도 안 덮인다. `output/reports/field_review.csv`의 `내 선택(분야 id)` 칸을 채워 이 이름으로 저장하면 된다 |
+| `course_field_draft.csv` | (선택) 정확도 비교용 초안. 있으면 초안과의 일치율과 혼동표를 낸다(초안은 정답이 아니라 비교 기준)                                                                                                              |
 
 ```
 python -m app.graph.build_fields                              # field 노드 만들기(무료)
@@ -148,16 +160,18 @@ python -m app.graph.run_all --only assign_fields              # 파이프라인�
 - 결과: `nodes/field.parquet`, `edges/course_field_primary.parquet`(과목 → 분야, `source`가 `llm` 또는 `human`)
 
 ### 결과 (`backend/output/`)
+
 - 저장 형식은 **parquet**이다(`pyarrow` 필요, `pip install -r requirements.txt`). 파이썬에서는 `pandas.read_parquet(경로)`나 `app.graph.io_utils.read_rows(경로)`로 읽는다. 열 타입은 `app/helpers/config.py`의 `types`에 정해 두었다.
 - 예외: 판단 캐시(`work/judge_cache*.jsonl`, `work/verify_cache*.jsonl`, `work/field_cache.jsonl`)와 임베딩 `work/embeddings/*/ids.jsonl`은 jsonl이다. 캐시는 호출이 끝날 때마다 한 줄씩 이어 써서 중간에 멈춰도 비용이 남아 있어야 하기 때문이다.
 - `nodes/`, `edges/`: 노드와 엣지 (parquet). 분야는 `nodes/field.parquet`, `edges/course_field_primary.parquet`
-- `export/`: 합친 `nodes.parquet`(type, key, properties)·`edges.parquet`(type, source_type, source, target_type, target, properties)와 `manifest.json` 3개만 저장한다(`--test`는 `export/sample/`). `properties`는 JSON 문자열이라 속성을 열로 보려면 `type`으로 거른 뒤 풀어 쓴다. 예전 버전이 만든 종류별 `nodes_<종류>.parquet`·`edges_<종류>.parquet`는 더 이상 만들지 않으며 폴더에 남아 있으면 직접 지운다.
+- `export/`: 합친 `nodes.parquet`(type, key, properties)·`edges.parquet`(type, source*type, source, target_type, target, properties)와 `manifest.json` 3개만 저장한다(`--test`는 `export/sample/`). `properties`는 JSON 문자열이라 속성을 열로 보려면 `type`으로 거른 뒤 풀어 쓴다. 예전 버전이 만든 종류별 `nodes*<종류>.parquet`·`edges\_<종류>.parquet`는 더 이상 만들지 않으며 폴더에 남아 있으면 직접 지운다.
 - 예전 jsonl 결과를 parquet으로 옮기려면 `python -m app.graph.convert_to_parquet`(원본은 지우지 않고 값을 전부 비교한다). 새로 만들 거면 필요 없다.
 - `reports/`: 단계별 리포트 (parquet)
 - `work/`: `chunks.parquet`, `candidates*.parquet`, 임베딩과 judge·verify 캐시 등 중간 산출물
 - `viz/`: 개발용 그래프 뷰어가 읽는 `graph.json` (아래 `viz_export`로 생성)
 
 ## 로드맵 배치 (`app/batch`)
+
 직업마다 직무 → 과목(CRAG) → 기본 로드맵을 만들어 DB에 저장하고, 결과를 JSON 파일로 남긴다.
 DB 만들기, 직업 적재, 지식 그래프 구축을 먼저 한 뒤 `backend/` 폴더에서 실행한다.
 
@@ -171,11 +185,13 @@ python -m app.batch.build_links                       # DB의 직업 전부
 - 처음부터 다시 분석하려면 `mysql < db/schema.sql` → `python -m app.job_import --no-llm` 후 실행한다
 
 ### 결과
+
 - DB: `job_duties`, `duty_courses`, `roadmaps`, `roadmap_courses`, `job_tracks`
 - 파일: `output/roadmap/직업이름.json` (직업마다 1개, `/` 같은 글자는 `_`로 바뀜)
   - 직무 → 과목, 추천 트랙, 학기별 로드맵, CRAG 근거(판정, 웹 검색어, 근거 목록)
 
 ### 웹에서 보기
+
 ```bash
 start tests/roadmap_viewer.html
 ```
@@ -188,6 +204,7 @@ start tests/roadmap_viewer.html
 그래프 품질을 눈으로 확인하는 개발용 페이지다. 학생용 `frontend`(5173), FastAPI(8000)와 따로 돌아간다.
 
 ### 실행
+
 `backend/` 폴더에서 실행한다.
 
 ```
@@ -203,7 +220,38 @@ python -m http.server 8100         # 정적 파일 서버 켜기
 - `edges/course_element.parquet`, `edges/course_unit.parquet`이 아직 없으면 `work/judge_cache.jsonl`의 2점 이상으로 임시 통합 엣지를 만든다. 어느 쪽을 썼는지는 오른쪽 패널의 범례 아래에 표시된다.
 
 ### 화면
-| 페이지 | 설명 |
-| --- | --- |
+
+| 페이지       | 설명                                                                                                                                       |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | `index.html` | 개요. 왼쪽부터 트랙, 과목 / 통합 영역 / 능력단위, 세분류, 직업 순으로 고정 배치. 능력단위를 클릭하면 요소가 펼쳐지고, 다시 클릭하면 접힌다 |
-| `ego.html` | 상세. 과목·직업·능력단위 하나를 중심으로 과목→요소 판정(점수·근거)까지 그린다. 개요의 상세 패널에서 "상세 그래프 열기"로 들어간다 |
+| `ego.html`   | 상세. 과목·직업·능력단위 하나를 중심으로 과목→요소 판정(점수·근거)까지 그린다. 개요의 상세 패널에서 "상세 그래프 열기"로 들어간다          |
+
+## 최종 전체 파이프라인 실행 (`app/run_pipeline.py`)
+
+지식그래프 만들기 → 직업 목록 넣기 → 로드맵 배치 순서로 실행.
+DB를 만든 뒤(명령어 위에) `backend/` 폴더에서 실행.
+`backend/` 폴더에서 실행한다. 결과는 DB와 `output/roadmap/직업이름.json`에 저장되고, `start tests/roadmap_viewer.html`로 볼 수 있다.
+
+```bash
+python -m app.run_pipeline                                 # 전체: input 전체 그래프 → 직업 전부 → 로드맵 전부
+python -m app.run_pipeline --test                          # 테스트: 시험 그래프(과목 30개) → 그 그래프에 있는 직업만
+python -m app.run_pipeline --test --job "인공지능 개발자"   # 테스트: 직업 1개
+python -m app.run_pipeline --test --sample 5`            # 테스트: 랜덤 직업 1개
+python -m app.run_pipeline --only batch --sample 5        # 지식그래프 생성 없이 로드맵 생성만
+```
+
+| 옵션                                            | 설명                                                                  |
+| ----------------------------------------------- | --------------------------------------------------------------------- |
+| `--test`                                        | 테스트 모드: `run_all --test`, 배치는 `--job`이 없으면 `--graph-only` |
+| `--job`, `--graph-only`, `--finder`, `--linker` | 배치 단계에 그대로 넘김                                               |
+| `--from 단계`                                   | 이 단계부터 끝까지 (`graph`, `jobs`, `batch`)                         |
+| `--only 단계`                                   | 이 단계 하나만                                                        |
+| `--yes`                                         | 지식그래프 단계의 확인 질문(y/N)을 하지 않음                          |
+| `--dry-run`                                     | 실행할 명령만 보여 주고 끝                                            |
+
+- 단계: `app.graph.run_all` → `app.job_import --no-llm` → `app.batch.build_links`
+- 전체 그래프는 input의 모든 과목을 LLM으로 판단해서 비용·시간이 크다 (그래프 단계에서 비용을 보여 주고 y/N을 묻는다)
+- 한 단계가 실패하면 거기서 멈추고, 다시 시작할 `--from` 명령을 알려 준다
+- 이미 분석한 직업은 CRAG를 다시 돌리지 않고 로드맵만 다시 저장한다. 처음부터 다시 하려면 먼저 `mysql < db/schema.sql`
+- `--dry-run`을 붙이면 실행할 명령만 보여 준다
+  `--seed 42`를 붙이면 랜덤 5개가 매번 같다 (예: `--sample 5 --seed 42`)준다

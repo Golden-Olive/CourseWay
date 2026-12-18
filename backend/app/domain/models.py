@@ -66,6 +66,10 @@ class DutyCourseLink:
 #   - weight     : 직업의 직무들과의 기여도 중 최고값 0~1 (낮을수록 먼저 옮김)
 #   - reason     : 로드맵에 들어간 이유 (직업 관련, 교양필수, 트랙 전필/전기/전선, 선수)
 #   - prefer     : 학년 없는 과목을 넣을 때 먼저 찾아볼 학기 범위 (예: (5, 8) = 3~4학년)
+#   - term       : 개설 학기 1(봄) / 2(가을), 두 학기 다 열리거나 모르면 None
+#                  → 1이면 1-1, 2-1 ... 같은 1학기에만, 2면 2학기에만 넣을 수 있음
+#   - flexible   : 아무 학기에나 넣을 수 있음 (교양필수)
+#   - fixed      : semester_no에 고정, 학기 배치에서 옮기지 않음 (영어커뮤니케이션)
 # ======================================================================
 @dataclass(frozen=True)
 class RoadmapCourse:
@@ -76,3 +80,6 @@ class RoadmapCourse:
     weight: float = 0.0
     reason: str = ""
     prefer: tuple[int, int] = (1, 8)
+    term: int | None = None
+    flexible: bool = False
+    fixed: bool = False

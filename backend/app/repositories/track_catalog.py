@@ -90,6 +90,11 @@ class TrackCatalog:
         """과목 → [(트랙 코드, 이수구분, 개설 학기)]"""
         return list(self._by_course.get(course_code, []))
 
+    def offer_term(self, course_code: str) -> int | None:
+        """개설 학기: 1학기만 열리면 1, 2학기만이면 2, 두 학기 다 열리거나 모르면 None"""
+        terms = {t for _, _, t in self._by_course.get(course_code, []) if t}
+        return terms.pop() if len(terms) == 1 else None
+
     def liberal_required(self) -> list[TrackCourse]:
         """교양필수 과목 (이수구분 교필)"""
         seen, out = set(), []
