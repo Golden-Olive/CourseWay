@@ -1,6 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from .server.api.routers.search import router as search_router
 from .server.api.routers.crag import router as crag_router
 from .server.api.routers.roadmap import router as roadmap_router
 from .server.core.logging import setup_logging
@@ -24,3 +25,4 @@ def health():
 
 app.include_router(roadmap_router)
 app.include_router(crag_router)
+app.include_router(search_router)

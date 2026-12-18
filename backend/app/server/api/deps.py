@@ -5,6 +5,8 @@
 - CRAG 파이프라인은 /crag API가 처음 호출될 때 만들어짐
   (그래서 OpenAI 키가 없어도 서버는 켜지고, 로드맵 API는 동작함)
 - 실시간 분석기(RoadmapBuildService)도 처음 분석할 때 실제 분석기를 만듦
+- 검색(SearchService)은 /search API가 처음 호출될 때 만들어짐
+  (CRAG 부분은 처음 지식그래프 질문이 올 때 그래프 파일을 읽음)
 """
 from functools import lru_cache
 
@@ -14,6 +16,7 @@ from ...crag.pipeline import CRAGPipeline
 from ...crag.run import build_pipeline
 from app.repositories.roadmap_repository import RoadmapRepository, create_roadmap_repository
 from ..services.build_service import RoadmapBuildService
+from app.search import CachedSearchService, build_search_service
 from ..services.roadmap_service import RoadmapService
 
 
@@ -60,3 +63,43 @@ def _build_service_for(repo: RoadmapRepository) -> RoadmapBuildService:
 
 def get_build_service(repo: RoadmapRepository = Depends(get_repository)) -> RoadmapBuildService:
     return _build_service_for(repo)
+
+
+# ======================================================================
+# 검색
+#   - 저장소: DB (검색용 읽기 저장소)
+#   - CRAG: 평가를 한 번에 묶는 평가기(BatchRelevanceEvaluator)로 따로 조립 (배치는 기존 평가기 그대로)
+#   - 서버 전체에서 1개만 만듦 → 같은 질문 답 저장(캐시)을 공유
+# ======================================================================
+@lru_cache
+def _build_search_service() -> CachedSearchService:
+    from ...crag.config import CRAGConfig
+    from ...crag.evaluator import BatchRelevanceEvaluator
+    from ...crag.graph_retriever import GraphRetriever
+    from ...crag.llm import OpenAILLM
+    from ...crag.web_search import DuckDuckGoRetriever
+    from app.repositories.db_search_repository import DBSearchRepository
+    from app.repositories.graph_repository import get_graph
+    from app.repositories.roadmap_repository import create_db_engine
+
+    config = CRAGConfig()
+    llm = OpenAILLM(model=config.llm_model)
+    web = DuckDuckGoRetriever(max_results=config.web_max_results)
+
+    def pipeline_factory() -> CRAGPipeline:
+        return CRAGPipeline(
+            graph_retriever=GraphRetriever(get_graph(), top_k=config.graph_top_k),
+            web_retriever=web,
+            evaluator=BatchRelevanceEvaluator(llm),
+            llm=llm,
+            config=config,
+        )
+
+    return build_search_service(DBSearchRepository(create_db_engine()), llm, web, pipeline_factory)
+
+
+def get_search_service() -> CachedSearchService:
+    try:
+        return _build_search_service()
+    except RuntimeError as e:          # 예: OPENAI_API_KEY 또는 DB 접속 정보가 없음
+        raise HTTPException(status_code=503, detail=str(e))

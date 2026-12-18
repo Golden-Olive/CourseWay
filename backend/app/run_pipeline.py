@@ -3,11 +3,14 @@
 순서
 1. graph : python -m app.graph.run_all           (input 전체로 지식그래프 만들기, OpenAI 비용 → judge·verify 전에 y/N 물음)
 2. jobs  : python -m app.job_import --no-llm     (직업·직업 분야를 DB에 넣기)
-3. batch : python -m app.batch.build_links       (DB 직업 전부: 직무 → 과목 → 로드맵 → DB 저장 + output/roadmap/직업이름.json)
+3. base  : python -m app.batch.base_data         (직무·과목·트랙·이수구분·권장 학기·선수 과목 전체를 DB에 넣기, 검색용)
+                                                  * 과목 설명 요약에 LLM 사용 (이미 요약한 과목은 캐시)
+4. batch : python -m app.batch.build_links       (DB 직업 전부: 직무 → 과목 → 로드맵 → DB 저장 + output/roadmap/직업이름.json)
 
 테스트 모드 (--test)
 - 그래프: run_all --test (시드 42로 고른 과목 30개만, output/export/sample)
 - 배치: --job으로 직업을 고르거나, 안 고르면 시험 그래프에 있는 직업만 (--graph-only)
+- 기본 데이터 전체 적재(base)는 건너뜀 (배치가 필요한 것만 넣음). 넣고 싶으면 --only base
 
 - 각 단계는 원래 명령을 그대로 하위 프로세스로 실행 (기존 코드는 안 바뀜, 따로 실행해도 됨)
 - 한 단계가 실패하면 거기서 멈춤
@@ -30,8 +33,9 @@ import time
 
 from app.helpers.config import BACKEND_DIR
 
-STEPS = ["graph", "jobs", "batch"]
-STEP_NAMES = {"graph": "지식그래프 만들기", "jobs": "직업 목록 넣기", "batch": "배치 (CRAG → 로드맵 → DB 저장)"}
+STEPS = ["graph", "jobs", "base", "batch"]
+STEP_NAMES = {"graph": "지식그래프 만들기", "jobs": "직업 목록 넣기",
+              "base": "기본 데이터 전체 적재 (직무·과목·트랙·학기·선수 과목)", "batch": "배치 (CRAG → 로드맵 → DB 저장)"}
 
 
 def build_commands(args) -> dict[str, list[str]]:
@@ -55,6 +59,7 @@ def build_commands(args) -> dict[str, list[str]]:
     return {
         "graph": graph,
         "jobs": ["app.job_import", "--no-llm"],
+        "base": ["app.batch.base_data"],
         "batch": batch,
     }
 
@@ -62,9 +67,10 @@ def build_commands(args) -> dict[str, list[str]]:
 def selected_steps(args) -> list[str]:
     if args.only:
         return [args.only]
-    if args.from_step:
-        return STEPS[STEPS.index(args.from_step):]
-    return list(STEPS)
+    steps = STEPS[STEPS.index(args.from_step):] if args.from_step else list(STEPS)
+    if args.test:
+        steps = [s for s in steps if s != "base"]     # 테스트 모드는 전체 적재 안 함 (배치가 필요한 것만 넣음)
+    return steps
 
 
 def main() -> None:

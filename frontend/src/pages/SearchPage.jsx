@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { findAnswer, newConversation } from '../features/search/searchService.js'
+import { askSearch, newConversation } from '../features/search/searchService.js'
+import { SearchCards } from '../features/search/components/SearchCards.jsx'
 
 // 검색: 질문 전에는 가운데 입력창(시작 화면), 질문하면 대화 화면으로 바뀐다
 const PanelIcon = () => (
@@ -13,9 +14,6 @@ const SendIcon = () => (
 )
 const NewIcon = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5H7a2.5 2.5 0 0 0-2.5 2.5v10A2.5 2.5 0 0 0 7 19.5h10a2.5 2.5 0 0 0 2.5-2.5v-5" /><path d="M17.5 3.5l3 3-7 7H10.5v-3z" /></svg>
-)
-const CapIcon = () => (
-  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5l8-3.5 8 3.5-8 3.5z" /><path d="M7 8.5v5c0 1.5 2.2 3 5 3s5-1.5 5-3v-5" /></svg>
 )
 
 function Composer({ big, placeholder, onSend, autoFocus }) {
@@ -57,26 +55,7 @@ function Answer({ a, onAsk, onRoadmap }) {
           <p>
             {a.text.map((s, i) => (s.em ? <b key={i}>{s.t}</b> : <span key={i}>{s.t}</span>))}
           </p>
-          {a.recommend && (
-            <div className="rec">
-              <div className="rec-head">
-                <span><CapIcon />{a.recommend.title}</span>
-                <button onClick={onRoadmap}>{a.recommend.link} ›</button>
-              </div>
-              <div className="rec-sems">
-                {a.recommend.semesters.map((s) => (
-                  <div className="rec-sem" key={s.term}>
-                    <div className="rec-term">{s.term}<small>{s.courses.length}과목</small></div>
-                    <ul>
-                      {s.courses.map((c) => (
-                        <li key={c.name}>{c.name}{c.tag && <em>{c.tag}</em>}</li>
-                      ))}
-                    </ul>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
+          <SearchCards cards={a.cards} onRoadmap={onRoadmap} />
         </div>
         {a.followUps?.length > 0 && (
           <div className="follow">
@@ -100,26 +79,50 @@ export default function SearchPage({ user, seed, conversations, setConversations
   const active = conversations.find((c) => c.id === activeId)
   const messages = active?.messages ?? []
 
-  // 질문을 대화에 붙이고(대화가 없으면 새로 만든다), 잠시 뒤 답을 채운다. 이어서 물은 대화는 목록 맨 위로 올린다
+  // 대화 하나의 메시지 하나를 바꾼다
+  function updateMessage(convId, index, change, context) {
+    setConversations((list) =>
+      list.map((c) =>
+        c.id !== convId
+          ? c
+          : { ...c, context: context ?? c.context, messages: c.messages.map((m, i) => (i === index ? { ...m, ...change } : m)) },
+      ),
+    )
+  }
+
+  // 서버(POST /search)에 물어 답 하나를 채운다. 기다리는 동안에는 loading으로 "답을 찾는 중"을 보여 준다
+  // - 대화마다 서버 context(이어 묻기 값, 예: "3학년은요?"의 직업)를 따로 저장한다
+  async function fill(convId, index, q, context) {
+    updateMessage(convId, index, { loading: true })
+    const answer = await askSearch(q, context)
+    updateMessage(convId, index, { answer, loading: false }, answer.context)
+  }
+
+  // 질문을 대화에 붙이고(대화가 없으면 새로 만든다), 서버 답이 오면 채운다. 이어서 물은 대화는 목록 맨 위로 올린다
+  // 앞 답을 기다리는 동안에는 같은 대화에 새 질문을 받지 않는다 (이어 묻기 context가 꼬이지 않게)
   function ask(q) {
+    if (active?.messages.some((m) => m.loading)) return
     const conv = active ?? newConversation(q)
     const index = conv.messages.length
     setConversations((list) => [
-      { ...conv, group: '오늘', messages: [...conv.messages, { question: q, answer: null }] },
+      { ...conv, group: '오늘', messages: [...conv.messages, { question: q, answer: null, loading: true }] },
       ...list.filter((c) => c.id !== conv.id),
     ])
     setActiveId(conv.id)
     setOpen(true)
-    setTimeout(() => {
-      setConversations((list) =>
-        list.map((c) => (c.id === conv.id ? { ...c, messages: c.messages.map((m, i) => (i === index ? { ...m, answer: findAnswer(q) } : m)) } : c)),
-      )
-    }, 700)
+    fill(conv.id, index, q, conv.context ?? null)
   }
 
+  // 대화를 다시 연다: 기록만 보여 주고 서버에 새로 묻지 않는다 (이어서 물으려면 아래 입력창 사용)
   function openConversation(id) {
     setActiveId(id)
     setOpen(true)
+  }
+
+  // 답이 저장되지 않은 질문(샘플 대화)을 사용자가 눌렀을 때만 다시 묻는다
+  function retry(index) {
+    if (!active || active.messages.some((m) => m.loading)) return
+    fill(active.id, index, active.messages[index].question, active.context ?? null)
   }
 
   function startNew() {
@@ -180,12 +183,20 @@ export default function SearchPage({ user, seed, conversations, setConversations
             {messages.map((m, i) => (
               <div className="s-turn" key={i}>
                 <div className="q"><div>{m.question}</div></div>
-                {m.answer ? (
+                {m.loading ? (
+                  <div className="ans">
+                    <div className="ans-av" aria-hidden="true" />
+                    <div className="ans-bubble typing" aria-label="답변을 찾는 중"><i /><i /><i /></div>
+                  </div>
+                ) : m.answer ? (
                   <Answer a={m.answer} onAsk={ask} onRoadmap={onRoadmap} />
                 ) : (
                   <div className="ans">
                     <div className="ans-av" aria-hidden="true" />
-                    <div className="ans-bubble typing" aria-label="답변을 찾는 중"><i /><i /><i /></div>
+                    <div className="ans-bubble s-empty">
+                      <p>저장된 답이 없어요.</p>
+                      <button onClick={() => retry(i)}>이 질문 다시 묻기</button>
+                    </div>
                   </div>
                 )}
               </div>

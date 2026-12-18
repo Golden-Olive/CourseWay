@@ -6,9 +6,11 @@
 1. BaseDataWriter (배치가 씀, 기본)
    - 저장 직전에 이번 결과가 가리키는 직무·과목·트랙만 파일에서 읽어서 DB에 넣음
    - 과목을 넣을 때 그 과목이 속한 트랙과 이수구분(course_tracks)도 같이 넣음 (화면 필수 표시용)
-2. load_base_data (전체 적재, 지금은 배치가 안 씀)
-   - 나중에 사용자 기능(들은 과목 체크, 트랙 선택)을 만들 때 전체 목록이 필요하면 실행
-   - 아래 표 전부를 파일 전체로 채움
+   - 과목의 권장 학기(curriculum_courses)와 선수 과목(course_prerequisites)도 같이 넣음 (검색의 과목 정보·트랙 카드용)
+     * 선수 과목은 두 과목이 모두 DB에 있을 때만 들어감 (나중에 선수 과목이 들어오면 그때 연결)
+2. load_base_data (전체 적재)
+   - run_pipeline 전체 실행에서 배치 전에 한 번 실행 (검색이 모든 직무·과목·트랙을 DB에서 찾을 수 있게)
+   - 아래 표 전부를 파일 전체로 채움 (선수 과목 포함)
 
 input·그래프 파일 → DB (그래프 파일은 .parquet 우선, 없으면 .jsonl)
 - jobs는 넣지 않음 → 팀원 코드 python -m app.job_import 가 넣음 (먼저 실행해야 함)
@@ -23,7 +25,7 @@ input·그래프 파일 → DB (그래프 파일은 .parquet 우선, 없으면 .
                       * 이수구분 → category: 전필 → 전공필수, 교필 → 교양필수,
                         전선·전기·MD전선·복전선 → 전공선택, 선필교·일교 → 교양선택, 그 외 → 일반선택
                       * 같은 과목·트랙이 여러 번 있으면 필수 쪽을 남김
-- curriculum_courses← output/nodes/course.jsonl의 target_year (학년 1~4)
+- curriculum_courses← output/nodes/course.jsonl의 target_year (학년 1~4), 적용 연도는 load_curriculum_year (하드코딩 없음)
                     + output/edges/course_track.jsonl의 semester (개설 학기 20261 / 20262)
                       * semester_no = (학년 - 1) × 2 + 학기  (예: 3학년 1학기 → 5 = 3-1)
                       * 두 학기 다 열리면 1학기 기준
@@ -32,16 +34,16 @@ input·그래프 파일 → DB (그래프 파일은 .parquet 우선, 없으면 .
 여러 번 실행해도 됨 (같은 code는 이름만 갱신, 새 것만 추가)
 실행: backend 폴더에서
     python -m app.batch.build_links ...   # 필요한 것만 저장 직전에 자동으로 넣음 (BaseDataWriter)
-    python -m app.batch.base_data         # 전체 적재 (지금은 필요 없음)
+    python -m app.batch.base_data         # 전체 적재 (직무·과목·트랙·이수구분·권장 학기·선수 과목)
+    python -m app.batch.base_data --curriculum   # DB에 있는 과목의 권장 학기·선수 과목만 채움
 """
-import csv
 import logging
-from pathlib import Path
 
 from sqlalchemy import bindparam, text
 
 from app.helpers.config import DATA_DIR, GRAPH_DIR
 from app.repositories.graph_files import read_rows
+from app.repositories.ncs_files import NCS_FILES, read_csv   # NCS 파일 읽기 (검색과 같이 씀)
 from app.repositories.roadmap_repository import create_db_engine
 
 logger = logging.getLogger(__name__)
@@ -50,20 +52,16 @@ INPUT_DIR = DATA_DIR       # backend/input
 OUTPUT_DIR = GRAPH_DIR     # backend/output
 
 TEMP_DEPARTMENT = "임시학과"
-CURRICULUM_YEAR = 2026
 
 
 # ======================================================================
 # 파일 읽기
 # ======================================================================
-def read_csv(path: Path) -> list[dict]:
-    with open(path, encoding="utf-8-sig", newline="") as f:
-        return list(csv.DictReader(f))
 
 
 def load_duties() -> list[dict]:
     duties: dict[str, dict] = {}
-    for name in ("ncs_clpos_unit.csv", "ncs_ksa_ability_attitude.csv"):
+    for name in NCS_FILES:
         for r in read_csv(INPUT_DIR / name):
             code = r["세분류코드"].strip()
             if code and code not in duties:
@@ -75,6 +73,8 @@ def load_duties() -> list[dict]:
                     "minor": r["소분류"].strip() or None,
                 }
     return list(duties.values())
+
+
 
 
 def to_credit(value) -> int | None:
@@ -104,6 +104,29 @@ def to_year(value) -> int | None:
     except (TypeError, ValueError):
         return None
     return n if 1 <= n <= 4 else None
+
+
+# ----------------------------------------------------------------------
+# 교육과정 적용 연도 (curriculum_courses.curriculum_year) — 연도를 코드에 박지 않음
+#   1. backend/.env의 CURRICULUM_YEAR가 있으면 그 값 (직접 정할 때)
+#   2. 없으면 데이터의 개설 학기(course_track의 semester, 예: 20261 → 2026)에서 가장 최근 연도
+#   3. 데이터에도 없으면 올해
+#   → 2027년 데이터(20271, 20272)로 그래프를 다시 만들면 자동으로 2027로 저장됨
+# ----------------------------------------------------------------------
+def load_curriculum_year() -> int:
+    from datetime import date
+
+    from app.helpers.env import load_env_value
+
+    value = (load_env_value("CURRICULUM_YEAR") or "").strip()
+    if value.isdigit():
+        return int(value)
+    years = {
+        int(str(r.get("semester"))[:4])
+        for r in read_rows(OUTPUT_DIR / "edges" / "course_track")
+        if str(r.get("semester") or "")[:4].isdigit()
+    }
+    return max(years) if years else date.today().year
 
 
 def load_semesters() -> dict[str, int]:
@@ -213,12 +236,13 @@ def seed(conn, summarizer=None) -> None:
     logger.info("course_tracks: %d개 (필수 %d개)", len(course_tracks),
                 sum(1 for r in course_tracks if r["category"] in ("전공필수", "교양필수")))
 
+    year = load_curriculum_year()
     conn.execute(
         text("DELETE FROM curriculum_courses WHERE department_id = :dept AND curriculum_year = :year"),
-        {"dept": dept_id, "year": CURRICULUM_YEAR},
+        {"dept": dept_id, "year": year},
     )   # 예전 임시 학기(1-1, 1-2)가 남지 않게 지우고 새로 넣음
     rows = [
-        {"dept": dept_id, "year": CURRICULUM_YEAR, "course": course_ids[code], "sem": sem}
+        {"dept": dept_id, "year": year, "course": course_ids[code], "sem": sem}
         for code, sem in load_semesters().items()
         if code in course_ids
     ]
@@ -231,6 +255,7 @@ def seed(conn, summarizer=None) -> None:
         rows,
     )
     logger.info("curriculum_courses: %d개 (학년 없는 과목 %d개는 뺌)", len(rows), len(course_ids) - len(rows))
+    logger.info("course_prerequisites: %d개", _save_prerequisites(conn, load_prerequisites()))
 
 
 # ======================================================================
@@ -246,6 +271,9 @@ class BaseDataWriter:
         self._duties: dict[str, dict] | None = None
         self._courses: dict[str, dict] = {}
         self._course_tracks: dict[str, list[tuple[str, str]]] = {}   # 과목 → [(트랙 이름, category)]
+        self._semesters: dict[str, int] = {}                         # 과목 → semester_no 1~8 (학년 없는 과목은 없음)
+        self._prereqs: dict[str, set[str]] = {}                      # 과목 → 선수 과목 code
+        self._year = 0                                               # 교육과정 적용 연도 (load_curriculum_year)
         self._done_duties: set[str] = set()
         self._done_courses: set[str] = set()
         self._done_tracks: set[str] = set()
@@ -257,6 +285,9 @@ class BaseDataWriter:
         self._courses = {c["code"]: c for c in load_courses()}
         for code, track, category in load_course_tracks():
             self._course_tracks.setdefault(code, []).append((track, category))
+        self._semesters = load_semesters()
+        self._prereqs = load_prerequisites()
+        self._year = load_curriculum_year()
         if self._engine is None:
             self._engine = create_db_engine()
 
@@ -292,7 +323,7 @@ class BaseDataWriter:
                     ),
                     courses,
                 )
-            if tracks or memberships:
+            if tracks or memberships or courses:
                 conn.execute(text("INSERT IGNORE INTO departments (name) VALUES (:name)"), {"name": TEMP_DEPARTMENT})
                 dept_id = conn.execute(
                     text("SELECT id FROM departments WHERE name = :name"), {"name": TEMP_DEPARTMENT}
@@ -329,6 +360,11 @@ class BaseDataWriter:
                         rows,
                     )
 
+            if courses:
+                _save_curriculum(conn, dept_id, {c["code"]: self._semesters[c["code"]]
+                                                 for c in courses if c["code"] in self._semesters}, self._year)
+                _save_prerequisites(conn, self._prereqs)
+
         self._done_duties.update(d["code"] for d in duties)
         self._done_courses.update(c["code"] for c in courses)
         self._done_tracks.update(tracks)
@@ -353,6 +389,76 @@ class BaseDataWriter:
         return [{**c, "description": saved[c["code"]]} if c["code"] in saved else done[c["code"]] for c in courses]
 
 
+# ----------------------------------------------------------------------
+# 과목 권장 학기 저장 (curriculum_courses, 임시학과 · year 기준)
+#   - semesters: {과목 code: semester_no}, DB에 없는 과목 code는 건너뜀
+#   - year: 교육과정 적용 연도 (load_curriculum_year)
+# ----------------------------------------------------------------------
+def _save_curriculum(conn, dept_id: int, semesters: dict[str, int], year: int) -> int:
+    if not semesters:
+        return 0
+    course_ids = {
+        r.code: r.id for r in conn.execute(
+            text("SELECT code, id FROM courses WHERE code IN :codes").bindparams(bindparam("codes", expanding=True)),
+            {"codes": list(semesters)},
+        )
+    }
+    rows = [{"dept": dept_id, "year": year, "course": course_ids[c], "sem": s}
+            for c, s in semesters.items() if c in course_ids]
+    if rows:
+        conn.execute(
+            text(
+                "INSERT INTO curriculum_courses (department_id, curriculum_year, course_id, semester_no) "
+                "VALUES (:dept, :year, :course, :sem) "
+                "ON DUPLICATE KEY UPDATE semester_no = VALUES(semester_no)"
+            ),
+            rows,
+        )
+    return len(rows)
+
+
+# ----------------------------------------------------------------------
+# 선수 과목 저장 (course_prerequisites)
+#   - prereqs: {과목 code: {선수 과목 code}}, 두 과목이 모두 DB에 있는 것만 넣음
+# ----------------------------------------------------------------------
+def _save_prerequisites(conn, prereqs: dict[str, set[str]]) -> int:
+    codes = set(prereqs) | {p for ps in prereqs.values() for p in ps}
+    if not codes:
+        return 0
+    ids = {
+        r.code: r.id for r in conn.execute(
+            text("SELECT code, id FROM courses WHERE code IN :codes").bindparams(bindparam("codes", expanding=True)),
+            {"codes": list(codes)},
+        )
+    }
+    rows = [{"course": ids[c], "prereq": ids[p]} for c, ps in prereqs.items() for p in ps if c in ids and p in ids and c != p]
+    if rows:
+        conn.execute(
+            text("INSERT IGNORE INTO course_prerequisites (course_id, prereq_course_id) VALUES (:course, :prereq)"),
+            rows,
+        )
+    return len(rows)
+
+
+def load_prerequisites() -> dict[str, set[str]]:
+    """과목 → 선수 과목 code (그래프 과목 파일의 선수 과목 글을 과목 이름과 맞춘 결과, track_catalog와 같은 규칙)"""
+    from app.repositories.track_catalog import load_track_catalog_from
+    cat = load_track_catalog_from(OUTPUT_DIR)
+    return {code: ps for code in cat.courses if (ps := cat.prerequisites(code))}
+
+
+def fill_curriculum() -> None:
+    """이미 DB에 있는 과목의 권장 학기·선수 과목만 채움 (예전 배치가 안 넣었던 DB 보충용, LLM 호출 없음)"""
+    semesters = load_semesters()
+    prereqs = load_prerequisites()
+    with create_db_engine().begin() as conn:
+        conn.execute(text("INSERT IGNORE INTO departments (name) VALUES (:name)"), {"name": TEMP_DEPARTMENT})
+        dept_id = conn.execute(text("SELECT id FROM departments WHERE name = :name"), {"name": TEMP_DEPARTMENT}).scalar_one()
+        n = _save_curriculum(conn, dept_id, semesters, load_curriculum_year())
+        m = _save_prerequisites(conn, prereqs)
+    logger.info("[기본 데이터] 권장 학기 %d개, 선수 과목 %d개를 채움 (DB에 있는 과목만)", n, m)
+
+
 def load_base_data(summarizer=None) -> None:
     """기본 데이터를 한 번에 넣음 (중간에 실패하면 전부 취소)"""
     logger.info("[기본 데이터] 직무·과목·트랙·교육과정을 DB에 넣음")
@@ -362,7 +468,14 @@ def load_base_data(summarizer=None) -> None:
 
 
 def main() -> None:
+    import argparse
+    parser = argparse.ArgumentParser(description="배치 기본 데이터 적재")
+    parser.add_argument("--curriculum", action="store_true", help="DB에 있는 과목의 권장 학기·선수 과목만 채움 (LLM 호출 없음)")
+    args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(message)s")
+    if args.curriculum:
+        fill_curriculum()
+        return
     from .course_summarizer import CourseSummarizer
     load_base_data(CourseSummarizer())
 

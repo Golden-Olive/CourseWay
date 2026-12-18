@@ -1,0 +1,13 @@
+"""질문 종류별 처리 (Strategy): 모두 handle(query) → HandlerResult 또는 None"""
+from .base import Handler
+from .course import CourseInfoHandler
+from .duty import DutyInfoHandler
+from .evidence import KnowledgeHandler, SchoolInfoHandler
+from .job import JobFinderHandler, JobInfoHandler
+from .roadmap import RoadmapHandler, SemesterCoursesHandler
+from .track import TrackCoursesHandler
+
+__all__ = [
+    "Handler", "CourseInfoHandler", "DutyInfoHandler", "KnowledgeHandler", "SchoolInfoHandler",
+    "JobFinderHandler", "JobInfoHandler", "RoadmapHandler", "SemesterCoursesHandler", "TrackCoursesHandler",
+]

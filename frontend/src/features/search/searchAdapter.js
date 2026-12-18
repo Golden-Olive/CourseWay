@@ -1,0 +1,115 @@
+// 서버 응답(POST /search) → 검색 화면이 쓰는 답 형태
+//   { text: [{t, em}], cards: [화면용 카드], followUps: [], sources: [], context, route }
+// 화면용 카드 kind
+//   - semesters : 학기 칸 (학년 추천 과목, 전체 로드맵)
+//   - groups    : 묶음 칸 (트랙 과목: 이수구분별)
+//   - course    : 과목 정보 (이름이 같아도 학수번호마다 따로: variants)
+//   - jobs      : 직업 추천
+//   - profile   : 직업 정보, 직무 정보 (설명 + 이름표 줄 여러 개 + 과목 칸)
+const ROADMAP_LINK = '상상로드에서 전체 보기'
+
+const course = (c) => ({ name: c.name, tag: c.tag || '' })
+
+function toCard(card) {
+  const d = card.data
+  switch (card.type) {
+    case 'semester_courses':
+      return {
+        kind: 'semesters',
+        title: d.title,
+        link: ROADMAP_LINK,
+        semesters: d.semesters.map((s) => ({ term: s.term, courses: s.courses.map(course) })),
+      }
+    case 'roadmap':
+      return {
+        kind: 'semesters',
+        title: `${d.job.name} 로드맵 · 총 ${d.total_credits}학점`,
+        link: ROADMAP_LINK,
+        wide: true,
+        semesters: d.semesters.map((s) => ({ term: s.term, courses: s.courses.map(course) })),
+      }
+    case 'track_courses':
+      return {
+        kind: 'groups',
+        title: `${d.track} 과목`,
+        groups: d.groups.map((g) => ({
+          label: g.category,
+          courses: g.courses.map((c) => ({ name: c.name, tag: c.semester || '' })),
+        })),
+      }
+    case 'course_info':
+      return {
+        kind: 'course',
+        title: d.variants.length > 1 ? `${d.name} · ${d.variants.length}개 (개설 트랙마다 달라요)` : d.name,
+        note: d.picked_by ? `${d.picked_by} 기준 (같은 이름 과목 ${d.total}개 중 ${d.variants.length}개)` : '',
+        variants: d.variants.map((v) => ({
+          key: v.code,
+          label: d.variants.length > 1 ? v.label : '',
+          sub: `${v.code}${v.credits ? ` · ${v.credits}학점` : ''}`,
+          semesters: v.semesters,
+          tracks: v.tracks.map((t) => ({ name: t.track, tag: t.tag || t.category })),
+          prerequisites: v.prerequisites,
+          description: v.description,
+        })),
+      }
+    case 'job_list':
+      return {
+        kind: 'jobs',
+        title: '추천 직업',
+        jobs: d.jobs.map((j) => ({ name: j.name, field: j.field, reason: j.reason, duties: j.duties })),
+      }
+    case 'job_info':
+      return {
+        kind: 'profile',
+        title: `${d.name}${d.field ? ` · ${d.field}` : ''}`,
+        description: d.description,
+        rows: [
+          { label: '직무', items: d.duties },
+          { label: '추천 트랙', items: d.tracks },
+        ],
+        courses: { label: '직업 관련 과목', items: d.courses.map((n) => ({ name: n, tag: '' })) },
+        link: ROADMAP_LINK,
+      }
+    case 'duty_info':
+      return {
+        kind: 'profile',
+        title: `${d.name} 직무`,
+        description: d.path.length ? d.path.join(' > ') : '',
+        rows: [
+          { label: '능력단위', items: d.units },
+          { label: '관련 직업', items: d.jobs },
+        ],
+        courses: { label: '한성대 관련 과목 (기여도)', items: d.courses },
+      }
+    default:
+      return null // choice(되묻기)는 이어서 물어보기 버튼으로 보여 준다
+  }
+}
+
+export function toAnswer(res) {
+  return {
+    text: res.text?.length ? res.text : [{ t: res.answer }],
+    cards: (res.cards ?? []).map(toCard).filter(Boolean),
+    followUps: res.follow_ups ?? [],
+    sources: (res.sources ?? []).filter((s) => s.kind !== 'db'),
+    context: res.context ?? null,
+    route: res.route,
+  }
+}
+
+// mocks/searchAnswers.json 형식(recommend) → 같은 답 형태 (서버가 꺼져 있을 때 데모용)
+export function fromMock(mock) {
+  return {
+    text: mock.text,
+    cards: mock.recommend ? [{ kind: 'semesters', ...mock.recommend }] : [],
+    followUps: mock.followUps ?? [],
+    sources: [],
+    context: null,
+    route: 'mock',
+  }
+}
+
+// 서버 오류일 때 보여 줄 답
+export function errorAnswer(message) {
+  return { text: [{ t: message }], cards: [], followUps: [], sources: [], context: null, route: 'error' }
+}

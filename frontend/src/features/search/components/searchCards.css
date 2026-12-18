@@ -1,0 +1,49 @@
+/* 검색 카드 추가 스타일 (기본 카드 모양 .rec, .rec-sem 은 search.css) */
+.rec + .rec { margin-top: 1rem; }
+/* 칸이 내용 길이만큼 늘어나 말풍선 밖으로 나가지 않게: 칸 최소 폭 0 + 긴 과목명은 줄바꿈 */
+.rec-sems { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.rec-sem { min-width: 0; }
+.rec-sem li { gap: 0.25rem 0.5rem; word-break: keep-all; overflow-wrap: break-word; }
+.rec-sem li em { flex: none; margin-left: auto; } /* 다음 줄로 내려가도 태그는 오른쪽 */
+/* 8학기 로드맵: 4칸으로 촘촘하게 */
+.rec-sems.sc-wide { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.8333rem; }
+.sc-wide .rec-sem { padding: 1rem; }
+.sc-wide .rec-term { font-size: 1.5rem; }
+.sc-wide .rec-sem li { flex-wrap: wrap; font-size: 1.0833rem; } /* 칸이 좁으면 과목명을 자르지 않고 태그를 다음 줄로 */
+.sc-wide .rec-sem li em { font-size: 0.9167rem; padding: 0.1667rem 0.5rem; }
+.sc-empty { margin-top: 0.6667rem; font-size: 1.1667rem; color: #9aa3b5; }
+
+.sc-info { margin-top: 1rem; display: grid; grid-template-columns: max-content 1fr; gap: 0.6667rem 1.3333rem; padding: 1.1667rem 1.3333rem; background: #fff; border-radius: 1rem; font-size: 1.25rem; color: #26304a; }
+.sc-info dt { font-weight: 700; color: #8a95aa; }
+.sc-desc { margin-top: 0.8333rem; font-size: 1.1667rem; line-height: 1.6; color: #5b6375; }
+
+.sc-tags { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.sc-tags span { display: inline-flex; align-items: center; gap: 0.4167rem; padding: 0.1667rem 0.75rem; border-radius: 99rem; background: #e3ecfd; font-size: 1.0833rem; font-weight: 600; color: #0b2a6b; }
+.sc-tags em { font-style: normal; font-weight: 700; color: var(--blue); }
+
+.sc-jobs { list-style: none; margin-top: 1rem; display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.sc-jobs li { padding: 1.1667rem 1.3333rem; background: #fff; border-radius: 1rem; box-shadow: 0 0.1667rem 0.6667rem rgba(15, 91, 232, 0.06); }
+.sc-jobs b { font-size: 1.4167rem; color: var(--ink); }
+.sc-jobs small { margin-left: 0.6667rem; font-size: 1.0833rem; color: #8a95aa; }
+.sc-jobs p { margin: 0.5rem 0 0.6667rem; font-size: 1.1667rem; line-height: 1.5; color: #5b6375; }
+
+
+/* 답이 저장되지 않은 질문 (샘플 대화): 누르면 그때 다시 묻는다 */
+.ans-bubble.s-empty { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.ans-bubble.s-empty p { font-size: 1.3333rem; color: #8a95aa; }
+.ans-bubble.s-empty button { flex: none; padding: 0.5rem 1rem; border: 1px solid #d9e0ec; border-radius: 99rem; background: #fff; font-size: 1.1667rem; font-weight: 600; color: #3d4760; transition: border-color .15s, color .15s; }
+.ans-bubble.s-empty button:hover, .ans-bubble.s-empty button:focus-visible { border-color: var(--blue); color: var(--blue); }
+
+/* 직업·직무 정보 카드: 과목 칸 하나를 가로로 넓게, 과목은 2열 */
+.rec-sems.sc-one { grid-template-columns: minmax(0, 1fr); }
+.sc-one .rec-term { font-size: 1.25rem; }
+.sc-one .rec-sem ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 1.6667rem; }
+
+/* 과목 정보: 같은 이름 과목(학수번호가 다름)을 칸으로 나눔 */
+.sc-note { margin-top: 0.5rem; font-size: 1.0833rem; color: #5b6375; }
+.sc-variant { margin-top: 1rem; }
+.sc-variant + .sc-variant { padding-top: 1rem; border-top: 1px dashed #c9d8f5; }
+.sc-variant-head { display: flex; align-items: baseline; gap: 0.6667rem; }
+.sc-variant-head b { font-size: 1.25rem; color: #0b2a6b; }
+.sc-variant-head small { font-size: 1rem; color: #8a95aa; }
+.sc-variant-head + .sc-info { margin-top: 0.5rem; }
