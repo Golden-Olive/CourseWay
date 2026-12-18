@@ -754,3 +754,72 @@ button.course:hover .ck { border-color: var(--blue); }
 .rm-status.failed::before { background: #d64545; animation: none; }
 @keyframes rm-status-blink { 50% { opacity: .25; } }
 @media (prefers-reduced-motion: reduce) { .rm-status::before { animation: none; } }
+
+/* 직업 선택 창(확정 시안): 분야 → 직업 두 칸 + 검색 */
+.jp { width: 93.3333rem; ; margin: auto; background: #fff; border-radius: 2rem; padding: 2.6667rem 3.3333rem 2.6667rem; box-shadow: 0 2rem 6rem rgba(18,26,48,.28); color: #121a30; animation: modal-in .6s cubic-bezier(.2, .8, .2, 1) both; }
+.jp-top { display: flex; justify-content: space-between; align-items: flex-start; }
+.jp-top small { font-size: 1.1667rem; font-weight: 700; color: #0f5be8; }
+.jp-top h2 { font-size: 2.5rem; font-weight: 800; }
+.jp-x { width: 3.3333rem; height: 3.3333rem; display: grid; place-items: center; color: #2a3346; }
+.jp-x svg { width: 1.8333rem; height: 1.8333rem; stroke: currentColor; stroke-width: 2; fill: none; stroke-linecap: round; }
+.jp-search { margin-top: 1.8333rem; height: 4.5rem; border: 1.5px solid #d5ddeb; border-radius: 1rem; display: flex; align-items: center; gap: 1rem; padding: 0 1.5rem; font-size: 1.4167rem; color: #8a93a6; }
+.jp-search.on { border-color: #0f5be8; box-shadow: 0 0 0 0.3333rem rgba(15,91,232,.1); color: #121a30; }
+.jp-search svg { width: 1.6667rem; height: 1.6667rem; stroke: #5b6375; stroke-width: 2.4; fill: none; stroke-linecap: round; flex: none; }
+.jp-search .caret { width: 1.5px; height: 1.8333rem; background: #0f5be8; margin-left: -0.8333rem; }
+.jp-search .clear { margin-left: auto; font-size: 1.1667rem; color: #8a93a6; }
+.jp-cols { margin-top: 1.3333rem; border: 1px solid #e3e8f2; border-radius: 1.1667rem; display: grid; grid-template-columns: 1fr 1.4fr; height: 32.6667rem; overflow: hidden; }
+.jp-col { border-right: 1px solid #e3e8f2; display: flex; flex-direction: column; min-height: 0; }
+.jp-col:last-child { border-right: 0; }
+.jp-col h3 { font-size: 1.0833rem; font-weight: 700; color: #8a93a6; padding: 1.3333rem 1.6667rem 0.6667rem; display: flex; justify-content: space-between; }
+.jp-col ul { list-style: none; padding: 0 0.8333rem 1rem; overflow: hidden; }
+.jp-col li { height: 3.5rem; display: flex; align-items: center; gap: 0.8333rem; padding: 0 1rem; border-radius: 0.6667rem; font-size: 1.3333rem; font-weight: 500; color: #2a3346; }
+.jp-col li .n { margin-left: auto; font-size: 1.0833rem; color: #a3abbb; font-weight: 500; }
+.jp-col li .chev { width: 1.1667rem; height: 1.1667rem; stroke: #b7bfcd; stroke-width: 2.2; fill: none; flex: none; }
+.jp-col li .dot { width: 0.6667rem; height: 0.6667rem; border-radius: 50%; flex: none; }
+.jp-col li.on { background: #eef3ff; color: #0f5be8; font-weight: 700; }
+.jp-col li.on .n { color: #0f5be8; }
+.jp-col li.on .chev { stroke: #0f5be8; }
+.jp-col li.hover { background: #f6f8fc; }
+.jp-col li .cur { font-size: 1rem; font-weight: 700; color: #0f5be8; background: #e4edff; border-radius: 8.25rem; padding: 2px 0.6667rem; }
+.jp-col.jobs li.on { background: #eef3ff; color: #0f5be8; font-weight: 700; }
+
+.jp-col .scroll { position: relative; }
+.jp-foot { margin-top: 1.5rem; display: flex; align-items: center; gap: 1.6667rem; min-height: 4.6667rem; }
+.jp-path { font-size: 1.25rem; color: #5b6375; display: flex; align-items: center; gap: 0.6667rem; }
+.jp-path b { color: #121a30; font-size: 1.6667rem; font-weight: 800; }
+.jp-path i { font-style: normal; color: #b7bfcd; }
+.jp-recent { font-size: 1.1667rem; color: #5b6375; display: flex; align-items: center; gap: 0.6667rem; }
+.jp-recent span.chip { border: 1px solid #d5ddeb; border-radius: 8.25rem; padding: 0.5rem 1rem; color: #2a3346; font-weight: 500; }
+.jp-go { margin-left: auto; height: 4.3333rem; padding: 0 2.1667rem; border-radius: 0.8333rem; background: #0f5be8; color: #fff; font-size: 1.4167rem; font-weight: 700; display: flex; align-items: center; gap: 0.6667rem; }
+.jp-go.off { background: #e3e8f2; color: #a3abbb; }
+.jp-res { margin-top: 1.3333rem; border: 1px solid #e3e8f2; border-radius: 1.1667rem; height: 32.6667rem; padding: 0.8333rem; }
+.jp-res .rh { font-size: 1.0833rem; font-weight: 700; color: #8a93a6; padding: 0.6667rem 1rem 0.8333rem; }
+.jp-res li { list-style: none; height: 4.8333rem; display: flex; align-items: center; gap: 1.1667rem; padding: 0 1.1667rem; border-radius: 0.6667rem; }
+.jp-res li b { font-size: 1.4167rem; font-weight: 700; }
+.jp-res li mark { background: none; color: #0f5be8; }
+.jp-res li span { font-size: 1.1667rem; color: #8a93a6; }
+.jp-res li.on { background: #eef3ff; }
+.jp-res li .go { margin-left: auto; font-size: 1.1667rem; font-weight: 700; color: #0f5be8; }
+.jp-note { font-size: 1.0833rem; color: #8a93a6; padding: 1.1667rem 1.1667rem 0; }
+
+
+:where(.jp) :where(button) { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; text-align: left; }
+.jp-search input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; font: inherit; color: #121a30; }
+.jp-search input::placeholder { color: #8a93a6; }
+.jp-search:focus-within { border-color: #0f5be8; box-shadow: 0 0 0 0.3333rem rgba(15, 91, 232, .1); }
+.jp-search .clear { cursor: pointer; }
+.jp-col ul, .jp-res ul { overflow-y: auto; min-height: 0; flex: 1; }
+.jp-col li { cursor: pointer; width: 100%; }
+.jp-col li:hover, .jp-res li:hover { background: #f6f8fc; }
+.jp-col li.on:hover { background: #eef3ff; }
+.jp-res li { cursor: pointer; width: 100%; }
+.jp-res { display: flex; flex-direction: column; }
+.jp-res ul { padding: 0; }
+.jp-empty { padding: 3rem 0; text-align: center; color: #8a93a6; font-size: 1.25rem; }
+.jp-go { cursor: pointer; }
+.jp-go.off { cursor: default; }
+.jp-x { cursor: pointer; border-radius: 50%; }
+.jp-x:hover { background: #eef1f7; }
+.jp-top { align-items: center; }
+.jp-top h2 { margin: 0; }
+.jp-notice { margin-top: 0.75rem; font-size: 1.0833rem; color: #5b6375; }
