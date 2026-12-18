@@ -693,7 +693,7 @@ button.course:hover .ck { border-color: var(--blue); }
 
 /* 학기 이름 옆 딱지(이수 완료·지금 학기)를 학기 이름과 세로 가운데로 맞춘다 */
 .rm-left .semesters > .sem header { align-items: center; }
-.sem header .badge, .sem header .lock { font-size: 0.9167rem; font-weight: 800; line-height: 1; padding: 0.3333rem 0.6667rem; }
+.sem header .badge, .sem header .lock { font-size: 0.9167rem; font-weight: 500; line-height: 1; padding: 0.3333rem 0.6667rem; }
 .sem header .badge { background: var(--blue); color: #fff; }
 /* 이수한 학기 카드: 채도 없는 회색 */
 .rm-left .semesters > .sem.past::after { background: #f2f3f7; box-shadow: 0 0 0 0.0625rem #dededf; }
@@ -701,8 +701,8 @@ button.course:hover .ck { border-color: var(--blue); }
 .sem.past .sem-bar { background: #dcdcde; }
 
 /* ===== 12-18 개선: 카드 간격·폭, 상상부기 영역, 오른쪽 패널 끝 맞춤, 범례 토글 ===== */
-.roadmap { --bugi-room: 4.9167rem; }
-.roadbar { flex: 0 1 9rem; min-height: 7.5rem; }
+.roadmap { --bugi-room: 4.5rem; }
+.roadbar { flex: 0 1 9.5rem; min-height: 7.5rem; }
 .rm-left .semesters { column-gap: 1.5rem; padding-right: 3.5rem; }
 .rm-left .rm-stage > .semesters { row-gap: 1.5rem; }
 
@@ -716,3 +716,29 @@ button.course:hover .ck { border-color: var(--blue); }
 .legend-toggle:hover, .legend-toggle:focus-visible { color: var(--blue); }
 .legend dl { margin-top: 0.6667rem; }
 .roadmap .road-bugi { width: 5.75rem; }
+
+/* 12-18: 왼쪽(제목 옆) PDF로 저장, 오른쪽 끝 과목 전체 선택. 오른쪽 끝은 2-2 카드 오른쪽 끝(카드 영역 padding-right)과 맞춘다 */
+.hello-actions { margin-right: 3.5rem; align-self: center; }
+.hello-actions .sel-all { height: 2.5rem; padding: 0 1rem; border-color: #cfd7e6; color: #2a3346; font-size: 1.0833rem; font-weight: 600; }
+
+/* 범례 오른쪽 끝(교양필수·일반선택)을 직무역량 퍼센트 오른쪽 끝에 맞춘다: .units의 padding-right(0.75rem) + li의 padding-right(0.375rem) */
+.legend dl { margin-right: 1.125rem; }
+
+/* ===== 12-18: 범례 딱지를 누르면 그 이수구분 과목을 강조한다 ===== */
+.k-t1f, .k-t1o { --k: var(--t1); }
+.k-t2f, .k-t2o { --k: var(--t2); }
+.k-gp { --k: var(--gp); }
+.k-il { --k: var(--il); }
+.roadmap button.tg { font-family: inherit; cursor: pointer; transition: transform .15s, box-shadow .15s, opacity .15s; }
+.roadmap button.tg:hover:not(:disabled) { transform: translateY(-0.0625rem); box-shadow: 0 0.125rem 0.375rem rgba(18, 26, 48, .14); }
+.roadmap button.tg.sel { outline: 0.125rem solid currentColor; outline-offset: 0.125rem; }
+.roadmap button.tg:disabled { opacity: .35; cursor: default; }
+.semesters li { transition: opacity .25s; }
+.semesters.focusing li { opacity: .28; }
+.semesters.focusing li.hit { opacity: 1; background: color-mix(in srgb, var(--k) 10%, transparent); border-radius: 0.4167rem; margin: 0 -0.4167rem; padding: 0 0.4167rem; }
+.rm-left .semesters.focusing li.hit .course { font-weight: 600; }
+.rm-left .semesters.focusing li.hit .tgs { opacity: 1; }
+.rm-left .semesters.focusing > .sem:hover { top: 0; }
+/* 연달아 강조된 줄은 한 덩어리로: 사이 모서리는 둥글리지 않고, 덩어리의 맨 위·맨 아래만 둥글게 */
+.semesters.focusing li.hit + li.hit { border-top-left-radius: 0; border-top-right-radius: 0; }
+.semesters.focusing li.hit:has(+ li.hit) { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }

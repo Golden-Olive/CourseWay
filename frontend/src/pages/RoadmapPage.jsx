@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import staticCatalog from '../mocks/catalog.json'
 import { getRoadmap, toCatalog, toNcs } from '../features/roadmap/api.js'
 import { findJob } from '../mocks/jobs.js'
@@ -7,7 +7,7 @@ import JobPicker from '../features/roadmap/components/JobPicker.jsx'
 import RoadBar from '../features/roadmap/components/RoadBar.jsx'
 import SemesterDetail from '../features/roadmap/components/SemesterDetail.jsx'
 import { SITE } from '../shared/config/site.js'
-import { saveRoadmapImage } from '../features/roadmap/exportImage.js'
+import { saveRoadmapPdf } from '../features/roadmap/exportImage.js'
 import { kindsOf, isFilled } from '../mocks/courseKinds.js'
 
 const LABELS = ['1-1', '1-2', '2-1', '2-2', '3-1', '3-2', '4-1', '4-2']
@@ -45,6 +45,14 @@ function useCountUp(target, ms = 800) {
 // 트랙 이름 표시: '웹공학' → '웹공학트랙' (학과·트랙으로 끝나면 그대로)
 const trackName = (t) => (/(트랙|학과|학부)$/.test(t) ? t : `${t}트랙`)
 
+// 딱지 하나의 범례 키: t1f(1트랙 전필·전기), t2f, t1o(1트랙 전선), t2o, gp(교필), il(일선)
+const kindKey = ({ type, track }) => (track === null ? (type === '교필' ? 'gp' : 'il') : `t${track + 1}${isFilled(type) ? 'f' : 'o'}`)
+// 범례 6개 항목: [키, 딱지 글자, 설명]
+const LEGEND = [
+  ['t1f', '전필', '1트랙 전공필수'], ['t2f', '전필', '2트랙 전공필수'], ['gp', '교필', '교양필수'],
+  ['t1o', '전선', '1트랙 전공선택'], ['t2o', '전선', '2트랙 전공선택'], ['il', '일선', '일반선택'],
+]
+
 // 이수구분 딱지. 채움(전필·전기) / 테두리(전선) / 교필 / 일선, 색은 1·2트랙
 function Kind({ type, track }) {
   const cls = track === null ? (type === '교필' ? 'gp' : 'il') : `t${track + 1} ${isFilled(type) ? 'f' : 'o'}`
@@ -63,6 +71,7 @@ export default function RoadmapPage({ user }) {
   const [picking, setPicking] = useState(() => !plan.jobId)
   const [saved, setSaved] = useState(false)
   const [legendOpen, setLegendOpen] = useState(true) // 오른쪽 '이수구분 보는 법' 펼침 여부
+  const [focusKind, setFocusKind] = useState(null) // 범례에서 고른 구분 키. 그 과목들을 강조한다
   // 학기 상세: detail은 펼친 학기 번호(없으면 null), closing은 접히는 중
   const [detail, setDetail] = useState(null)
   const [closing, setClosing] = useState(false)
@@ -72,6 +81,7 @@ export default function RoadmapPage({ user }) {
   const semRefs = useRef([])
   const startClose = () => setClosing(true)
   const openDetail = (s) => {
+    setFocusKind(null)
     setClosing(false)
     setDetail(s)
   }
@@ -81,6 +91,14 @@ export default function RoadmapPage({ user }) {
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [detail])
+
+  useEffect(() => setFocusKind(null), [plan.jobId, legendOpen])
+  useEffect(() => {
+    if (!focusKind) return
+    const onKey = (e) => e.key === 'Escape' && setFocusKind(null)
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [focusKind])
 
   const found = plan.jobId ? findJob(plan.jobId) : null
   const job = found?.job ?? null
@@ -153,7 +171,7 @@ export default function RoadmapPage({ user }) {
   const myLine = myTracks.length ? myTracks.join(', ') : user ? '아직 없어요' : '로그인하면 표시돼요'
 
   function saveImage() {
-    saveRoadmapImage({
+    saveRoadmapPdf({
       siteName: SITE.name,
       title: guest ? '나의 상상로드' : `${user.name} 님의 상상로드`,
       jobName: job.name,
@@ -194,11 +212,12 @@ export default function RoadmapPage({ user }) {
           <div className={`rm-left${detail !== null && !closing ? ' open' : ''}`} style={{ '--field': found.field.color, '--field-ink': found.field.ink }}>
           <div className="rm-hellorow">
             <h2 className="rm-hello" key={'h-' + job.id}>{guest ? '나의' : `${user.name} 님의`} 상상로드</h2>
-            {detail === null && (
-              <button className="sel-all" onClick={toggleAll}>
-                {allOn ? '전체 해제' : '과목 전체 선택'}
-              </button>
-            )}
+            <button className="save-img" onClick={saveImage}>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14" />
+              </svg>
+              PDF로 저장
+            </button>
             {detail !== null && (
               <button className={`d-back${closing ? ' out' : ''}`} onClick={startClose}>
                 <svg viewBox="0 0 10 16" aria-hidden="true">
@@ -209,19 +228,16 @@ export default function RoadmapPage({ user }) {
             )}
             {(
               <div className="hello-actions">
-                {(
-                  <button className="save-img" onClick={saveImage}>
-                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                      <path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14" />
-                    </svg>
-                    이미지로 저장
+                {detail === null && (
+                  <button className="sel-all" onClick={toggleAll}>
+                    {allOn ? '전체 해제' : '과목 전체 선택'}
                   </button>
                 )}
               </div>
             )}
           </div>
           <div className="rm-stage">
-          <div className="semesters">
+          <div className={`semesters${focusKind && detail === null ? ` focusing k-${focusKind}` : ''}`}>
             {LABELS.map((label, s) => {
               const past = s < current
               return (
@@ -243,7 +259,7 @@ export default function RoadmapPage({ user }) {
                   </div>
                   <ul>
                     {rowsOf(s).map((c) => (
-                      <li key={c.name}>
+                      <li key={c.name} className={focusKind && kindsOf(c, job.tracks).some((k) => kindKey(k) === focusKind) ? 'hit' : undefined}>
                         {past ? (
                           <span className="course done">
                             <span className="tgs">{kindsOf(c, job.tracks).map((k, i) => <Kind key={i} {...k} />)}</span>
@@ -361,12 +377,37 @@ export default function RoadmapPage({ user }) {
                 <h3>이수구분 보는 법</h3>
                 <svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1.5 1.5 6 6l4.5-4.5" /></svg>
               </button>
-              {legendOpen && <dl>
-                <dt><i className="tg t1 f">전필</i><i className="tg t2 f">전필</i></dt><dd>전공필수</dd>
-                <dt><i className="tg gp">교필</i></dt><dd>교양필수</dd>
-                <dt><i className="tg t1 o">전선</i><i className="tg t2 o">전선</i></dt><dd>전공선택</dd>
-                <dt><i className="tg il">일선</i></dt><dd>일반선택</dd>
-              </dl>}
+              {legendOpen && (
+                <dl>
+                  {[
+                    [LEGEND.slice(0, 2), '전공필수'], [LEGEND.slice(2, 3), '교양필수'],
+                    [LEGEND.slice(3, 5), '전공선택'], [LEGEND.slice(5, 6), '일반선택'],
+                  ].map(([items, label]) => (
+                    <Fragment key={label}>
+                      <dt>
+                        {items.map(([key, text, desc]) => {
+                          const cls = key === 'gp' || key === 'il' ? key : `${key.slice(0, 2)} ${key[2]}`
+                          const off = key[1] === '2' && job.tracks.length < 2 // 2트랙이 없는 직업
+                          return (
+                            <button
+                              key={key}
+                              type="button"
+                              className={`tg ${cls}${focusKind === key ? ' sel' : ''}`}
+                              aria-pressed={focusKind === key}
+                              title={`${desc} 과목 강조`}
+                              disabled={off || detail !== null}
+                              onClick={() => setFocusKind((v) => (v === key ? null : key))}
+                            >
+                              {text}
+                            </button>
+                          )
+                        })}
+                      </dt>
+                      <dd>{label}</dd>
+                    </Fragment>
+                  ))}
+                </dl>
+              )}
             </section>
           </aside>
         </div>
