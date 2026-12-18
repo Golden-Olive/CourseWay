@@ -1,0 +1,118 @@
+import { useEffect, useRef } from 'react'
+import * as THREE from 'three'
+import { configureRenderer, createCityScene } from './city/cityScene.js'
+import { createCityControls } from './city/cityControls.js'
+
+const VIEW_HEIGHT = 13.5 // 화면 세로에 들어가는 월드 단위 (직교 카메라)
+const TARGET = new THREE.Vector3(0, 1.1, 0)
+
+// 역량 도시 3D: 장면은 competencies가 바뀔 때만 다시 만들고, 상태/선택은 ref로 넘겨 매 프레임 반영한다
+export default function CompetencyCity3D({ competencies, states, selectedId, onSelect }) {
+  const mountRef = useRef(null)
+  const labelLayerRef = useRef(null)
+  const controlsRef = useRef(null)
+  const live = useRef({ states, selectedId, onSelect })
+  live.current = { states, selectedId, onSelect }
+
+  useEffect(() => {
+    const mount = mountRef.current
+    const layer = labelLayerRef.current
+    const W = () => mount.clientWidth || 1
+    const H = () => mount.clientHeight || 1
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true })
+    renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1))
+    renderer.setSize(W(), H())
+    renderer.setClearColor(0, 0)
+    configureRenderer(renderer)
+    renderer.domElement.className = 'ja-city-canvas'
+    mount.prepend(renderer.domElement)
+
+    const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 200)
+    const fitCamera = () => {
+      const aspect = W() / H()
+      camera.left = (-VIEW_HEIGHT * aspect) / 2
+      camera.right = (VIEW_HEIGHT * aspect) / 2
+      camera.top = VIEW_HEIGHT / 2
+      camera.bottom = -VIEW_HEIGHT / 2
+      camera.updateProjectionMatrix()
+    }
+    fitCamera()
+
+    const city = createCityScene(competencies)
+    const raycaster = new THREE.Raycaster()
+    const hitId = (ndc) => {
+      raycaster.setFromCamera(ndc, camera)
+      return raycaster.intersectObjects(city.bodies)[0]?.object.userData.id ?? null
+    }
+    const controls = createCityControls({
+      element: mount,
+      camera,
+      target: TARGET,
+      onPick: (ndc) => live.current.onSelect?.(hitId(ndc)),
+      onHover: (ndc) => mount.classList.toggle('is-hover', hitId(ndc) !== null),
+    })
+    controlsRef.current = controls
+
+    // 건물마다 이름표 (3D 위치를 화면 좌표로 투영)
+    const labels = city.buildings.map((b) => {
+      const el = document.createElement('div')
+      el.className = 'ja-city-label'
+      el.textContent = b.name
+      layer.appendChild(el)
+      return { el, b, cls: '' }
+    })
+
+    const ro = new ResizeObserver(() => {
+      renderer.setSize(W(), H())
+      fitCamera()
+    })
+    ro.observe(mount)
+
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const v = new THREE.Vector3()
+    let frameId
+    const loop = () => {
+      const { states: st, selectedId: sel } = live.current
+      const k = reduceMotion ? 1 : 0.12
+      controls.update(reduceMotion ? 1 : 0.15)
+      city.update(st, sel, k)
+      renderer.render(city.scene, camera)
+      labels.forEach((l) => {
+        v.set(l.b.root.position.x, l.b.labelY + 0.45, l.b.root.position.z).project(camera)
+        l.el.style.transform = `translate(${((v.x + 1) / 2) * W()}px, ${((1 - v.y) / 2) * H()}px) translate(-50%, -100%)`
+        const state = st?.[l.b.id]?.state ?? 'base'
+        const cls = `ja-city-label is-${state}${l.b.id === sel ? ' is-selected' : ''}`
+        if (cls !== l.cls) {
+          l.el.className = cls
+          l.cls = cls
+        }
+      })
+      frameId = requestAnimationFrame(loop)
+    }
+    loop()
+
+    return () => {
+      cancelAnimationFrame(frameId)
+      ro.disconnect()
+      controls.dispose()
+      controlsRef.current = null
+      labels.forEach((l) => l.el.remove())
+      city.dispose()
+      renderer.dispose()
+      renderer.domElement.remove()
+    }
+  }, [competencies])
+
+  return (
+    <div className="ja-city" ref={mountRef} role="img" aria-label="나의 직무 역량 3D 도시. 드래그해서 돌려 볼 수 있어요.">
+      <div className="ja-city-labels" ref={labelLayerRef} aria-hidden="true" />
+      <div className="ja-city-help">
+        <span>드래그로 돌리기 · 휠로 확대</span>
+        <button type="button" onClick={() => controlsRef.current?.reset()}>
+          시점 초기화
+        </button>
+      </div>
+    </div>
+  )
+}
