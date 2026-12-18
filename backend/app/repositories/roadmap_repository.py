@@ -11,7 +11,7 @@
 """
 from typing import Protocol
 
-from app.domain.models import Course, Duty, DutyCourseLink, Job, RoadmapCourse
+from app.domain.models import Course, Duty, DutyCourseLink, Job, JobField, RoadmapCourse
 
 
 # ======================================================================
@@ -26,6 +26,9 @@ class RoadmapRepository(Protocol):
 
     def list_jobs(self) -> list[Job]:
         """전체 직업 목록"""
+
+    def list_fields(self) -> list[JobField]:
+        """분야 목록 + 분야별 직업 (직업 선택 화면용, job_fields / jobs)"""
 
     def list_courses(self, semester: str | None = None) -> list[Course]:
         """과목 목록 (semester를 주면 그 학기만)"""
