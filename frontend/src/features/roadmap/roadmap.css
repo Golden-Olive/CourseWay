@@ -606,3 +606,96 @@ button.course:hover .ck { border-color: var(--blue); }
 .d-rel li { max-width: 100%; }
 .d-rel li .u-name { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 
+
+/* ===== 12-18 상상로드 시안(로드맵.svg) 반영: 이수구분 딱지, 학기 카드, 오른쪽 패널 ===== */
+.roadmap { --t1: #6b4fe8; --t2: #0f9b8e; --gp: #d23f8c; --il: #64748b; }
+.rm-body,
+.roadmap.titled .rm-body { grid-template-columns: 1fr 21.6667rem; padding: 1.3333rem 3rem 0 4rem; }
+
+/* 제목 줄: 제목 + 과목 전체 선택, 오른쪽 끝에 저장 */
+.rm-left { --fs-hello: 2.1667rem; }
+.rm-hellorow { gap: 0.8333rem; margin-bottom: 1rem; }
+.rm-hellorow .sel-all { height: 2.5rem; padding: 0 1rem; border-color: #cfd7e6; color: #2a3346; font-size: 1.0833rem; font-weight: 600; }
+.hello-actions { align-self: flex-end; }
+.save-img { height: 2rem; padding: 0 0.25rem; border: 0; background: none; color: var(--gray); font-size: 1.0833rem; font-weight: 600; }
+.save-img svg { width: 1.1667rem; height: 1.1667rem; }
+.save-img:hover, .save-img:focus-visible { background: none; color: var(--blue); }
+
+/* 학기 카드 */
+.rm-left .semesters { column-gap: 1rem; padding-right: 2.5rem; }
+.rm-stage > .semesters { row-gap: 1rem; }
+.rm-left .semesters > .sem,
+.rm-left .semesters > .sem:nth-child(4n+1),
+.rm-left .semesters > .sem:nth-child(4n),
+.rm-left .semesters > .sem.now,
+.rm-left .semesters > .sem.now:nth-child(4n+1) { padding: 1.1667rem 1.3333rem 1rem; }
+.rm-left .semesters > .sem::after,
+.rm-left .semesters > .sem:nth-child(4n+1)::after,
+.rm-left .semesters > .sem:nth-child(4n)::after { border-radius: 1.1667rem; box-shadow: 0 0 0 0.0625rem #e6ebf3; }
+.rm-left .semesters > .sem.now::after { box-shadow: 0 0 0 0.125rem var(--blue), 0 0.6667rem 1.8333rem rgba(15, 91, 232, .12); }
+.rm-left .semesters > .sem header { margin-bottom: 0; align-items: baseline; }
+.sem h2 { font-size: 1.75rem; font-weight: 800; color: var(--ink); line-height: 1.2; }
+.sem.now h2 { color: var(--ink); }
+.sem header { position: relative; }
+.rm-left .sem header em { font-size: 1.0417rem; font-weight: 600; color: #8a95aa; }
+.sem header em b { font-size: 1.1667rem; font-weight: 800; color: var(--ink); }
+.sem header em.full b { color: #0b2a6b; }
+.sem-bar { position: relative; z-index: 3; flex: none; height: 0.4167rem; margin-top: 0.5rem; border-radius: 99rem; background: #eaeef5; overflow: hidden; }
+.sem-bar i { display: block; height: 100%; border-radius: 99rem; background: var(--blue); transition: width .4s; }
+.sem-bar.full i { background: #0b2a6b; }
+.rm-left .semesters > .sem ul { margin-top: 0.8333rem; grid-auto-rows: minmax(0, 2.4167rem); }
+
+/* 과목 줄: 딱지 + 과목명 (+ 3학점이 아니면 학점) */
+.rm-left .sem .course { gap: 0.6667rem; font-size: 1.125rem; font-weight: 500; color: #a7b0c2; }
+.rm-left .sem .course.on, .rm-left .sem .course.done { color: var(--ink); font-weight: 500; }
+.rm-left .sem .course .cn { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rm-left .sem .course small { flex: none; font-size: 0.9583rem; color: #9aa3b5; font-weight: 400; }
+.tgs { display: flex; gap: 0.25rem; flex: none; transition: opacity .2s; }
+.rm-left .sem .course:not(.on):not(.done) .tgs { opacity: .45; }
+
+/* 이수구분 딱지: 채움=전필·전기, 테두리=전선, 색=1·2트랙 / 교필 분홍 테두리 / 일선 회색 테두리 */
+.roadmap .tg { display: inline-block; font-style: normal; font-size: 0.875rem; font-weight: 800; line-height: 1; letter-spacing: 0; padding: 0.3333rem 0.4167rem; border-radius: 0.3333rem; border: 0.0625rem solid transparent; background: #fff; white-space: nowrap; }
+.roadmap .tg.t1.f { background: color-mix(in srgb, var(--t1) 30%, #fff); color: color-mix(in srgb, var(--t1) 82%, #000); }
+.roadmap .tg.t2.f { background: color-mix(in srgb, var(--t2) 30%, #fff); color: color-mix(in srgb, var(--t2) 82%, #000); }
+.roadmap .tg.t1.o { border-color: #c4b8f7; color: var(--t1); }
+.roadmap .tg.t2.o { border-color: #a6dbd5; color: var(--t2); }
+.roadmap .tg.gp { border-color: #edb2d1; color: var(--gp); }
+.roadmap .tg.il { border-color: #b4bccb; color: var(--il); }
+
+/* 오른쪽 패널: 구분선 없이, 섹션 사이 위아래 여백을 모두 같게 */
+.panel { border-left: 0; padding: 0; margin-top: 0; gap: 2.3333rem; }
+.panel > section { margin: 0; }
+.panel h3 { font-size: 1.125rem; font-weight: 800; color: #2a3346; margin-bottom: 0.5rem; }
+.job-head { margin-bottom: 0.5rem; }
+.job-head h3 { margin-bottom: 0; }
+.job-head .pill.sm { height: 2.1667rem; padding: 0 0.8333rem; border: 0.0625rem solid #cfd7e6; color: var(--gray); font-size: 1rem; font-weight: 600; }
+.job-head .pill.sm:hover { background: #fff; color: var(--blue); border-color: var(--blue); }
+.job-name { font-size: 1.8333rem; line-height: 1.3; }
+.tracks { gap: 0.3333rem; }
+.tracks li { display: flex; align-items: center; gap: 0.5833rem; font-size: 1.4167rem; font-weight: 800; line-height: 1.4; color: var(--ink); }
+.tracks .dot { width: 0.75rem; height: 0.75rem; border-radius: 50%; flex: none; }
+.tracks .no { font-weight: 500; margin-right: 0.5rem; }
+.tracks .t1 .dot { background: var(--t1); } .tracks .t1 .no { color: var(--t1); }
+.tracks .t2 .dot { background: var(--t2); } .tracks .t2 .no { color: var(--t2); }
+.my-tracks { margin-top: 0.5rem; font-size: 1rem; font-weight: 700; }
+.my-tracks em { margin-right: 0.3333rem; font-size: 1rem; color: #8a95aa; font-weight: 400; }
+.panel .big { font-size: 3.8333rem; line-height: 1.05; font-weight: 800; letter-spacing: -0.02em; }
+.panel .big span { font-size: 1.6667rem; font-weight: 400; }
+.panel .sub { margin-top: 0.5rem; font-size: 1rem; color: var(--gray); }
+.panel .sub b { color: var(--ink); font-weight: 800; }
+.units { margin-top: 0.8333rem; gap: 0.5rem; }
+.units li { font-size: 1.0833rem; color: #2a3346; }
+.units s { color: #2a3346; font-weight: 700; }
+.legend dl { display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; gap: 0.6667rem 0.6667rem; margin-top: 0.3333rem; }
+.legend dt { display: flex; gap: 0.25rem; }
+.legend dd { font-size: 1rem; color: var(--gray); }
+.panel .tracks li { color: var(--ink); }
+
+/* 학기 이름 옆 딱지(이수 완료·지금 학기)를 학기 이름과 세로 가운데로 맞춘다 */
+.rm-left .semesters > .sem header { align-items: center; }
+.sem header .badge, .sem header .lock { font-size: 0.9167rem; font-weight: 800; line-height: 1; padding: 0.3333rem 0.6667rem; }
+.sem header .badge { background: var(--blue); color: #fff; }
+/* 이수한 학기 카드: 채도 없는 회색 */
+.rm-left .semesters > .sem.past::after { background: #f2f3f7; box-shadow: 0 0 0 0.0625rem #dededf; }
+.rm-left .semesters > .sem.past:hover::after { background: #e8e8e9; }
+.sem.past .sem-bar { background: #dcdcde; }

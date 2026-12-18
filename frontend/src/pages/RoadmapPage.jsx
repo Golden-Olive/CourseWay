@@ -8,9 +8,11 @@ import RoadBar from '../features/roadmap/components/RoadBar.jsx'
 import SemesterDetail from '../features/roadmap/components/SemesterDetail.jsx'
 import { SITE } from '../shared/config/site.js'
 import { saveRoadmapImage } from '../features/roadmap/exportImage.js'
+import { kindsOf, isFilled } from '../mocks/courseKinds.js'
 
 const LABELS = ['1-1', '1-2', '2-1', '2-2', '3-1', '3-2', '4-1', '4-2']
 const GRADUATION = 130
+const SEM_MAX = 21 // 한 학기 최대 신청 학점
 const staticRequired = new Map(staticCatalog.flat().map((c) => [c.name, c.required]))
 const staticCredits = new Map(staticCatalog.flat().map((c) => [c.name, c.credits]))
 
@@ -38,6 +40,15 @@ function useCountUp(target, ms = 800) {
     return () => cancelAnimationFrame(raf)
   }, [target, ms])
   return v
+}
+
+// 트랙 이름 표시: '웹공학' → '웹공학트랙' (학과·트랙으로 끝나면 그대로)
+const trackName = (t) => (/(트랙|학과|학부)$/.test(t) ? t : `${t}트랙`)
+
+// 이수구분 딱지. 채움(전필·전기) / 테두리(전선) / 교필 / 일선, 색은 1·2트랙
+function Kind({ type, track }) {
+  const cls = track === null ? (type === '교필' ? 'gp' : 'il') : `t${track + 1} ${isFilled(type) ? 'f' : 'o'}`
+  return <i className={`tg ${cls}`}>{type}</i>
 }
 
 const nameGroup = (n) => (/^[가-힣]/.test(n) ? 0 : /^[A-Za-z]/.test(n) ? 1 : 2)
@@ -177,6 +188,11 @@ export default function RoadmapPage({ user }) {
           <div className={`rm-left${detail !== null && !closing ? ' open' : ''}`} style={{ '--field': found.field.color, '--field-ink': found.field.ink }}>
           <div className="rm-hellorow">
             <h2 className="rm-hello" key={'h-' + job.id}>{guest ? '나의' : `${user.name} 님의`} 상상로드</h2>
+            {detail === null && (
+              <button className="sel-all" onClick={toggleAll}>
+                {allOn ? '전체 해제' : '과목 전체 선택'}
+              </button>
+            )}
             {detail !== null && (
               <button className={`d-back${closing ? ' out' : ''}`} onClick={startClose}>
                 <svg viewBox="0 0 10 16" aria-hidden="true">
@@ -187,11 +203,6 @@ export default function RoadmapPage({ user }) {
             )}
             {(
               <div className="hello-actions">
-                {detail === null && (
-                  <button className="sel-all" onClick={toggleAll}>
-                    {allOn ? '전체 해제' : '과목 전체 선택'}
-                  </button>
-                )}
                 {(
                   <button className="save-img" onClick={saveImage}>
                     <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -217,16 +228,22 @@ export default function RoadmapPage({ user }) {
                 >
                   <header role="button" tabIndex={0} aria-label={`${label} 학기 자세히 보기`} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), openDetail(s))}>
                     <h2>{label}</h2>
-                    <span className="chev">›</span>
-                    {s === current && <span className="badge">현재 학기</span>}
+                    {s === current && <span className="badge">지금 학기</span>}
                     {past && <span className="lock">이수 완료</span>}
-                    <em>{semCredits(s)}학점</em>
+                    <em className={semCredits(s) >= SEM_MAX ? 'full' : undefined}><b>{semCredits(s)}</b>학점</em>
                   </header>
+                  <div className={`sem-bar${semCredits(s) >= SEM_MAX ? ' full' : ''}`} aria-hidden="true">
+                    <i style={{ width: `${Math.min(100, (semCredits(s) / SEM_MAX) * 100)}%` }} />
+                  </div>
                   <ul>
                     {rowsOf(s).map((c) => (
                       <li key={c.name}>
                         {past ? (
-                          <span className="course done"><span className="cn">{c.name}</span>{c.required && <u>필수</u>}</span>
+                          <span className="course done">
+                            <span className="tgs">{kindsOf(c, job.tracks).map((k, i) => <Kind key={i} {...k} />)}</span>
+                            <span className="cn">{c.name}</span>
+                            {c.credits !== 3 && <small>{c.credits}학점</small>}
+                          </span>
                         ) : (
                           <button
                             type="button"
@@ -235,9 +252,9 @@ export default function RoadmapPage({ user }) {
                             onClick={(e) => { e.stopPropagation(); toggle(c.name) }}
                             onKeyDown={(e) => e.stopPropagation()}
                           >
-                            <span className="ck" aria-hidden="true" />
+                            <span className="tgs">{kindsOf(c, job.tracks).map((k, i) => <Kind key={i} {...k} />)}</span>
                             <span className="cn">{c.name}</span>
-                            {c.required && <u>필수</u>}
+                            {c.credits !== 3 && <small>{c.credits}학점</small>}
                           </button>
                         )}
                       </li>
@@ -288,9 +305,11 @@ export default function RoadmapPage({ user }) {
               <h3>추천 트랙</h3>
               {job.tracks.length ? (
                 <ul className="tracks">
-                  {job.tracks.map((t) => (
-                    <li key={t}>
-                      {t}
+                  {job.tracks.map((t, i) => (
+                    <li key={t} className={`t${i + 1}`}>
+                      <i className="dot" aria-hidden="true" />
+                      <span className="no">{i + 1}트랙</span>
+                      {trackName(t)}
                     </li>
                   ))}
                 </ul>
@@ -305,22 +324,24 @@ export default function RoadmapPage({ user }) {
                 {shownCredits}
                 <span> / {GRADUATION}</span>
               </p>
+              <p className="sub">
+                이수 <b>{completed.reduce((a, c) => a + c.credits, 0)}학점</b>
+                {guest && ' · 로그인하면 반영돼요'}
+              </p>
             </section>
             <section>
               <h3>직무역량 · NCS</h3>
               {ncs ? (
                 <>
                   <p className="big">
-                    {shownNcs}
-                    <span> / {ncsNeed}</span>
+                    {ncsNeed ? Math.round((shownNcs / ncsNeed) * 100) : 0}
+                    <span> %</span>
                   </p>
                   <ul className="units">
                     {ncs.map((u) => (
                       <li key={u.name} className={detail !== null && hoverUnits?.includes(u.name) ? 'hl' : undefined}>
                         {u.name}
-                        <s>
-                          {u.got}/{u.need}
-                        </s>
+                        <s>{u.need ? Math.round((u.got / u.need) * 100) : 0}%</s>
                       </li>
                     ))}
                   </ul>
@@ -328,6 +349,15 @@ export default function RoadmapPage({ user }) {
               ) : (
                 <p className="muted">이 직업의 직무역량 데이터는 준비 중</p>
               )}
+            </section>
+            <section className="legend">
+              <h3>이수구분 보는 법</h3>
+              <dl>
+                <dt><i className="tg t1 f">전필</i><i className="tg t2 f">전필</i></dt><dd>전공필수</dd>
+                <dt><i className="tg gp">교필</i></dt><dd>교양필수</dd>
+                <dt><i className="tg t1 o">전선</i><i className="tg t2 o">전선</i></dt><dd>전공선택</dd>
+                <dt><i className="tg il">일선</i></dt><dd>일반선택</dd>
+              </dl>
             </section>
           </aside>
         </div>
