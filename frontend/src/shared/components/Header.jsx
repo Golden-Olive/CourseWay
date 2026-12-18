@@ -1,6 +1,6 @@
-import { SITE } from '../data/site.js'
+import { SITE } from '../config/site.js'
 
-export default function Header({ user, onLogin, onLogout, onHome, onRoadmap, onGuide, page }) {
+export default function Header({ user, onLogin, onLogout, onHome, onRoadmap, onGuide, onSearch, page }) {
   return (
     <header className="header">
       <div className="brand">
@@ -8,11 +8,14 @@ export default function Header({ user, onLogin, onLogout, onHome, onRoadmap, onG
           <img src="/logo-full.png" alt={SITE.name} />
         </button>
         <nav className="main-nav" aria-label="메뉴">
-          <button className={page === 'guide' ? 'on' : ''} onClick={onGuide}>
-            사용법
+          <button className={page === 'search' ? 'on' : ''} onClick={onSearch}>
+            검색
           </button>
           <button className={page === 'roadmap' ? 'on' : ''} onClick={onRoadmap}>
             {SITE.feature}
+          </button>
+          <button className={page === 'guide' ? 'on' : ''} onClick={onGuide}>
+            사용법
           </button>
         </nav>
       </div>

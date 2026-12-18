@@ -1,17 +1,18 @@
-import { useEffect, useRef, useState } from 'react'
-import catalog from '../data/catalog.json'
-import { findJob } from '../data/jobs.js'
-import { loadPlan, savePlan } from '../plan.js'
-import JobPicker from './JobPicker.jsx'
-import RoadBar from './RoadBar.jsx'
-import SemesterDetail from './SemesterDetail.jsx'
-import { SITE } from '../data/site.js'
-import { saveRoadmapImage } from '../saveImage.js'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import staticCatalog from '../mocks/catalog.json'
+import { getRoadmap, toCatalog, toNcs } from '../features/roadmap/api.js'
+import { findJob } from '../mocks/jobs.js'
+import { loadPlan, savePlan } from '../features/roadmap/planStore.js'
+import JobPicker from '../features/roadmap/components/JobPicker.jsx'
+import RoadBar from '../features/roadmap/components/RoadBar.jsx'
+import SemesterDetail from '../features/roadmap/components/SemesterDetail.jsx'
+import { SITE } from '../shared/config/site.js'
+import { saveRoadmapImage } from '../features/roadmap/exportImage.js'
 
 const LABELS = ['1-1', '1-2', '2-1', '2-2', '3-1', '3-2', '4-1', '4-2']
 const GRADUATION = 130
-const requiredByName = new Map(catalog.flat().map((c) => [c.name, c.required]))
-const creditsByName = new Map(catalog.flat().map((c) => [c.name, c.credits]))
+const staticRequired = new Map(staticCatalog.flat().map((c) => [c.name, c.required]))
+const staticCredits = new Map(staticCatalog.flat().map((c) => [c.name, c.credits]))
 
 // 숫자가 0(또는 이전 값)에서 목표 값까지 부드럽게 올라간다
 function useCountUp(target, ms = 800) {
@@ -51,6 +52,8 @@ export default function RoadmapPage({ user }) {
   const [detail, setDetail] = useState(null)
   const [closing, setClosing] = useState(false)
   const [bugiWalking, setBugiWalking] = useState(false)
+  const [hoverUnits, setHoverUnits] = useState(null) // 학기 상세 카드에 올린 과목이 채우는 역량 이름들
+  const [api, setApi] = useState(null) // 서버 응답(GET /api/roadmap). 없거나 실패하면 정적 데이터를 쓴다
   const semRefs = useRef([])
   const startClose = () => setClosing(true)
   const openDetail = (s) => {
@@ -67,6 +70,24 @@ export default function RoadmapPage({ user }) {
   const found = plan.jobId ? findJob(plan.jobId) : null
   const job = found?.job ?? null
   const field = found?.field ?? null
+
+  // 직업이 정해지면 서버에서 학기별 과목을 받아 온다. 서버가 꺼져 있으면 정적 catalog.json을 그대로 쓴다.
+  const currentLabel = guest ? undefined : LABELS[((user.grade ?? 1) - 1) * 2 + ((user.semester ?? 1) - 1)]
+  useEffect(() => {
+    if (!job) return
+    let alive = true
+    setApi(null)
+    getRoadmap({ tracks: job.tracks, jobId: job.id, current: currentLabel })
+      .then((res) => alive && setApi(res))
+      .catch((e) => console.info('[api] 정적 데이터 사용:', e.message))
+    return () => {
+      alive = false
+    }
+  }, [job?.id, currentLabel])
+  const catalog = useMemo(() => (api ? toCatalog(api) : staticCatalog), [api])
+  const requiredByName = useMemo(() => new Map([...staticRequired, ...catalog.flat().map((c) => [c.name, c.required])]), [catalog])
+  const creditsByName = useMemo(() => new Map([...staticCredits, ...catalog.flat().map((c) => [c.name, c.credits])]), [catalog])
+  const jobNcs = (api && toNcs(api)) ?? job?.ncs
 
   // 현재 학기 번호(0~7). 이보다 앞선 학기는 이미 들은 학기라 바꿀 수 없다.
   const current = guest ? -1 : ((user.grade ?? 1) - 1) * 2 + ((user.semester ?? 1) - 1)
@@ -106,7 +127,7 @@ export default function RoadmapPage({ user }) {
     s < current ? rowsOf(s).reduce((a, c) => a + c.credits, 0) : rowsOf(s).filter((c) => selected.has(c.name)).reduce((a, c) => a + c.credits, 0)
 
   const totalCredits = completed.reduce((a, c) => a + c.credits, 0) + [...selected].reduce((a, n) => a + (creditsByName.get(n) ?? 0), 0)
-  const ncs = job?.ncs?.map((u) => ({ ...u, got: Math.min(u.courses.filter((n) => taken.has(n)).length, u.need) }))
+  const ncs = jobNcs?.map((u) => ({ ...u, got: Math.min(u.courses.filter((n) => taken.has(n)).length, u.need) }))
   const ncsGot = ncs?.reduce((a, u) => a + u.got, 0) ?? 0
   const ncsNeed = ncs?.reduce((a, u) => a + u.need, 0) ?? 0
 
@@ -153,7 +174,7 @@ export default function RoadmapPage({ user }) {
 
       {job && (
         <div className="rm-body" key={'b-' + job.id}>
-          <div className={`rm-left${detail !== null && !closing ? ' open' : ''}`} style={{ '--field': found.field.color }}>
+          <div className={`rm-left${detail !== null && !closing ? ' open' : ''}`} style={{ '--field': found.field.color, '--field-ink': found.field.ink }}>
           <div className="rm-hellorow">
             <h2 className="rm-hello" key={'h-' + job.id}>{guest ? '나의' : `${user.name} 님의`} 상상로드</h2>
             {detail !== null && (
@@ -214,6 +235,7 @@ export default function RoadmapPage({ user }) {
                             onClick={(e) => { e.stopPropagation(); toggle(c.name) }}
                             onKeyDown={(e) => e.stopPropagation()}
                           >
+                            <span className="ck" aria-hidden="true" />
                             <span className="cn">{c.name}</span>
                             {c.required && <u>필수</u>}
                           </button>
@@ -237,6 +259,7 @@ export default function RoadmapPage({ user }) {
               closing={closing}
               bugiWalking={bugiWalking}
               getOrigin={(i) => semRefs.current[i]?.getBoundingClientRect()}
+              onHoverUnits={setHoverUnits}
               getNameRect={(i, j) => semRefs.current[i]?.querySelectorAll('li')[j]?.querySelector('.cn')?.getBoundingClientRect()}
               onPick={setDetail}
               onToggle={toggle}
@@ -250,7 +273,7 @@ export default function RoadmapPage({ user }) {
           </div>
           </div>
 
-          <aside className="panel" style={{ '--field': found.field.color }}>
+          <aside className="panel" style={{ '--field': found.field.color, '--field-ink': found.field.ink }}>
             <section className="job-sec">
               <div className="job-head">
                 <h3>선택한 직업</h3>
@@ -277,7 +300,7 @@ export default function RoadmapPage({ user }) {
               <p className="my-tracks"><em>내 트랙</em>{myLine}</p>
             </section>
             <section>
-              <h3>졸업학점</h3>
+              <h3>취득학점</h3>
               <p className="big">
                 {shownCredits}
                 <span> / {GRADUATION}</span>
@@ -293,7 +316,7 @@ export default function RoadmapPage({ user }) {
                   </p>
                   <ul className="units">
                     {ncs.map((u) => (
-                      <li key={u.name}>
+                      <li key={u.name} className={detail !== null && hoverUnits?.includes(u.name) ? 'hl' : undefined}>
                         {u.name}
                         <s>
                           {u.got}/{u.need}

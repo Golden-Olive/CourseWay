@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { COURSE_DESC, unitDesc, demoUnits } from '../data/courseInfo.js'
+import { COURSE_DESC, unitDesc, courseUnits, courseType, TYPE_LABEL } from '../../../mocks/courseInfo.js'
 
 const EASE = 'cubic-bezier(.22, 1, .36, 1)'
 const reduce = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -28,7 +28,7 @@ function flight(h, from) {
 
 const fullName = (s) => `${Math.floor(s / 2) + 1}학년 ${(s % 2) + 1}학기`
 
-export default function SemesterDetail({ s, labels, current, rows, past, selected, ncs, closing, bugiWalking, getOrigin, getNameRect, onPick, onToggle, onBack, onClosed }) {
+export default function SemesterDetail({ s, labels, current, rows, past, selected, ncs, closing, bugiWalking, getOrigin, getNameRect, onPick, onToggle, onBack, onClosed, onHoverUnits }) {
   const root = useRef(null)
   const [mode, setMode] = useState('fly') // fly: 과목명이 날아와 카드가 된다 / slide: 학기를 바꿀 때
   const [settled, setSettled] = useState(false) // 다 열린 뒤에는 배경을 걷어 부기가 카드 틀과 글자 사이에 끼어들 수 있게 한다
@@ -79,9 +79,13 @@ export default function SemesterDetail({ s, labels, current, rows, past, selecte
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [closing])
 
-  const unitsOf = (name) => {
-    const real = (ncs ?? []).filter((u) => u.courses.includes(name))
-    return [...real, ...demoUnits(name).filter((d) => !real.some((r) => r.name === d.name))]
+  // 이 과목으로 채울 수 있는 역량: 선택한 직업의 역량(mine)을 먼저, 최대 3개
+  const myUnits = new Map((ncs ?? []).map((u) => [u.name, u]))
+  const unitsOf = (c) => {
+    const list = c.units
+      ? c.units.map((u) => ({ name: u.name, mine: u.inJob, courses: myUnits.get(u.name)?.courses ?? [] })) // 서버 데이터
+      : courseUnits(c.name).map((u) => (myUnits.has(u.name) ? { ...myUnits.get(u.name), mine: true } : { ...u, mine: false })) // 정적 데이터
+    return list.sort((a, b) => b.mine - a.mine).slice(0, 3)
   }
   // 목록이 스크롤 영역 안이라 툴팁은 fixed로 띄우고, 마우스를 올린 줄 위치에 맞춰 배치한다
   const placeTip = (e) => {
@@ -115,7 +119,11 @@ export default function SemesterDetail({ s, labels, current, rows, past, selecte
       <div className={`d-grid ${mode}`} key={s}>
         {rows.map((c, i) => {
           const on = !past && selected.has(c.name)
-          const units = unitsOf(c.name)
+          const units = unitsOf(c) // 서버 데이터면 c.units, 아니면 정적 데이터
+          const type = c.displayType ?? courseType(c)
+          // 카드에 마우스를 올리면 오른쪽 패널에서 이 과목이 채우는 역량 줄을 강조한다
+          const hover = () => onHoverUnits?.(units.filter((u) => u.mine).map((u) => u.name))
+          const leave = () => onHoverUnits?.(null)
           return (
             <article
               key={c.name}
@@ -126,21 +134,25 @@ export default function SemesterDetail({ s, labels, current, rows, past, selecte
               aria-pressed={past ? undefined : on}
               onClick={past ? undefined : () => onToggle(c.name)}
               onKeyDown={past ? undefined : (e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onToggle(c.name))}
+              onMouseEnter={hover}
+              onMouseLeave={leave}
+              onFocus={hover}
+              onBlur={leave}
             >
               <i className="d-bg" />
               <div className="d-top">
                 <h3>{c.name}</h3>
-                {c.required && <u>필수</u>}
+                <span className={`d-type ${type}`}>{TYPE_LABEL[type]}</span>
                 <span className="d-mark">{past ? '이수 완료' : on ? '✓' : '+'}</span>
               </div>
-              <p className="d-desc">{COURSE_DESC[c.name]}</p>
+              <p className="d-desc">{c.description ?? COURSE_DESC[c.name]}</p>
               <div className="d-rel">
-                <h4>관련 직무</h4>
+                <h4>채울 수 있는 역량</h4>
                 {units.length ? (
                   <ul>
                     {units.map((u) => (
-                      <li key={u.name} onMouseEnter={placeTip}>
-                        {u.name}
+                      <li key={u.name} className={u.mine ? 'mine' : 'other'} onMouseEnter={placeTip}>
+                        <span className="u-name">{u.name}</span>
                         <div className="tip" role="tooltip">
                           <b>{u.name}</b>
                           <p>{unitDesc(u.name)}</p>
@@ -150,7 +162,7 @@ export default function SemesterDetail({ s, labels, current, rows, past, selecte
                     ))}
                   </ul>
                 ) : (
-                  <p className="none">연결된 직무 없음</p>
+                  <p className="none">연결된 역량 없음</p>
                 )}
               </div>
             </article>

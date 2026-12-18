@@ -1,3 +1,5 @@
+import { FIELDS } from './jobs.js'
+
 // 과목·직무(NCS 능력단위) 설명. 시연용 임시 문구이며 실제 강의계획서/NCS 데이터가 들어오면 교체한다.
 export const COURSE_DESC = {
   '프로그래밍기초': '파이썬으로 변수·조건·반복·함수 등 프로그래밍의 기본 개념을 익힙니다.',
@@ -64,12 +66,21 @@ const UNIT_DESC = {
 }
 export const unitDesc = (name) => UNIT_DESC[name] ?? `${name}에 필요한 지식과 기술을 관련 과목을 통해 익힙니다.`
 
-// 시연용: 관련 직무가 아주 많은 상황을 보여주려고 과목마다 가짜 직무를 덧붙인다. 실제 데이터가 채워지면 DEMO_MANY_UNITS를 false로 바꾼다.
-export const DEMO_MANY_UNITS = true
-const POOL = ['요구사항 확인', '서버프로그램 구현', 'SQL 활용', 'UI 구현', '화면 설계', '인터페이스 구현', '애플리케이션 테스트', '데이터 입출력 구현', '통합 구현', '정보시스템 이행', '악성코드 분석', '사고 대응 보고', '보안 취약점 점검', '네트워크 구성', '클라우드 인프라 운영', '배포 자동화', '성능 개선', '코드 리뷰', 'API 설계', '프로그래밍 언어 활용']
-export function demoUnits(name) {
-  if (!DEMO_MANY_UNITS) return []
-  const h = [...name].reduce((a, ch) => a + ch.charCodeAt(0) * 31, 7)
-  const n = [3, 6, 9, 12, 16][h % 5]
-  return Array.from({ length: n }, (_, k) => ({ name: POOL[(h + k) % POOL.length], courses: Array.from({ length: 2 + ((h + k) % 4) }, (_, m) => `과목${m}`) }))
-}
+// ===== 아래는 서버 응답(GET /api/roadmap/semesters/{semester})이 오기 전까지 쓰는 시연용 데이터 =====
+
+// 이수구분. 실제로는 과목마다 트랙별 classifications 배열로 온다.
+export const TYPE_LABEL = { major_required: '전필', major_basic: '전기', major_elective: '전선', liberal_required: '교필', liberal_elective: '교선', free_elective: '일선' }
+const LIBERAL = new Set(['사고와 문제해결', '대학영어 1', '대학영어 2', '기초수학', '과학기술사', '창의적 글쓰기', '기술과 사회', '실용영어', '기업가정신', '인문학의 이해', '사회과학의 이해', '취업과 창업'])
+export const courseType = (c) => (LIBERAL.has(c.name) ? (c.required ? 'liberal_required' : 'liberal_elective') : c.required ? 'major_required' : 'major_elective')
+
+// 과목이 채우는 NCS 능력단위. jobs.js의 직업별 ncs[].courses를 뒤집어 만든다 (과목 → 능력단위).
+const UNITS_BY_COURSE = new Map()
+for (const field of FIELDS)
+  for (const job of field.jobs)
+    for (const u of job.ncs ?? [])
+      for (const c of u.courses) {
+        const list = UNITS_BY_COURSE.get(c) ?? []
+        if (!list.some((x) => x.name === u.name)) list.push({ name: u.name, courses: u.courses })
+        UNITS_BY_COURSE.set(c, list)
+      }
+export const courseUnits = (name) => UNITS_BY_COURSE.get(name) ?? []

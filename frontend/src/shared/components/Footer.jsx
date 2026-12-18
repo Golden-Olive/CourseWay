@@ -1,6 +1,6 @@
-import { SITE, LINKS } from '../data/site.js'
+import { SITE, LINKS } from '../config/site.js'
 
-export default function Footer({ onGuide }) {
+export default function Footer({ onGuide, onSearch }) {
   return (
     <footer className="footer">
       <div className="foot-brand">
@@ -8,11 +8,9 @@ export default function Footer({ onGuide }) {
           <img src="/logo.png" alt="" />
           한성대학교
         </a>
-        <img className="foot-logo" src="/logo-full-white.png" alt={SITE.name} />
         <p>{SITE.caption}</p>
       </div>
       <nav className="foot-links" aria-label="바로가기">
-        <button onClick={onGuide}>사용법</button>
         {LINKS.map((l) => (
           <a key={l.href} href={l.href} target="_blank" rel="noreferrer">
             {l.label}

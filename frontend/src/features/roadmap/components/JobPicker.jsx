@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { FIELDS } from '../data/jobs.js'
-import FieldIcon from './FieldIcon.jsx'
+import { FIELDS } from '../../../mocks/jobs.js'
+import FieldIcon from '../../../shared/components/FieldIcon.jsx'
 
 // 분야 고르기 → 세부 직업 고르기 두 단계 모달
 export default function JobPicker({ currentJobId, onPick, onClose }) {

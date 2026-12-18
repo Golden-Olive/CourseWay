@@ -14,8 +14,9 @@ export default function StartChoice({ onLogin, onGuest, onClose }) {
         <p>로그인하지 않아도 상상로드를 만들 수 있어요.</p>
         <div className="choice-list">
           <button className="choice-card main" onClick={onLogin}>
-            <span className="choice-tag">추천</span>
-            <b>로그인하고 시작하기</b>
+            <b>
+              로그인하고 시작하기 <span className="choice-tag">추천</span>
+            </b>
             <ul>
               <li>이미 들은 학기는 자동으로 반영돼요</li>
               <li>남은 학기만 골라서 더 간단해요</li>
@@ -25,8 +26,12 @@ export default function StartChoice({ onLogin, onGuest, onClose }) {
           <button className="choice-card" onClick={onGuest}>
             <b>로그인 없이 사용하기</b>
             <ul>
-              <li>1학년 1학기부터 4학년 2학기까지 모두 골라 볼 수 있어요</li>
-              <li>저장되지 않으니 마지막에 이미지로 저장해 주세요</li>
+              <li>1-1부터 4-2까지 직접 골라 볼 수 있어요</li>
+              <li>
+                자동 저장되지 않으니 마지막에
+                <br />
+                이미지로 저장해 주세요
+              </li>
             </ul>
           </button>
         </div>

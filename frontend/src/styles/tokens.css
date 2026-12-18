@@ -1,0 +1,13 @@
+/* 폰트·화면 배율·색 변수 (원래 styles.css 맨 앞 + --footer 정의) */
+@font-face { font-family: 'Sora'; font-weight: 700; font-display: swap; src: url('/fonts/sora-700.woff2') format('woff2'); }
+/* 1920px 폭 기준 디자인을 화면 폭에 비례해 그대로 확대·축소한다 (모든 크기가 rem) */
+html { font-size: min(calc(100vw / 120), calc(100vh / 67.5)); }
+:root {
+  --blue: #0f5be8;
+  --ink: #121a30;
+  --gray: #5b6375;
+  --bg: #f6f8fc;
+  --header: 5rem;
+}
+:root { --footer: 8rem; }
+:root { --footer: 5.5rem; }

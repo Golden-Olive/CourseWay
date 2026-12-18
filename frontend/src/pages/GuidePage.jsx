@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { SITE } from '../data/site.js'
+import { SITE } from '../shared/config/site.js'
 
 // 실제 화면(오른쪽 패널)의 어느 줄을 가리키는지: y는 이미지 높이 기준, x는 이미지 너비 기준 위치
 const TERMS = [

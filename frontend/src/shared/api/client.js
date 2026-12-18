@@ -1,0 +1,30 @@
+// 서버(FastAPI) 호출 공통 함수. 개발 중에는 vite.config.js의 proxy가 /api 요청을 http://localhost:8000 으로 넘긴다.
+const BASE = import.meta.env.VITE_API_BASE ?? ''
+const TIMEOUT_MS = 4000
+
+export class ApiError extends Error {
+  constructor(message, status) {
+    super(message)
+    this.status = status
+  }
+}
+
+// GET 요청 후 JSON을 돌려준다. 서버가 꺼져 있거나 시간이 넘으면 ApiError를 던진다.
+export async function apiGet(path, params = {}) {
+  const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== undefined && v !== null && v !== '')).toString()
+  const ctrl = new AbortController()
+  const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS)
+  try {
+    const res = await fetch(`${BASE}${path}${qs ? `?${qs}` : ''}`, { signal: ctrl.signal, headers: { Accept: 'application/json' } })
+    if (!res.ok) {
+      const body = await res.json().catch(() => null)
+      throw new ApiError(body?.detail ?? `HTTP ${res.status}`, res.status)
+    }
+    return await res.json()
+  } catch (e) {
+    if (e instanceof ApiError) throw e
+    throw new ApiError(e.name === 'AbortError' ? '서버 응답 시간 초과' : '서버에 연결할 수 없음', 0)
+  } finally {
+    clearTimeout(timer)
+  }
+}
