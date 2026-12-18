@@ -68,6 +68,41 @@ CREATE TABLE course_prerequisites (
     CONSTRAINT fk_prereq_prereq FOREIGN KEY (prereq_course_id) REFERENCES courses (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='선수과목';
 
+CREATE TABLE course_sections (
+    id                  INT UNSIGNED AUTO_INCREMENT PRIMARY KEY COMMENT '분반 ID',
+    course_id           INT UNSIGNED NOT NULL COMMENT '과목 ID',
+    plan_key            CHAR(19) NOT NULL COMMENT '강의계획서 키 (courses.json plans의 키)',
+    semester            CHAR(5) NOT NULL COMMENT '개설 학기 (20261 = 2026년 1학기)',
+    section             VARCHAR(5) NOT NULL COMMENT '분반',
+    name                VARCHAR(100) NOT NULL COMMENT '계획서상 과목명',
+    credit_type         VARCHAR(20) COMMENT '학점·이수구분 원문 (3학점_전공선택)',
+    target_year         TINYINT UNSIGNED COMMENT '대상 학년, 전학년이거나 모르면 NULL' CHECK (target_year BETWEEN 1 AND 6),
+    time_room           VARCHAR(100) COMMENT '수업 시간·강의실',
+    professor           VARCHAR(50) COMMENT '담당 교수',
+    department          VARCHAR(50) COMMENT '개설 학과',
+    overview            TEXT COMMENT '과목 개요',
+    goal                TEXT COMMENT '수업 목표',
+    prerequisite        TEXT COMMENT '선수 지식',
+    textbook            TEXT COMMENT '주교재',
+    reference           TEXT COMMENT '참고문헌',
+    grade_attendance    TINYINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '출석 비율(%)' CHECK (grade_attendance <= 100),
+    grade_midterm       TINYINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '중간고사 비율(%)' CHECK (grade_midterm <= 100),
+    grade_final         TINYINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '기말고사 비율(%)' CHECK (grade_final <= 100),
+    grade_assignment    TINYINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '과제 비율(%)' CHECK (grade_assignment <= 100),
+    grade_presentation  TINYINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '발표 비율(%)' CHECK (grade_presentation <= 100),
+    grade_attitude      TINYINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '태도 비율(%)' CHECK (grade_attitude <= 100),
+    uses_ai             BOOLEAN NOT NULL DEFAULT FALSE COMMENT 'AI 활용 수업',
+    pbl                 BOOLEAN NOT NULL DEFAULT FALSE COMMENT 'PBL 수업',
+    english_class       BOOLEAN NOT NULL DEFAULT FALSE COMMENT '영어 강의',
+    capstone            BOOLEAN NOT NULL DEFAULT FALSE COMMENT '캡스톤디자인',
+    outcomes            JSON NOT NULL COMMENT '학습성과 문자열 배열',
+    weeks               JSON NOT NULL COMMENT '주차별 계획 배열 [{week, topic, t, pt, p, d, ai, pbl}], t·pt·p·d는 원본 플래그 (빈값은 null)',
+    UNIQUE KEY uq_course_sections_plan_key (plan_key),
+    UNIQUE KEY uq_course_sections_section (course_id, semester, section),
+    KEY idx_course_sections_professor (professor),
+    CONSTRAINT fk_course_sections_course FOREIGN KEY (course_id) REFERENCES courses (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='분반별 강의계획서';
+
 -- 직업·직무
 
 CREATE TABLE job_fields (
@@ -110,6 +145,17 @@ CREATE TABLE ncs_duties (
     description  TEXT COMMENT '직무 설명',
     UNIQUE KEY uq_ncs_duties_code (code)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='직무 (NCS 세분류)';
+
+CREATE TABLE ncs_segments (
+    id           SMALLINT UNSIGNED AUTO_INCREMENT PRIMARY KEY COMMENT '세분류 ID',
+    code         VARCHAR(10) NOT NULL COMMENT 'NCS 세분류 코드',
+    name         VARCHAR(100) NOT NULL COMMENT 'NCS 세분류명',
+    major_name   VARCHAR(50) COMMENT '대분류명',
+    middle_name  VARCHAR(50) COMMENT '중분류명',
+    minor_name   VARCHAR(50) COMMENT '소분류명',
+    UNIQUE KEY uq_ncs_segments_code (code),
+    FULLTEXT KEY ft_ncs_segments_name (name, major_name, middle_name, minor_name) WITH PARSER ngram
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='NCS 세분류 전체 (검색용, ncs_duties와 별개)';
 
 CREATE TABLE job_duties (
     job_id           SMALLINT UNSIGNED NOT NULL COMMENT '직업 ID',
