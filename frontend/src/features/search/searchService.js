@@ -9,4 +9,14 @@ export function findAnswer(question) {
   return hit ?? data.fallback
 }
 
-export const SAMPLE_RECENT = data.recent
+// 대화 하나 = { id, group, title, messages: [{ question, answer }] }. 제목은 첫 질문이고, 목록에서는 길면 ... 으로 줄인다
+export function newConversation(question) {
+  return { id: `c${Date.now()}`, group: '오늘', title: question, messages: [] }
+}
+
+// 샘플 대화: 답변은 질문으로 다시 찾아서 채운다
+export const SAMPLE_CONVERSATIONS = data.conversations.map((c) => ({
+  ...c,
+  title: c.messages[0].question,
+  messages: c.messages.map((m) => ({ question: m.question, answer: findAnswer(m.question) })),
+}))
