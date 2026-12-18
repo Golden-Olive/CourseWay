@@ -21,7 +21,7 @@ import logging
 from sqlalchemy import bindparam, text
 from sqlalchemy.engine import Engine
 
-from app.domain.models import Course, Duty, DutyCourseLink, Job, RoadmapCourse
+from app.domain.models import Course, Duty, DutyCourseLink, Job, JobField, RoadmapCourse
 
 logger = logging.getLogger(__name__)
 
@@ -44,6 +44,21 @@ class DBRoadmapRepository:
     def list_jobs(self) -> list[Job]:
         rows = self._all("SELECT code, name FROM jobs ORDER BY sort_order, id")
         return [Job(id=r.code, name=r.name) for r in rows]
+
+    # ------------------------------------------------------------------
+    # 분야 + 분야별 직업 (직업 선택 화면)
+    #   - 분야: job_fields.sort_order 순, 직업: jobs.sort_order 순
+    # ------------------------------------------------------------------
+    def list_fields(self) -> list[JobField]:
+        fields = self._all("SELECT id, slug, name, description FROM job_fields ORDER BY sort_order, id")
+        jobs = self._all("SELECT field_id, code, name FROM jobs ORDER BY sort_order, id")
+        by_field: dict[int, list[Job]] = {}
+        for r in jobs:
+            by_field.setdefault(r.field_id, []).append(Job(id=r.code, name=r.name))
+        return [
+            JobField(id=f.id, slug=f.slug, name=f.name, description=f.description, jobs=tuple(by_field.get(f.id, [])))
+            for f in fields
+        ]
 
     # ------------------------------------------------------------------
     # 과목 + 학기
