@@ -1,9 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { FIELDS } from '../../../mocks/jobs.js'
 import FieldIcon from '../../../shared/components/FieldIcon.jsx'
 
 // 분야 고르기 → 세부 직업 고르기 두 단계 모달
-export default function JobPicker({ currentJobId, onPick, onClose }) {
+//   fields: 분야 목록(서버 GET /fields를 화면용으로 바꾼 것). null이면 아직 불러오는 중.
+//   notice: 서버에 연결하지 못해 예시 데이터를 보여 줄 때의 안내 문구
+export default function JobPicker({ fields, notice, currentJobId, onPick, onClose }) {
+  const FIELDS = fields ?? []
   const [fieldId, setFieldId] = useState(null) // 직업을 바꿀 때도 항상 분야 선택부터 시작
   const [height, setHeight] = useState(null)
   const inner = useRef(null)
@@ -54,6 +56,8 @@ export default function JobPicker({ currentJobId, onPick, onClose }) {
           </div>
         </div>
         <h2 id="picker-title">{field ? '세부 직업을 선택하세요' : '어떤 분야를 선택할까요?'}</h2>
+        {notice && <p className="picker-notice">{notice}</p>}
+        {!fields && <p className="picker-loading">분야 목록을 불러오는 중이에요</p>}
 
         <div className="cards-wrap" style={height == null ? undefined : { height }}>
           <div ref={inner}>
@@ -81,7 +85,7 @@ export default function JobPicker({ currentJobId, onPick, onClose }) {
                       <span className="count">직업 {f.jobs.length}개</span>
                     </span>
                     <span className="card-icon">
-                      <FieldIcon id={f.id} />
+                      <FieldIcon id={f.art ?? f.id} />
                     </span>
                     <span className="card-desc">{f.desc}</span>
                   </button>

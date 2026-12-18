@@ -742,3 +742,15 @@ button.course:hover .ck { border-color: var(--blue); }
 /* 연달아 강조된 줄은 한 덩어리로: 사이 모서리는 둥글리지 않고, 덩어리의 맨 위·맨 아래만 둥글게 */
 .semesters.focusing li.hit + li.hit { border-top-left-radius: 0; border-top-right-radius: 0; }
 .semesters.focusing li.hit:has(+ li.hit) { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+
+/* 12-18: 직업 선택 창 안내 문구 (서버 분야 목록 불러오는 중 / 예시 데이터 사용) */
+.picker-notice, .picker-loading { margin: -1.25rem 0 1.25rem; font-size: 1.0833rem; color: var(--gray); }
+.picker-loading { padding: 3rem 0; text-align: center; }
+
+/* 서버가 직업을 분석 중일 때 제목 줄에 띄우는 안내 */
+.rm-status { display: inline-flex; align-items: center; gap: 0.5rem; margin: 0; padding: 0.3333rem 0.8333rem; border-radius: 999px; background: #eef3ff; color: #3b4a66; font-size: 0.9167rem; font-weight: 500; white-space: nowrap; }
+.rm-status::before { content: ''; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--blue, #0f5be8); animation: rm-status-blink 1.2s ease-in-out infinite; }
+.rm-status.failed { background: #fdf0f0; color: #9b2c2c; }
+.rm-status.failed::before { background: #d64545; animation: none; }
+@keyframes rm-status-blink { 50% { opacity: .25; } }
+@media (prefers-reduced-motion: reduce) { .rm-status::before { animation: none; } }
