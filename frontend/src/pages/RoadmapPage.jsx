@@ -51,6 +51,9 @@ function Kind({ type, track }) {
   return <i className={`tg ${cls}`}>{type}</i>
 }
 
+// 과목 나열 순서: 전필(전기 포함) → 전선 → 교필 → 일선. 트랙마다 다르면 가장 앞선 구분을 따른다.
+const KIND_RANK = { 전필: 0, 전기: 0, 전선: 1, 교필: 2, 일선: 3 }
+
 const nameGroup = (n) => (/^[가-힣]/.test(n) ? 0 : /^[A-Za-z]/.test(n) ? 1 : 2)
 
 export default function RoadmapPage({ user }) {
@@ -59,6 +62,7 @@ export default function RoadmapPage({ user }) {
   const [plan, setPlan] = useState(() => (guest ? { jobId: null, selected: [] } : loadPlan(user.studentId)))
   const [picking, setPicking] = useState(() => !plan.jobId)
   const [saved, setSaved] = useState(false)
+  const [legendOpen, setLegendOpen] = useState(true) // 오른쪽 '이수구분 보는 법' 펼침 여부
   // 학기 상세: detail은 펼친 학기 번호(없으면 null), closing은 접히는 중
   const [detail, setDetail] = useState(null)
   const [closing, setClosing] = useState(false)
@@ -129,11 +133,13 @@ export default function RoadmapPage({ user }) {
 
   // 가나다순: 한글로 시작하는 과목이 먼저, 그다음 영어로 시작하는 과목, 나머지(숫자 등)는 맨 뒤
   const byName = (a, b) => nameGroup(a.name) - nameGroup(b.name) || a.name.localeCompare(b.name, 'ko')
+  const kindRank = (c) => Math.min(...kindsOf(c, job?.tracks ?? []).map((k) => KIND_RANK[k.type] ?? 9))
+  const byKind = (a, b) => kindRank(a) - kindRank(b) || byName(a, b)
   const rowsOf = (s) =>
     (s < current
       ? completed.filter((c) => c.semester === LABELS[s]).map((c) => ({ name: c.name, credits: c.credits, required: requiredByName.get(c.name) }))
       : catalog[s]
-    ).slice().sort(byName)
+    ).slice().sort(byKind)
   const semCredits = (s) =>
     s < current ? rowsOf(s).reduce((a, c) => a + c.credits, 0) : rowsOf(s).filter((c) => selected.has(c.name)).reduce((a, c) => a + c.credits, 0)
 
@@ -350,14 +356,17 @@ export default function RoadmapPage({ user }) {
                 <p className="muted">이 직업의 직무역량 데이터는 준비 중</p>
               )}
             </section>
-            <section className="legend">
-              <h3>이수구분 보는 법</h3>
-              <dl>
+            <section className={`legend${legendOpen ? ' open' : ''}`}>
+              <button type="button" className="legend-toggle" aria-expanded={legendOpen} onClick={() => setLegendOpen((v) => !v)}>
+                <h3>이수구분 보는 법</h3>
+                <svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1.5 1.5 6 6l4.5-4.5" /></svg>
+              </button>
+              {legendOpen && <dl>
                 <dt><i className="tg t1 f">전필</i><i className="tg t2 f">전필</i></dt><dd>전공필수</dd>
                 <dt><i className="tg gp">교필</i></dt><dd>교양필수</dd>
                 <dt><i className="tg t1 o">전선</i><i className="tg t2 o">전선</i></dt><dd>전공선택</dd>
                 <dt><i className="tg il">일선</i></dt><dd>일반선택</dd>
-              </dl>
+              </dl>}
             </section>
           </aside>
         </div>

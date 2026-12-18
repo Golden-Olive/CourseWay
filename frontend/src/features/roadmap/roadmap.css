@@ -699,3 +699,20 @@ button.course:hover .ck { border-color: var(--blue); }
 .rm-left .semesters > .sem.past::after { background: #f2f3f7; box-shadow: 0 0 0 0.0625rem #dededf; }
 .rm-left .semesters > .sem.past:hover::after { background: #e8e8e9; }
 .sem.past .sem-bar { background: #dcdcde; }
+
+/* ===== 12-18 개선: 카드 간격·폭, 상상부기 영역, 오른쪽 패널 끝 맞춤, 범례 토글 ===== */
+.roadmap { --bugi-room: 4.9167rem; }
+.roadbar { flex: 0 1 9rem; min-height: 7.5rem; }
+.rm-left .semesters { column-gap: 1.5rem; padding-right: 3.5rem; }
+.rm-left .rm-stage > .semesters { row-gap: 1.5rem; }
+
+/* 오른쪽 패널: 학기 카드 영역과 같은 높이로 늘리고, '이수구분 보는 법'은 맨 아래(카드 끝 y)에 붙인다 */
+.panel { align-self: stretch; display: flex; flex-direction: column; padding-bottom: var(--bugi-room, 5.25rem); }
+.panel > .legend { margin-top: auto; }
+.legend-toggle { display: flex; align-items: center; gap: 0.5rem; padding: 0; cursor: pointer; color: #2a3346; }
+.legend-toggle h3 { margin: 0; }
+.legend-toggle svg { width: 0.75rem; height: 0.5rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; transition: transform .25s; }
+.legend:not(.open) .legend-toggle svg { transform: rotate(-90deg); }
+.legend-toggle:hover, .legend-toggle:focus-visible { color: var(--blue); }
+.legend dl { margin-top: 0.6667rem; }
+.roadmap .road-bugi { width: 5.75rem; }
