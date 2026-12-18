@@ -74,16 +74,17 @@ button { background: none; border: 0; cursor: pointer; }
   filter: blur(0.4rem);
 }
 
-/* 첫 방문: 부기가 일정한 속도로 걸어온다. 한 걸음(0.65초)마다 발이 닿은 자세와 두 발을 모으는 자세를 번갈아 보여주고, 발이 닿을 때마다 발자국이 남는다 */
-.intro .bugi-layer { animation: come 2.6s linear both; }
-.intro .bugi { animation: bob 0.65s ease-in-out 4 both; }
-.intro .pose-c1 { animation: show-c1 2.6s steps(1, end) both; }
-.intro .pose-c2 { animation: show-c2 2.6s steps(1, end) both; }
-.intro .pose-p1 { animation: show-p1 2.6s steps(1, end) both; }
-.intro .pose-p2 { animation: show-p2 2.6s steps(1, end) both; }
-.intro .pose-s { animation: show-s 2.6s steps(1, end) both; }
+/* 첫 방문: 부기가 일정한 속도로 걸어온다. 한 걸음(--step, StartPage.jsx의 STEP과 같게)마다 발이 닿은 자세와 두 발을 모으는 자세를 번갈아 보여주고, 발이 닿을 때마다 발자국이 남는다 */
+.start { --step: 0.3s; --walk: calc(var(--step) * 4); }
+.intro .bugi-layer { animation: come var(--walk) linear both; }
+.intro .bugi { animation: bob var(--step) ease-in-out 4 both; }
+.intro .pose-c1 { animation: show-c1 var(--walk) steps(1, end) both; }
+.intro .pose-c2 { animation: show-c2 var(--walk) steps(1, end) both; }
+.intro .pose-p1 { animation: show-p1 var(--walk) steps(1, end) both; }
+.intro .pose-p2 { animation: show-p2 var(--walk) steps(1, end) both; }
+.intro .pose-s { animation: show-s var(--walk) steps(1, end) both; }
 .intro .foot { animation: print .3s ease-out var(--t) both; }
-.intro .shadow { animation: shadow-in 3.3s ease-out both; }
+.intro .shadow { animation: shadow-in calc(var(--walk) + 0.7s) ease-out both; }
 .intro .reveal { animation: rise .7s ease-out var(--d) both; }
 @keyframes come { from { transform: translateX(calc(var(--stride) * 4)); } to { transform: translateX(0); } }
 @keyframes bob {

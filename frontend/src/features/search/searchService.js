@@ -28,4 +28,20 @@ export async function askSearch(question, context) {
   }
 }
 
-export const SAMPLE_RECENT = data.recent
+// 대화 하나 = { id, group, title, context, messages: [{ question, answer }] }
+// - 제목은 첫 질문이고, 목록에서는 길면 ... 으로 줄인다
+// - context: 서버가 준 이어 묻기 값 (대화마다 따로)
+export function newConversation(question) {
+  return { id: `c${Date.now()}`, group: '오늘', title: question, context: null, messages: [] }
+}
+
+// 샘플 대화: 데모 질문은 정해진 답을 넣고, 나머지는 답을 비워 둔다 (대화를 열 때 서버에 물어 채운다)
+export const SAMPLE_CONVERSATIONS = data.conversations.map((c) => ({
+  ...c,
+  title: c.messages[0].question,
+  context: null,
+  messages: c.messages.map((m) => {
+    const demo = findDemoAnswer(m.question)
+    return { question: m.question, answer: demo ? fromMock(demo) : null }
+  }),
+}))

@@ -1,4 +1,5 @@
-// 검색 답변 아래 카드 + 출처 (화면용 카드 형태는 searchAdapter.js 참고)
+// 검색 답변 아래 카드 (화면용 카드 형태는 searchAdapter.js 참고)
+import { Fragment } from 'react'
 import './searchCards.css'
 
 const CapIcon = () => (
@@ -53,18 +54,28 @@ function Card({ card, onRoadmap }) {
         </div>
       )
     case 'course':
+      // 같은 이름 과목이 여러 개면(학수번호가 다름) 개설 트랙별로 칸을 나눠 보여 준다
       return (
         <div className="rec">
           <CardHead title={card.title} />
-          <dl className="sc-info">
-            <dt>권장 학기</dt><dd>{card.semesters.join(', ') || '정보 없음'}</dd>
-            <dt>선수 과목</dt><dd>{card.prerequisites.join(', ') || '없음'}</dd>
-            <dt>트랙</dt>
-            <dd className="sc-tags">
-              {card.tracks.length ? card.tracks.map((t) => <span key={t.name}>{t.name}<em>{t.tag}</em></span>) : '정보 없음'}
-            </dd>
-          </dl>
-          {card.description && <p className="sc-desc">{card.description}</p>}
+          {card.note && <p className="sc-note">{card.note}</p>}
+          {card.variants.map((v) => (
+            <div className="sc-variant" key={v.key}>
+              <div className="sc-variant-head">
+                {v.label && <b>{v.label}</b>}
+                <small>{v.sub}</small>
+              </div>
+              <dl className="sc-info">
+                <dt>권장 학기</dt><dd>{v.semesters.join(', ') || '정보 없음'}</dd>
+                <dt>선수 과목</dt><dd>{v.prerequisites.join(', ') || '없음'}</dd>
+                <dt>트랙</dt>
+                <dd className="sc-tags">
+                  {v.tracks.length ? v.tracks.map((t) => <span key={t.name}>{t.name}<em>{t.tag}</em></span>) : '정보 없음'}
+                </dd>
+              </dl>
+              {v.description && <p className="sc-desc">{v.description}</p>}
+            </div>
+          ))}
         </div>
       )
     case 'jobs':
@@ -82,6 +93,26 @@ function Card({ card, onRoadmap }) {
           </ul>
         </div>
       )
+    case 'profile':
+      return (
+        <div className="rec">
+          <CardHead title={card.title} link={card.link} onLink={onRoadmap} />
+          {card.description && <p className="sc-desc">{card.description}</p>}
+          <dl className="sc-info">
+            {card.rows.map((r) => (
+              <Fragment key={r.label}>
+                <dt>{r.label}</dt>
+                <dd className="sc-tags">{r.items.length ? r.items.map((x) => <span key={x}>{x}</span>) : '정보 없음'}</dd>
+              </Fragment>
+            ))}
+          </dl>
+          {card.courses.items.length > 0 && (
+            <div className="rec-sems sc-one">
+              <Box label={card.courses.label} courses={card.courses.items} />
+            </div>
+          )}
+        </div>
+      )
     default:
       return null
   }
@@ -89,20 +120,4 @@ function Card({ card, onRoadmap }) {
 
 export function SearchCards({ cards, onRoadmap }) {
   return cards.map((c, i) => <Card key={i} card={c} onRoadmap={onRoadmap} />)
-}
-
-// 근거 답변의 [1], [2] 번호와 같은 순서
-export function SearchSources({ sources }) {
-  if (!sources?.length) return null
-  return (
-    <ol className="sc-sources">
-      {sources.map((s, i) => (
-        <li key={i}>
-          <span>[{i + 1}]</span>
-          {s.url ? <a href={s.url} target="_blank" rel="noreferrer">{s.title || s.url}</a> : <span>{s.title}</span>}
-          <small>{s.kind === 'graph' ? '지식그래프' : '웹'}</small>
-        </li>
-      ))}
-    </ol>
-  )
 }

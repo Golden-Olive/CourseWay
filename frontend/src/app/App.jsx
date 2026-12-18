@@ -8,7 +8,7 @@ import RoadmapPage from '../pages/RoadmapPage.jsx'
 import GuidePage from '../pages/GuidePage.jsx'
 import Footer from '../shared/components/Footer.jsx'
 import SearchPage from '../pages/SearchPage.jsx'
-import { SAMPLE_RECENT } from '../features/search/searchService.js'
+import { SAMPLE_CONVERSATIONS } from '../features/search/searchService.js'
 
 export default function App() {
   const [user, setUser] = useState(currentUser)
@@ -27,9 +27,9 @@ export default function App() {
   // null: 닫힘, 'header': 로그인 버튼, 'start': 상상로드 시작하기
   const [loginFrom, setLoginFrom] = useState(null)
   const [choosing, setChoosing] = useState(false)
-  // 검색: 홈에서 넘어온 첫 질문(seed)과 최근 질문 목록. 헤더 '검색'을 누르면 시작 화면부터 다시 연다
+  // 검색: 홈에서 넘어온 첫 질문(seed)과 최근 대화 목록(대화 단위). 헤더 '검색'을 누르면 시작 화면부터 다시 연다
   const [search, setSearch] = useState({ key: 0, seed: null })
-  const [recent, setRecent] = useState(SAMPLE_RECENT)
+  const [conversations, setConversations] = useState(SAMPLE_CONVERSATIONS)
 
   // 로그인한 상태면 바로 시작, 아니면 로그인/비로그인 선택창을 띄운다 (비로그인: 선택 내용은 저장하지 않는다)
   function handleStart() {
@@ -58,10 +58,6 @@ export default function App() {
     setPage('search')
   }
 
-  function handleAsked(q) {
-    setRecent((list) => [{ group: '오늘', question: q }, ...list.filter((r) => r.question !== q)])
-  }
-
   function handleGuide() {
     setPage('guide')
   }
@@ -87,7 +83,7 @@ export default function App() {
     <>
       <Header user={user} onLogin={() => setLoginFrom('header')} onLogout={handleLogout} onHome={handleHome} onRoadmap={handleRoadmap} onGuide={handleGuide} onSearch={() => openSearch()} page={page} />
       {page === 'search' ? (
-        <SearchPage key={search.key} user={user} seed={search.seed} recent={recent} onAsked={handleAsked} onRoadmap={handleRoadmap} />
+        <SearchPage key={search.key} user={user} seed={search.seed} conversations={conversations} setConversations={setConversations} onRoadmap={handleRoadmap} />
       ) : page === 'roadmap' ? (
         <RoadmapPage key={`${user?.studentId ?? 'guest'}-${roadKey}`} user={user} />
       ) : (
