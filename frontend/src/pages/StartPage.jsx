@@ -16,7 +16,8 @@ const FOOTPRINTS = [
   { k: 4, x: 45, y: 97, w: 18, s: 1, t: 1.95 },
 ]
 
-export default function StartPage({ onStart, onGuide }) {
+export default function StartPage({ onStart, onGuide, onSearch }) {
+  const [query, setQuery] = useState('')
   const [intro] = useState(() => !played)
   useEffect(() => {
     played = true // 렌더 중에 바꾸면 개발 모드(StrictMode)의 두 번째 렌더에서 애니메이션이 꺼진다
@@ -44,6 +45,23 @@ export default function StartPage({ onStart, onGuide }) {
             사용법 알아보기
           </button>
         </div>
+        <form
+          className="home-search reveal"
+          style={{ '--d': '3.8s' }}
+          onSubmit={(e) => {
+            e.preventDefault()
+            if (query.trim()) onSearch(query.trim())
+          }}
+        >
+          <label htmlFor="home-q">궁금한 것이 있다면 길부기에게 물어보세요</label>
+          <div className="home-search-box">
+            <svg className="hs-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>
+            <input id="home-q" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="예) 웹 개발자가 되려면 뭘 들어야 할까?" autoComplete="off" />
+            <button type="submit" aria-label="검색">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+            </button>
+          </div>
+        </form>
       </section>
       <div className="walker">
         {FOOTPRINTS.map((f) => (

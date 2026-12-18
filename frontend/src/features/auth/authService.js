@@ -1,5 +1,5 @@
 // 데모용 로그인: users.json과 비교만 한다. 실제 서비스에서는 서버 인증으로 바꿔야 한다.
-import users from './data/users.json'
+import users from '../../mocks/users.json'
 
 const KEY = 'courseway.studentId'
 
