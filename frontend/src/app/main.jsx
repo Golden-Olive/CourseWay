@@ -6,6 +6,7 @@ import '../styles/tokens.css'
 import '../styles/base.css'
 import '../features/roadmap/roadmap.css'
 import '../features/search/search.css'
+import '../features/jobAnalysis/jobAnalysis.css'
 import App from './App.jsx'
 
 createRoot(document.getElementById('root')).render(

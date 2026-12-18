@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { currentUser, logout } from '../features/auth/authService.js'
 import Header from '../shared/components/Header.jsx'
 import StartPage, { replayIntro } from '../pages/StartPage.jsx'
@@ -10,12 +10,15 @@ import Footer from '../shared/components/Footer.jsx'
 import SearchPage from '../pages/SearchPage.jsx'
 import { SAMPLE_CONVERSATIONS } from '../features/search/searchService.js'
 
+// 직무분석은 three.js(3D)를 쓰므로 그 탭을 열 때만 따로 불러온다 (다른 화면 첫 로딩에 영향 없음)
+const JobAnalysisPage = lazy(() => import('../pages/JobAnalysisPage.jsx'))
+
 export default function App() {
   const [user, setUser] = useState(currentUser)
   // 새로고침해도 보던 화면(상상로드/사용법)이 유지되도록 sessionStorage에 기억한다 (로그인 여부와 무관)
   const [page, setPageState] = useState(() => {
     const saved = sessionStorage.getItem('courseway.page')
-    return saved === 'roadmap' || saved === 'guide' || saved === 'search' ? saved : 'start'
+    return ['roadmap', 'guide', 'search', 'jobAnalysis'].includes(saved) ? saved : 'start'
   })
   const setPage = (next) => {
     setPageState(next)
@@ -81,8 +84,12 @@ export default function App() {
 
   return (
     <>
-      <Header user={user} onLogin={() => setLoginFrom('header')} onLogout={handleLogout} onHome={handleHome} onRoadmap={handleRoadmap} onGuide={handleGuide} onSearch={() => openSearch()} page={page} />
-      {page === 'search' ? (
+      <Header user={user} onLogin={() => setLoginFrom('header')} onLogout={handleLogout} onHome={handleHome} onRoadmap={handleRoadmap} onGuide={handleGuide} onSearch={() => openSearch()} onJobAnalysis={() => setPage('jobAnalysis')} page={page} />
+      {page === 'jobAnalysis' ? (
+        <Suspense fallback={null}>
+          <JobAnalysisPage key={user?.studentId ?? 'guest'} user={user} />
+        </Suspense>
+      ) : page === 'search' ? (
         <SearchPage key={search.key} user={user} seed={search.seed} conversations={conversations} setConversations={setConversations} onRoadmap={handleRoadmap} />
       ) : page === 'roadmap' ? (
         <RoadmapPage key={`${user?.studentId ?? 'guest'}-${roadKey}`} user={user} />
