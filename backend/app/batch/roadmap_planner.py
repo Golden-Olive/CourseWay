@@ -1,16 +1,22 @@
 """로드맵 학기 배치 (DB에 저장하기 전에 과목을 학기에 나눠 넣음)
 
 규칙
+* 넣을 수 있는 학기 (can_take)
+  - 고정 과목(fixed, 영어커뮤니케이션): 정해진 학기에서 안 움직임
+  - 교양필수(flexible): 아무 학기
+  - 1학기에만 열리는 과목(term 1): 1-1, 2-1, 3-1, 4-1 / 2학기에만(term 2): 1-2, 2-2, 3-2, 4-2
+  - 두 학기 다 열리면: 교육과정 학기와 같은 1학기끼리·2학기끼리 (학년도 없으면 아무 학기)
 1. 학년이 있는 과목은 교육과정 학기에 먼저 넣음
-   - 선수 과목이 같은 학기나 뒤 학기에 있으면, 선수 과목을 앞 학기로 당김 (가장 가까운 학기)
+   - 선수 과목이 같은 학기나 뒤 학기에 있으면, 선수 과목을 앞 학기로 당김 (가장 가까운, 넣을 수 있는 학기)
+   - 선수 과목을 앞으로 못 당기면 (그 학기에만 열림 등) 이 과목을 선수 과목 뒤 가장 가까운 학기로 미룸
 2. 한 학기가 최대 학점(기본 21)을 넘으면, 넘는 학기에서 과목을 옮김
-   - 필수가 아닌 과목부터, 기여도(weight)가 낮은 과목부터 옮김
+   - 필수가 아닌 과목부터, 기여도(weight)가 낮은 과목부터 옮김 (고정 과목은 안 옮김)
    - 그래도 넘으면 필수 과목(전필, 전기, 교필)도 옮김 (로드맵에서 빼지는 않음)
-   - 같은 개설 학기(1학기 ↔ 1학기, 2학기 ↔ 2학기) 중 넣어도 최대 학점을 안 넘는 곳,
+   - 넣을 수 있는 학기 중 넣어도 최대 학점을 안 넘는 곳,
      그중 가장 가까운 학기로 (같으면 학점이 적은 학기)
    - 선수 과목 순서를 지킴 (선수 과목보다 앞, 이 과목을 선수로 둔 과목보다 뒤로는 안 옮김)
    - 옮길 곳이 없으면 그대로 두고 경고
-3. 학년이 없는 과목은 넣어도 최대 학점을 안 넘는 학기 중 학점이 가장 적은 학기에 넣음
+3. 학년이 없는 과목은 넣을 수 있고 최대 학점을 안 넘는 학기 중 학점이 가장 적은 학기에 넣음
    (과목의 prefer 학기 범위 안에서 먼저 찾고, 없으면 전체에서, 같으면 앞 학기)
    그런 학기가 없으면 학점이 가장 적은 학기에 넣고 경고
 * 학점을 모르는 과목(None)은 0학점으로 계산
@@ -31,6 +37,19 @@ def _credit(c: RoadmapCourse) -> int:
 
 def _name(no: int) -> str:
     return SEMESTER_NAMES[no - 1]
+
+
+def can_take(c: RoadmapCourse, no: int) -> bool:
+    """이 과목을 no 학기(1~8)에 넣을 수 있는지 (홀수 = 1학기, 짝수 = 2학기)"""
+    if c.fixed:
+        return no == c.semester_no
+    if c.flexible:
+        return True
+    if c.term in (1, 2):
+        return no % 2 == c.term % 2
+    if c.semester_no:
+        return no % 2 == c.semester_no % 2
+    return True
 
 
 class RoadmapPlanner:
@@ -69,9 +88,24 @@ class RoadmapPlanner:
                     targets = [
                         t for t in SEMESTER_NOS
                         if t < placed[course] and load[t] + _credit(by_id[p]) <= self._max and keeps_order(p, t)
+                        and can_take(by_id[p], t)
                     ]
                     if not targets:
-                        logger.warning("    [학기 배치] %s의 선수 %s를 앞 학기로 못 옮김", course, p)
+                        # 선수 과목을 앞으로 못 옮기면 (그 학기에만 열림 등) 이 과목을 뒤로 미룸
+                        later = [
+                            t for t in SEMESTER_NOS
+                            if t > placed[p] and load[t] + _credit(by_id[course]) <= self._max
+                            and keeps_order(course, t) and can_take(by_id[course], t)
+                        ]
+                        if by_id[course].fixed or not later:
+                            logger.warning("    [학기 배치] %s의 선수 %s를 앞 학기로 못 옮김", course, p)
+                            continue
+                        target = min(later)
+                        load[placed[course]] -= _credit(by_id[course])
+                        load[target] += _credit(by_id[course])
+                        logger.info("    [학기 배치] %s: %s → %s (선수 %s가 그 학기에만 열려서 뒤로)",
+                                    course, _name(placed[course]), _name(target), p)
+                        placed[course] = target
                         continue
                     target = max(targets)
                     load[placed[p]] -= _credit(by_id[p])
@@ -84,7 +118,7 @@ class RoadmapPlanner:
             if load[no] <= self._max:
                 continue
             movable = sorted(
-                (by_id[cid] for cid, s in placed.items() if s == no),
+                (by_id[cid] for cid, s in placed.items() if s == no and not by_id[cid].fixed),
                 key=lambda c: (c.required, c.weight, -_credit(c)),
             )
             for c in movable:
@@ -92,7 +126,7 @@ class RoadmapPlanner:
                     break
                 targets = [
                     t for t in SEMESTER_NOS
-                    if t != no and t % 2 == no % 2 and load[t] + _credit(c) <= self._max
+                    if t != no and can_take(c, t) and load[t] + _credit(c) <= self._max
                     and keeps_order(c.course_id, t)
                 ]
                 if not targets:
@@ -107,13 +141,14 @@ class RoadmapPlanner:
 
         # 3. 학년 없는 과목: 학점이 가장 적은 학기
         for c in sorted((c for c in courses if c.course_id not in placed), key=lambda c: -c.weight):
-            fits = [t for t in SEMESTER_NOS if load[t] + _credit(c) <= self._max and keeps_order(c.course_id, t)]
+            fits = [t for t in SEMESTER_NOS
+                    if can_take(c, t) and load[t] + _credit(c) <= self._max and keeps_order(c.course_id, t)]
             low, high = c.prefer
             fits = [t for t in fits if low <= t <= high] or fits
             if fits:
                 target = min(fits, key=lambda t: (load[t], t))
             else:
-                target = min(SEMESTER_NOS, key=lambda t: (load[t], t))
+                target = min((t for t in SEMESTER_NOS if can_take(c, t)), key=lambda t: (load[t], t))
                 logger.warning("    [학기 배치] %s: 최대 %d학점 안 넘는 학기가 없어서 %s에 넣음", c.course_id, self._max, _name(target))
             placed[c.course_id] = target
             load[target] += _credit(c)

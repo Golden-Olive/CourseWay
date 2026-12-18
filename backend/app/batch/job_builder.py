@@ -43,6 +43,9 @@ class BuildReport:
     tracks: list[str] = field(default_factory=list)      # 추천 트랙 (로드맵 뼈대)
     reasons: dict[str, str] = field(default_factory=dict)  # 로드맵 과목 → 들어간 이유
     evidence: dict[str, CRAGEvidence] = field(default_factory=dict)  # 직무 코드 → 이번에 모은 근거 (새로 분석한 직무만)
+    placements: dict[str, int] = field(default_factory=dict)  # 저장한 로드맵 {과목: semester_no} (빈 학기 채우기에 씀)
+    track_codes: list[str] = field(default_factory=list)      # 추천 트랙 코드 (빈 학기 채우기 후보)
+    fills: list[dict] = field(default_factory=list)           # 빈 학기 채우기 기록 (학기, 웹 검색어, 고른 과목, 근거)
 
     @property
     def done(self) -> bool:
@@ -89,10 +92,12 @@ class JobRoadmapBuilder:
         self._ensure_base(track_names=[t.name for t in tracks])
         self._repo.save_job_tracks(job.id, [t.name for t in tracks])
         report.tracks = [t.name for t in tracks]
+        report.track_codes = [t.code for t in tracks]
         report.reasons = {c.course_id: c.reason for c in courses}
         placements = self._planner.plan(courses, prereqs)
         self._ensure_base(course_codes=list(placements))
         self._repo.save_job_roadmap(job.id, placements)
+        report.placements = dict(placements)
 
     def ensure(self, job: Job) -> BuildReport:
         report = BuildReport(job=job.name)
