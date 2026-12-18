@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { findAnswer } from '../features/search/searchService.js'
+import { askSearch } from '../features/search/searchService.js'
+import { SearchCards, SearchSources } from '../features/search/components/SearchCards.jsx'
 
 // 검색: 질문 전에는 가운데 입력창(시작 화면), 질문하면 대화 화면으로 바뀐다
 const PanelIcon = () => (
@@ -10,9 +11,6 @@ const ClockIcon = () => (
 )
 const SendIcon = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6" /></svg>
-)
-const CapIcon = () => (
-  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5l8-3.5 8 3.5-8 3.5z" /><path d="M7 8.5v5c0 1.5 2.2 3 5 3s5-1.5 5-3v-5" /></svg>
 )
 
 function Composer({ big, placeholder, onSend, autoFocus }) {
@@ -54,26 +52,8 @@ function Answer({ a, onAsk, onRoadmap }) {
           <p>
             {a.text.map((s, i) => (s.em ? <b key={i}>{s.t}</b> : <span key={i}>{s.t}</span>))}
           </p>
-          {a.recommend && (
-            <div className="rec">
-              <div className="rec-head">
-                <span><CapIcon />{a.recommend.title}</span>
-                <button onClick={onRoadmap}>{a.recommend.link} ›</button>
-              </div>
-              <div className="rec-sems">
-                {a.recommend.semesters.map((s) => (
-                  <div className="rec-sem" key={s.term}>
-                    <div className="rec-term">{s.term}<small>{s.courses.length}과목</small></div>
-                    <ul>
-                      {s.courses.map((c) => (
-                        <li key={c.name}>{c.name}{c.tag && <em>{c.tag}</em>}</li>
-                      ))}
-                    </ul>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
+          <SearchCards cards={a.cards} onRoadmap={onRoadmap} />
+          <SearchSources sources={a.sources} />
         </div>
         {a.followUps?.length > 0 && (
           <div className="follow">
@@ -93,18 +73,22 @@ export default function SearchPage({ user, seed, recent, onAsked, onRoadmap }) {
   const [open, setOpen] = useState(false)
   const [typing, setTyping] = useState(false)
   const endRef = useRef(null)
-  const timer = useRef(0)
+  const context = useRef(null) // 이전 답의 context (서버가 "3학년은요?" 같은 이어 묻기에 씀)
+  const busy = useRef(false)
 
-  function ask(q) {
+  // 서버(POST /search)에 묻는다. 답을 기다리는 동안에는 새 질문을 받지 않는다.
+  async function ask(q) {
+    if (busy.current) return
+    busy.current = true
     setOpen(true)
     setMessages((m) => [...m, { role: 'user', text: q }])
     setTyping(true)
     onAsked(q)
-    clearTimeout(timer.current)
-    timer.current = setTimeout(() => {
-      setTyping(false)
-      setMessages((m) => [...m, { role: 'bot', answer: findAnswer(q) }])
-    }, 700)
+    const answer = await askSearch(q, context.current)
+    if (answer.context) context.current = answer.context
+    setTyping(false)
+    setMessages((m) => [...m, { role: 'bot', answer }])
+    busy.current = false
   }
 
   // 홈 검색창에서 넘어온 질문은 바로 보낸다 (개발 모드에서 effect가 두 번 돌아도 한 번만)

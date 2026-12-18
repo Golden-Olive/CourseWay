@@ -1,0 +1,24 @@
+/* 검색 카드 추가 스타일 (기본 카드 모양 .rec, .rec-sem 은 search.css) */
+.rec + .rec { margin-top: 1rem; }
+.rec-sems.sc-wide { grid-template-columns: repeat(4, 1fr); }
+.sc-empty { margin-top: 0.6667rem; font-size: 1.1667rem; color: #9aa3b5; }
+
+.sc-info { margin-top: 1rem; display: grid; grid-template-columns: max-content 1fr; gap: 0.6667rem 1.3333rem; padding: 1.1667rem 1.3333rem; background: #fff; border-radius: 1rem; font-size: 1.25rem; color: #26304a; }
+.sc-info dt { font-weight: 700; color: #8a95aa; }
+.sc-desc { margin-top: 0.8333rem; font-size: 1.1667rem; line-height: 1.6; color: #5b6375; }
+
+.sc-tags { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.sc-tags span { display: inline-flex; align-items: center; gap: 0.4167rem; padding: 0.1667rem 0.75rem; border-radius: 99rem; background: #e3ecfd; font-size: 1.0833rem; font-weight: 600; color: #0b2a6b; }
+.sc-tags em { font-style: normal; font-weight: 700; color: var(--blue); }
+
+.sc-jobs { list-style: none; margin-top: 1rem; display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.sc-jobs li { padding: 1.1667rem 1.3333rem; background: #fff; border-radius: 1rem; box-shadow: 0 0.1667rem 0.6667rem rgba(15, 91, 232, 0.06); }
+.sc-jobs b { font-size: 1.4167rem; color: var(--ink); }
+.sc-jobs small { margin-left: 0.6667rem; font-size: 1.0833rem; color: #8a95aa; }
+.sc-jobs p { margin: 0.5rem 0 0.6667rem; font-size: 1.1667rem; line-height: 1.5; color: #5b6375; }
+
+.sc-sources { list-style: none; margin-top: 1rem; padding-top: 0.8333rem; border-top: 1px solid #e3e8f2; display: grid; gap: 0.4167rem; font-size: 1.0833rem; color: #5b6375; }
+.sc-sources li { display: flex; gap: 0.5rem; align-items: baseline; min-width: 0; }
+.sc-sources a, .sc-sources li > span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #3d4760; }
+.sc-sources a:hover { color: var(--blue); text-decoration: underline; }
+.sc-sources small { flex: none; color: #9aa3b5; }
