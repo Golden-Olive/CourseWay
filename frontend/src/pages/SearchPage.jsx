@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { findAnswer } from '../features/search/searchService.js'
+import { findAnswer, newConversation } from '../features/search/searchService.js'
 
 // 검색: 질문 전에는 가운데 입력창(시작 화면), 질문하면 대화 화면으로 바뀐다
 const PanelIcon = () => (
@@ -10,6 +10,9 @@ const ClockIcon = () => (
 )
 const SendIcon = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6" /></svg>
+)
+const NewIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5H7a2.5 2.5 0 0 0-2.5 2.5v10A2.5 2.5 0 0 0 7 19.5h10a2.5 2.5 0 0 0 2.5-2.5v-5" /><path d="M17.5 3.5l3 3-7 7H10.5v-3z" /></svg>
 )
 const CapIcon = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5l8-3.5 8 3.5-8 3.5z" /><path d="M7 8.5v5c0 1.5 2.2 3 5 3s5-1.5 5-3v-5" /></svg>
@@ -88,26 +91,42 @@ function Answer({ a, onAsk, onRoadmap }) {
   )
 }
 
-export default function SearchPage({ user, seed, recent, onAsked, onRoadmap }) {
-  const [messages, setMessages] = useState([])
+// 최근 기록은 대화 단위다. 목록의 대화를 누르면 새로 묻지 않고 그 대화를 그대로 다시 열고, 거기서 이어서 물을 수 있다
+export default function SearchPage({ user, seed, conversations, setConversations, onRoadmap }) {
+  const [activeId, setActiveId] = useState(null) // null: 시작 화면
   const [open, setOpen] = useState(false)
-  const [typing, setTyping] = useState(false)
   const endRef = useRef(null)
-  const timer = useRef(0)
 
+  const active = conversations.find((c) => c.id === activeId)
+  const messages = active?.messages ?? []
+
+  // 질문을 대화에 붙이고(대화가 없으면 새로 만든다), 잠시 뒤 답을 채운다. 이어서 물은 대화는 목록 맨 위로 올린다
   function ask(q) {
+    const conv = active ?? newConversation(q)
+    const index = conv.messages.length
+    setConversations((list) => [
+      { ...conv, group: '오늘', messages: [...conv.messages, { question: q, answer: null }] },
+      ...list.filter((c) => c.id !== conv.id),
+    ])
+    setActiveId(conv.id)
     setOpen(true)
-    setMessages((m) => [...m, { role: 'user', text: q }])
-    setTyping(true)
-    onAsked(q)
-    clearTimeout(timer.current)
-    timer.current = setTimeout(() => {
-      setTyping(false)
-      setMessages((m) => [...m, { role: 'bot', answer: findAnswer(q) }])
+    setTimeout(() => {
+      setConversations((list) =>
+        list.map((c) => (c.id === conv.id ? { ...c, messages: c.messages.map((m, i) => (i === index ? { ...m, answer: findAnswer(q) } : m)) } : c)),
+      )
     }, 700)
   }
 
-  // 홈 검색창에서 넘어온 질문은 바로 보낸다 (개발 모드에서 effect가 두 번 돌아도 한 번만)
+  function openConversation(id) {
+    setActiveId(id)
+    setOpen(true)
+  }
+
+  function startNew() {
+    setActiveId(null)
+  }
+
+  // 홈 검색창에서 넘어온 질문은 새 대화로 바로 보낸다 (개발 모드에서 effect가 두 번 돌아도 한 번만)
   const seeded = useRef(false)
   useEffect(() => {
     if (seed && !seeded.current) {
@@ -119,30 +138,31 @@ export default function SearchPage({ user, seed, recent, onAsked, onRoadmap }) {
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
-  }, [messages, typing])
+  }, [messages.length, messages[messages.length - 1]?.answer])
 
-  const started = messages.length > 0
-  const groups = recent.reduce((acc, r) => {
-    ;(acc[r.group] ??= []).push(r.question)
+  const groups = conversations.reduce((acc, c) => {
+    ;(acc[c.group] ??= []).push(c)
     return acc
   }, {})
-  const lastAsked = [...messages].reverse().find((m) => m.role === 'user')?.text
 
   return (
     <main className={open ? 'search side-open' : 'search'}>
       {open ? (
-        <aside className="s-side" aria-label="최근 질문">
+        <aside className="s-side" aria-label="최근 대화">
           <div className="s-side-top">
             <b>최근 질문</b>
-            <button className="s-ib" onClick={() => setOpen(false)} aria-label="사이드바 닫기"><PanelIcon /></button>
+            <div className="s-side-btns">
+              <button className="s-ib" onClick={startNew} aria-label="새 대화" title="새 대화"><NewIcon /></button>
+              <button className="s-ib" onClick={() => setOpen(false)} aria-label="사이드바 닫기" title="사이드바 닫기"><PanelIcon /></button>
+            </div>
           </div>
-          {Object.entries(groups).map(([g, qs]) => (
+          {Object.entries(groups).map(([g, list]) => (
             <div key={g}>
               <h4>{g}</h4>
               <ul>
-                {qs.map((q) => (
-                  <li key={q}>
-                    <button className={q === lastAsked ? 'on' : ''} onClick={() => ask(q)} title={q}>{q}</button>
+                {list.map((c) => (
+                  <li key={c.id}>
+                    <button className={c.id === activeId ? 'on' : ''} onClick={() => openConversation(c.id)} title={c.title}>{c.title}</button>
                   </li>
                 ))}
               </ul>
@@ -151,27 +171,25 @@ export default function SearchPage({ user, seed, recent, onAsked, onRoadmap }) {
         </aside>
       ) : (
         <aside className="s-rail">
-          <button className="s-ib" onClick={() => setOpen(true)} aria-label="사이드바 열기"><PanelIcon /></button>
-          <button className="s-ib" onClick={() => setOpen(true)} aria-label="최근 질문"><ClockIcon /></button>
+          <button className="s-ib" onClick={() => setOpen(true)} aria-label="사이드바 열기" title="사이드바 열기"><PanelIcon /></button>
         </aside>
       )}
-
-      {started ? (
-        <section className="s-chat">
+      {active ? (
+        <section className="s-chat" key={active.id}>
           <div className="s-thread">
-            {messages.map((m, i) =>
-              m.role === 'user' ? (
-                <div className="q" key={i}><div>{m.text}</div></div>
-              ) : (
-                <Answer key={i} a={m.answer} onAsk={ask} onRoadmap={onRoadmap} />
-              ),
-            )}
-            {typing && (
-              <div className="ans">
-                <div className="ans-av" aria-hidden="true" />
-                <div className="ans-bubble typing" aria-label="답변을 찾는 중"><i /><i /><i /></div>
+            {messages.map((m, i) => (
+              <div className="s-turn" key={i}>
+                <div className="q"><div>{m.question}</div></div>
+                {m.answer ? (
+                  <Answer a={m.answer} onAsk={ask} onRoadmap={onRoadmap} />
+                ) : (
+                  <div className="ans">
+                    <div className="ans-av" aria-hidden="true" />
+                    <div className="ans-bubble typing" aria-label="답변을 찾는 중"><i /><i /><i /></div>
+                  </div>
+                )}
               </div>
-            )}
+            ))}
             <div ref={endRef} />
           </div>
           <div className="s-dock">
@@ -186,12 +204,12 @@ export default function SearchPage({ user, seed, recent, onAsked, onRoadmap }) {
           </h2>
           <p>과목, 트랙, 직업, 졸업 학점까지 길부기가 찾아 드릴게요</p>
           <Composer big autoFocus placeholder="예) 웹 개발자가 되고 싶은데, 2학년 때 어떤 과목을 들으면 좋을까?" onSend={ask} />
-          {recent.length > 0 && (
-            <div className="s-recent" aria-label="최근 질문">
+          {conversations.length > 0 && (
+            <div className="s-recent" aria-label="최근 대화">
               <ClockIcon />
-              {recent.slice(0, 3).map((r) => (
-                // 짧은 질문은 그대로 두고, 입력창 폭을 넘치면 긴 질문만 줄여서 ... 으로 생략한다
-                <button key={r.question} style={{ flexShrink: r.question.length > 16 ? 1 : 0 }} onClick={() => ask(r.question)} title={r.question}>{r.question}</button>
+              {conversations.slice(0, 3).map((c) => (
+                // 짧은 제목은 그대로 두고, 입력창 폭을 넘치면 긴 제목만 줄여서 ... 으로 생략한다
+                <button key={c.id} style={{ flexShrink: c.title.length > 16 ? 1 : 0 }} onClick={() => openConversation(c.id)} title={c.title}>{c.title}</button>
               ))}
             </div>
           )}

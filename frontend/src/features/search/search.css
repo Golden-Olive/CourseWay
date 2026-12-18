@@ -90,3 +90,9 @@
 .s-dock .composer { align-items: center; padding: 0.6667rem 0.6667rem 0.6667rem 1.8333rem; }
 .s-dock .composer textarea { padding: 0.5rem 0; }
 
+
+/* 최근 기록이 대화 단위: 사이드바 맨 위에 새 대화 · 닫기 */
+.s-side-btns { display: flex; gap: 0.3333rem; }
+.s-side-top .s-side-btns .s-ib:first-child { background: none; }
+.s-side-top .s-side-btns .s-ib:first-child:hover, .s-side-top .s-side-btns .s-ib:first-child:focus-visible { background: #eef2f9; }
+.s-turn { display: flex; flex-direction: column; gap: 2rem; }
