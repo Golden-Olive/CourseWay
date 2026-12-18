@@ -14,6 +14,9 @@
 
 실행(backend/ 에서):
   python -m app.graph.viz_export
+
+전체 결과 파일(course_element, course_unit, judge_cache)이 있으면 그걸 우선 읽고,
+없으면 같은 이름의 _test 파일을 대신 읽는다(뷰어 좌측 정보에 '시험 결과 표시 중'이 뜸).
 """
 import json
 from collections import Counter, defaultdict
@@ -25,6 +28,20 @@ from .io_utils import read_rows
 
 VIZ_PATH = GRAPH_DIR / "viz" / "graph.json"
 OVERVIEW_CHARS = 200   # 과목 개요를 툴팁용으로 자르는 길이
+
+
+def pick(path_fn):
+    """전체 결과 파일이 있으면 그걸, 없고 시험(_test) 파일만 있으면 그걸 고른다. (경로, 시험 파일인지)를 돌려준다."""
+    full = path_fn(False)
+    if full.exists():
+        return full, False
+    test = path_fn(True)
+    if test.exists():
+        return test, True
+    return full, False
+
+
+TEST_NOTE = "⚠ 시험 결과 표시 중 — "
 
 
 def nid(kind, key):
@@ -88,7 +105,7 @@ def load_inner_edges():
 
 def load_judged():
     """judge 캐시에서 (과목, 요소)별 마지막 판단을 읽는다(쓰는 중이면 지금까지 끝난 것만)."""
-    path = judge_cache_path(False)
+    path, _ = pick(judge_cache_path)
     if not path.exists():
         return {}
     out = {}
@@ -100,15 +117,16 @@ def load_judged():
 
 def load_bridge_elements(judged):
     """과목→요소 통합 엣지를 만든다. judge 결과 파일이 없으면 캐시의 2점 이상을 임시로 쓴다. 탈락 후보도 붙인다."""
-    path = course_element_path(False)
+    path, is_test = pick(course_element_path)
     rows, source = [], ""
     if path.exists():
-        source = path.name
+        source = (TEST_NOTE if is_test else "") + path.name
         for r in read_rows(path):
             rows.append({"course": r["course_code"], "el": r["element_key"], "score": r["score"],
                          "sim": r["best_sim"], "ev": r["evidence"], "rejected": False})
     else:
-        source = f"{judge_cache_path(False).name} (임시: score ≥ {HIGH})"
+        jpath, j_test = pick(judge_cache_path)
+        source = f"{TEST_NOTE if j_test else ''}{jpath.name} (임시: score ≥ {HIGH})"
         for (c, e), r in judged.items():
             if r["score"] >= HIGH:
                 rows.append({"course": c, "el": e, "score": r["score"], "sim": r["best_sim"],
@@ -121,13 +139,13 @@ def load_bridge_elements(judged):
     return rows, source
 
 
-def load_bridge_units(bridge_el, elements):
+def load_bridge_units(bridge_el, elements, elements_src=""):
     """과목→능력단위 통합 엣지를 읽는다. aggregate 결과가 없으면 aggregate.py와 같은 식으로 임시 계산한다."""
-    path = course_unit_path(False)
+    path, is_test = pick(course_unit_path)
     if path.exists():
         return [{"s": nid("course", r["src"]), "d": nid("unit", r["dst"]), "type": "course_unit",
                  "weight": r["weight"], "coverage": r["coverage"], "max": r["max_score"],
-                 "n_high": r["n_high"], "n_el": r["n_elements"]} for r in read_rows(path)], path.name
+                 "n_high": r["n_high"], "n_el": r["n_elements"]} for r in read_rows(path)], (TEST_NOTE if is_test else "") + path.name
     groups = defaultdict(list)
     for r in bridge_el:
         if not r["rejected"]:
@@ -141,7 +159,7 @@ def load_bridge_units(bridge_el, elements):
         out.append({"s": nid("course", c), "d": nid("unit", u), "type": "course_unit",
                     "weight": round(n_high / total * max(scores) / 3, 4), "coverage": round(n_high / total, 4),
                     "max": max(scores), "n_high": n_high, "n_el": total})
-    return out, "과목→요소에서 임시 계산"
+    return out, "과목→요소에서 임시 계산" + (" (시험 결과 기반)" if TEST_NOTE in elements_src else "")
 
 
 def main():
@@ -149,7 +167,7 @@ def main():
     edges = load_inner_edges()
     judged = load_judged()
     bridge_el, el_source = load_bridge_elements(judged)
-    bridge_unit, unit_source = load_bridge_units(bridge_el, elements)
+    bridge_unit, unit_source = load_bridge_units(bridge_el, elements, el_source)
     edges += bridge_unit
 
     ids = {n["id"] for n in nodes}
@@ -158,6 +176,7 @@ def main():
 
     meta = {
         "generated_at": datetime.now().isoformat(timespec="seconds"),
+        "test_mode": TEST_NOTE in el_source or TEST_NOTE in unit_source,
         "bridge_element_source": el_source,
         "bridge_unit_source": unit_source,
         "judged_courses": len({c for c, _ in judged}),
@@ -175,6 +194,8 @@ def main():
     print(f"출력: {VIZ_PATH} ({VIZ_PATH.stat().st_size / 1e6:.1f} MB)")
     print("노드:", meta["node_counts"])
     print("엣지:", meta["edge_counts"])
+    if meta["test_mode"]:
+        print("※ 전체 결과 파일이 없어 시험(_test) 결과로 만들었습니다.")
     print(f"통합 엣지 출처: 과목→요소 = {el_source} / 과목→능력단위 = {unit_source}")
     if broken:
         print(f"끝 노드가 없어 뺀 엣지 {len(broken)}건")
