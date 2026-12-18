@@ -221,17 +221,19 @@ export default function GuidePage() {
               <span>란?</span>
             </h1>
             <p className="statement reveal" style={{ '--d': '.16s' }}>
-              가고 싶은 직업으로 향하는 길을 보여주는 {SITE.feature}
+              입학부터 졸업까지, 진로 로드맵을 알려주는 길잡이
             </p>
-            <p className="body reveal" style={{ '--d': '.24s' }}>
-              {SITE.feature}는 한성대학교 학생을 위한 진로로드맵이에요. 직업을 하나 고르면 1학년 1학기부터 4학년 2학기까지 어떤 과목을 들으면 좋을지 길처럼 이어서 보여 줘요. 과목을 고를 때마다 졸업학점과 직무역량이 바로 바뀌어서, 지금 내 길이 어디쯤인지 한눈에 알 수 있어요.
-            </p>
+            <ul className="body points reveal" style={{ '--d': '.24s' }}>
+              <li><b>{SITE.feature}:</b> 희망 직업까지 들을 과목을 학기별 길로 보여 줘요.</li>
+              <li><b>직무 역량 분석:</b> 고른 과목이 직무 역량을 얼마나 채우는지 알려 줘요.</li>
+              <li><b>검색:</b> 궁금한 걸 자유롭게 물으면 바로 답해 줘요.</li>
+            </ul>
             <button
               className="scroll-cue reveal"
               style={{ '--d': '.32s' }}
               onClick={next}
             >
-              사용법은 아래서 확인해부기
+              사용법 확인해부기
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M12 4v15M6 13l6 6 6-6" />
               </svg>
