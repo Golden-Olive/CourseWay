@@ -1,11 +1,11 @@
 """과목 정보 (DB 학수번호별, 빈 칸·없는 과목은 지식그래프)"""
 import logging
-from app.repositories.search_repository import CourseDetail, CourseRow, DutyDetail, JobRow
+from app.repositories.search_repository import CourseDetail
 
 from ..models import SEMESTER_NAMES, Card, HandlerResult, Route, SearchQuery, SourceRef
-from ..presenters.cards import BADGE, CATEGORY_ORDER, course_line, course_out, semester_out, short
+from ..presenters.cards import BADGE, short
 from ..sources import SearchSources
-from .base import JobHandlerBase, ask_choice
+from .base import ask_choice
 
 logger = logging.getLogger(__name__)
 

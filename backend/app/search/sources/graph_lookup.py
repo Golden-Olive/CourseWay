@@ -5,6 +5,8 @@
 import logging
 from functools import cached_property
 
+from app.helpers.config import GRAPH_DIR
+from app.repositories.graph_files import read_rows
 from app.repositories.graph_repository import GraphRepository, get_graph
 from app.repositories.search_repository import CourseDetail
 from app.repositories.track_catalog import TrackCatalog, load_track_catalog
@@ -60,8 +62,10 @@ class GraphLookup:
     def descriptions(self) -> dict[str, str]:
         """그래프 과목 설명 (과목 개요 원문, DB에 없는 과목용)"""
         try:
-            from app.batch.base_data import load_courses
-            return {c["code"]: c["description"] or "" for c in load_courses()}
+            return {
+                r["course_code"].strip(): (r.get("overview") or "").strip()
+                for r in read_rows(GRAPH_DIR / "nodes" / "course") if r.get("course_code")
+            }
         except Exception as e:
             logger.warning("    [검색] 그래프 과목 설명을 못 읽음 (%s)", e)
             return {}

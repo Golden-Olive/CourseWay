@@ -4,6 +4,7 @@
 - 끄려면 factory에서 cache_size=0
 """
 import logging
+import threading
 from collections import OrderedDict
 from dataclasses import asdict, replace
 
@@ -19,17 +20,20 @@ class CachedSearchService:
         self._inner = inner
         self._size = size
         self._cache: OrderedDict[tuple, SearchAnswer] = OrderedDict()
+        self._lock = threading.Lock()   # 서버는 요청을 여러 스레드에서 동시에 처리함
 
     def ask(self, question: str, context: SearchContext | None = None) -> SearchAnswer:
         context = context or SearchContext()
         key = (name_key(question), tuple(asdict(context).values()))
-        if key in self._cache:
-            self._cache.move_to_end(key)
-            logger.info("[검색] 저장해 둔 답 사용: %s", question)
-            return replace(self._cache[key], timings={"cache": 0})
-        answer = self._inner.ask(question, context)
+        with self._lock:
+            if key in self._cache:
+                self._cache.move_to_end(key)
+                logger.info("[검색] 저장해 둔 답 사용: %s", question)
+                return replace(self._cache[key], timings={"cache": 0})
+        answer = self._inner.ask(question, context)     # LLM 호출은 잠금 밖에서 (다른 질문을 막지 않게)
         if self._size > 0 and SearchService.cacheable(answer):
-            self._cache[key] = answer
-            if len(self._cache) > self._size:
-                self._cache.popitem(last=False)
+            with self._lock:
+                self._cache[key] = answer
+                if len(self._cache) > self._size:
+                    self._cache.popitem(last=False)
         return answer

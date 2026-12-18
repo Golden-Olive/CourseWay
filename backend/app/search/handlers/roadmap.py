@@ -1,11 +1,10 @@
 """직업 로드맵: 학년(학기) 추천 과목, 전체 로드맵 (DB)"""
 import logging
-from app.repositories.search_repository import CourseDetail, CourseRow, DutyDetail, JobRow
 
 from ..models import SEMESTER_NAMES, Card, HandlerResult, Route, SearchQuery, SourceRef
-from ..presenters.cards import BADGE, CATEGORY_ORDER, course_line, course_out, semester_out, short
+from ..presenters.cards import course_line, semester_out
 from ..sources import SearchSources
-from .base import JobHandlerBase, ask_choice
+from .base import JobHandlerBase
 
 logger = logging.getLogger(__name__)
 

@@ -37,14 +37,13 @@ input·그래프 파일 → DB (그래프 파일은 .parquet 우선, 없으면 .
     python -m app.batch.base_data         # 전체 적재 (직무·과목·트랙·이수구분·권장 학기·선수 과목)
     python -m app.batch.base_data --curriculum   # DB에 있는 과목의 권장 학기·선수 과목만 채움
 """
-import csv
 import logging
-from pathlib import Path
 
 from sqlalchemy import bindparam, text
 
 from app.helpers.config import DATA_DIR, GRAPH_DIR
 from app.repositories.graph_files import read_rows
+from app.repositories.ncs_files import NCS_FILES, read_csv   # NCS 파일 읽기 (검색과 같이 씀)
 from app.repositories.roadmap_repository import create_db_engine
 
 logger = logging.getLogger(__name__)
@@ -58,12 +57,6 @@ TEMP_DEPARTMENT = "임시학과"
 # ======================================================================
 # 파일 읽기
 # ======================================================================
-def read_csv(path: Path) -> list[dict]:
-    with open(path, encoding="utf-8-sig", newline="") as f:
-        return list(csv.DictReader(f))
-
-
-NCS_FILES = ("ncs_clpos_unit.csv", "ncs_ksa_ability_attitude.csv")
 
 
 def load_duties() -> list[dict]:
@@ -82,16 +75,6 @@ def load_duties() -> list[dict]:
     return list(duties.values())
 
 
-def load_duty_units() -> dict[str, list[str]]:
-    """직무(세분류 코드) → 능력단위 이름 목록 (DB에 넣지 않음, 검색의 직무 질문이 파일에서 바로 읽음)
-    - ncs_duties.description은 '직무 설명' 칸이라 능력단위 목록을 넣지 않음 (input에 직무 설명 문장은 없음)"""
-    units: dict[str, dict[str, None]] = {}          # 순서 유지 + 중복 없음
-    for name in NCS_FILES:
-        for r in read_csv(INPUT_DIR / name):
-            code, unit = r["세분류코드"].strip(), (r.get("능력단위명") or "").strip()
-            if code and unit:
-                units.setdefault(code, {})[unit] = None
-    return {code: list(names) for code, names in units.items()}
 
 
 def to_credit(value) -> int | None:

@@ -1,12 +1,10 @@
 """직업: 하고 싶은 일 → 직업 찾기(LLM), 직업 정보 (DB)"""
 import logging
 from app.crag.interfaces import LLM
-from app.repositories.search_repository import CourseDetail, CourseRow, DutyDetail, JobRow
 
-from ..models import SEMESTER_NAMES, Card, HandlerResult, Route, SearchQuery, SourceRef
-from ..presenters.cards import BADGE, CATEGORY_ORDER, course_line, course_out, semester_out, short
+from ..models import Card, HandlerResult, Route, SearchQuery, SourceRef
 from ..sources import SearchSources
-from .base import JobHandlerBase, ask_choice
+from .base import JobHandlerBase
 
 logger = logging.getLogger(__name__)
 
