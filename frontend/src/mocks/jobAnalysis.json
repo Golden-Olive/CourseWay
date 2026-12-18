@@ -1,0 +1,109 @@
+{
+  "_note": "직무분석 화면 예시 데이터입니다. 역량 수치·기업 정보는 화면 설명용으로 지어낸 값이에요. 서버 응답(GET /job-analysis)도 이 모양을 따릅니다.",
+  "competencies": [
+    { "id": "appsw", "name": "응용SW 엔지니어링", "level": 78, "grid": [0, 0] },
+    { "id": "db", "name": "데이터베이스 운영", "level": 64, "grid": [0, 1] },
+    { "id": "infosys", "name": "정보시스템 운영", "level": 52, "grid": [0, 2] },
+    { "id": "cloud", "name": "클라우드 플랫폼구축", "level": 41, "grid": [1, 0] },
+    { "id": "network", "name": "네트워크 관리", "level": 35, "grid": [1, 1] },
+    { "id": "security", "name": "정보보호 관리", "level": 58, "grid": [1, 2] },
+    { "id": "ai", "name": "AI·머신러닝 개발", "level": 26, "grid": [2, 0] },
+    { "id": "uiux", "name": "UI/UX 설계", "level": 18, "grid": [2, 1] },
+    { "id": "pm", "name": "프로젝트 관리", "level": 45, "grid": [2, 2] }
+  ],
+  "common_competencies": [
+    { "id": "communication", "name": "의사소통", "level": 72 },
+    { "id": "teamwork", "name": "협업", "level": 66 },
+    { "id": "problem", "name": "문제해결", "level": 58 },
+    { "id": "responsibility", "name": "책임감", "level": 80 },
+    { "id": "language", "name": "외국어", "level": 40 }
+  ],
+  "owned_certificates": ["정보처리기사", "ADsP"],
+  "companies": [
+    {
+      "id": "hanbit-cloud",
+      "name": "한빛클라우드",
+      "role": "클라우드 엔지니어",
+      "description": "국내 중견기업과 공공기관의 클라우드 전환과 운영을 돕는 클라우드 전문 기업이에요.",
+      "pick": true,
+      "certificates": ["정보처리기사", "AWS Cloud Practitioner", "리눅스마스터 2급"],
+      "advice": "클라우드·컨테이너 실습 해 보기, 어때요?",
+      "requirements": [
+        { "id": "cloud", "required": 70 },
+        { "id": "communication", "required": 60 },
+        { "id": "infosys", "required": 60 },
+        { "id": "db", "required": 50 },
+        { "id": "teamwork", "required": 55 },
+        { "id": "security", "required": 55 }
+      ]
+    },
+    {
+      "id": "saesol-system",
+      "name": "새솔시스템",
+      "role": "IT 인프라 운영",
+      "description": "기업과 기관의 서버·네트워크 인프라를 24시간 운영하고 관리하는 IT 서비스 기업이에요.",
+      "pick": true,
+      "certificates": ["정보처리기사", "네트워크관리사 2급", "리눅스마스터 2급"],
+      "advice": "네트워크 구성 실습 해 보기, 어때요?",
+      "requirements": [
+        { "id": "infosys", "required": 65 },
+        { "id": "responsibility", "required": 70 },
+        { "id": "network", "required": 50 },
+        { "id": "db", "required": 55 },
+        { "id": "teamwork", "required": 60 },
+        { "id": "security", "required": 60 }
+      ]
+    },
+    {
+      "id": "maru-ai",
+      "name": "마루AI랩",
+      "role": "AI 서비스 개발자",
+      "description": "AI 모델을 실제 서비스에 붙여 쓰도록 만드는 인공지능 스타트업이에요.",
+      "pick": false,
+      "certificates": ["ADsP", "빅데이터분석기사"],
+      "advice": "머신러닝 과목과 공모전 도전, 어때요?",
+      "requirements": [
+        { "id": "ai", "required": 50 },
+        { "id": "problem", "required": 70 },
+        { "id": "appsw", "required": 65 },
+        { "id": "language", "required": 50 },
+        { "id": "db", "required": 55 },
+        { "id": "communication", "required": 50 }
+      ]
+    },
+    {
+      "id": "gaon-soft",
+      "name": "가온소프트",
+      "role": "웹 서비스 개발자",
+      "description": "쇼핑·예약 같은 생활 웹 서비스를 직접 기획하고 개발하는 소프트웨어 기업이에요.",
+      "pick": false,
+      "certificates": ["정보처리기사", "웹디자인개발기능사"],
+      "advice": "UI/UX 설계 과목과 팀 프로젝트 도전, 어때요?",
+      "requirements": [
+        { "id": "appsw", "required": 70 },
+        { "id": "uiux", "required": 70 },
+        { "id": "db", "required": 60 },
+        { "id": "pm", "required": 60 },
+        { "id": "teamwork", "required": 60 },
+        { "id": "communication", "required": 55 }
+      ]
+    },
+    {
+      "id": "dandan-security",
+      "name": "단단시큐리티",
+      "role": "보안 관제 분석가",
+      "description": "기업 시스템을 24시간 관제하고 침해 사고에 대응하는 정보보안 전문 기업이에요.",
+      "pick": false,
+      "certificates": ["정보보안기사", "네트워크관리사 2급", "정보처리기사"],
+      "advice": "네트워크 구성 실습 해 보기, 어때요?",
+      "requirements": [
+        { "id": "security", "required": 80 },
+        { "id": "responsibility", "required": 75 },
+        { "id": "network", "required": 70 },
+        { "id": "infosys", "required": 65 },
+        { "id": "problem", "required": 65 },
+        { "id": "cloud", "required": 55 }
+      ]
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 import { SITE } from '../config/site.js'
 
-export default function Header({ user, onLogin, onLogout, onHome, onRoadmap, onGuide, onSearch, page }) {
+export default function Header({ user, onLogin, onLogout, onHome, onRoadmap, onGuide, onSearch, onJobAnalysis, page }) {
   return (
     <header className="header">
       <div className="brand">
@@ -13,6 +13,9 @@ export default function Header({ user, onLogin, onLogout, onHome, onRoadmap, onG
           </button>
           <button className={page === 'roadmap' ? 'on' : ''} onClick={onRoadmap}>
             {SITE.feature}
+          </button>
+          <button className={page === 'jobAnalysis' ? 'on' : ''} onClick={onJobAnalysis}>
+            직무분석
           </button>
           <button className={page === 'guide' ? 'on' : ''} onClick={onGuide}>
             사용법
