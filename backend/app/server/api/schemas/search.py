@@ -44,3 +44,4 @@ class SearchResponse(BaseModel):
     route: str                        # db, graph, graph_web, web, none
     context: SearchContextModel         # 다음 요청에 그대로 넣을 값
     timings: dict[str, int]           # 단계별 걸린 시간 (ms)
+    inherited: dict = Field(default_factory=dict)   # 앞 질문에서 이어받은 값 (예: {"job": "웹 개발자"}), 화면에 "앞 질문의 ○○ 기준"으로 알림

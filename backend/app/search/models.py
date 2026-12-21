@@ -57,6 +57,7 @@ class SearchQuery:
     course: str | None = None
     duty: str | None = None        # 직무(NCS 세분류) 이름
     interest: str | None = None    # 직업 찾기용 관심사 요약
+    follow_up: bool = False        # 앞 질문에 이어지는 말인가 (understand/context.py가 최종 판단)
 
 
 @dataclass
@@ -105,3 +106,4 @@ class SearchAnswer:
     route: Route
     context: SearchContext
     timings: dict[str, int]        # 단계별 걸린 시간 (ms)
+    inherited: dict = field(default_factory=dict)   # 앞 질문에서 이어받은 값 (화면에 "앞 질문의 ○○ 기준"으로 알려 줌)

@@ -17,6 +17,7 @@ from ...crag.run import build_pipeline
 from app.repositories.roadmap_repository import RoadmapRepository, create_roadmap_repository
 from ..services.build_service import RoadmapBuildService
 from app.search import CachedSearchService, build_search_service
+from app.search.crag_bridge import build_evidence_source
 from ..services.roadmap_service import RoadmapService
 
 
@@ -74,28 +75,31 @@ def get_build_service(repo: RoadmapRepository = Depends(get_repository)) -> Road
 @lru_cache
 def _build_search_service() -> CachedSearchService:
     from ...crag.config import CRAGConfig
-    from ...crag.evaluator import BatchRelevanceEvaluator
-    from ...crag.graph_retriever import GraphRetriever
     from ...crag.llm import OpenAILLM
     from ...crag.web_search import DuckDuckGoRetriever
     from app.repositories.db_search_repository import DBSearchRepository
     from app.repositories.graph_repository import get_graph
     from app.repositories.roadmap_repository import create_db_engine
 
+    from app.search.understand.embedder import OpenAIEmbedder
+    from app.search.understand.entity_index import SearchIndex
+
     config = CRAGConfig()
     llm = OpenAILLM(model=config.llm_model)
+    index = SearchIndex.load()              # 별칭 사전 + 이름 임베딩 (없으면 글자 비교만)
+    embedder = None
+    if index is not None:
+        try:
+            embedder = OpenAIEmbedder(model=index.model, dimensions=index.dimensions)
+        except RuntimeError:                # 키가 없으면 임베딩만 끔 (LLM은 위에서 이미 키를 확인함)
+            pass
     web = DuckDuckGoRetriever(max_results=config.web_max_results)
 
-    def pipeline_factory() -> CRAGPipeline:
-        return CRAGPipeline(
-            graph_retriever=GraphRetriever(get_graph(), top_k=config.graph_top_k),
-            web_retriever=web,
-            evaluator=BatchRelevanceEvaluator(llm),
-            llm=llm,
-            config=config,
-        )
+    def pipeline_factory():                 # 검색용 CRAG는 search/crag_bridge.py가 조립 (배치와 코드 분리)
+        return build_evidence_source(get_graph(), llm, web, config)
 
-    return build_search_service(DBSearchRepository(create_db_engine()), llm, web, pipeline_factory)
+    return build_search_service(DBSearchRepository(create_db_engine()), llm, web, pipeline_factory,
+                                embedder=embedder, index=index)
 
 
 def get_search_service() -> CachedSearchService:

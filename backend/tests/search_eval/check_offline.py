@@ -1,0 +1,201 @@
+"""오프라인 점검 (DB·OpenAI 없이, 몇 초): 이름 찾기 규칙, 이어 묻기 규칙, 묶음 답변 흐름
+
+backend 폴더에서 실행:
+    python -m tests.search_eval.check_offline
+- 가짜 LLM(규칙으로 질문을 읽음) + 가짜 임베딩(글자 조각 해시) + input/courses.json으로 만든 가짜 저장소를 씀
+- 실제 검색 품질은 run_eval.py(실제 DB·LLM)로 재고, 여기서는 코드가 약속대로 움직이는지만 봄
+"""
+import re
+import zlib
+
+import numpy as np
+
+from app.repositories.search_repository import CourseDetail, JobRow
+from app.search import build_search_service
+from app.search.models import Intent, SearchContext, SearchQuery
+from app.search.understand.context import carry_over
+from app.search.understand.entity_index import KindIndex
+from app.search.understand.entity_search import EntityResolver
+
+from .cases import course_names
+
+NAMES = course_names()
+
+
+# ----------------------------------------------------------------------
+# 가짜 부품
+# ----------------------------------------------------------------------
+class FakeEmbedder:
+    model, dimensions = "fake", 128
+
+    def embed(self, texts):
+        out = []
+        for t in texts:
+            v = np.zeros(self.dimensions, dtype=np.float32)
+            s = re.sub(r"\s", "", t.lower())
+            for i in range(len(s) - 1):
+                v[zlib.crc32(s[i:i + 2].encode()) % self.dimensions] += 1
+            out.append(v.tolist())
+        return out
+
+
+def _unit_vecs(names):
+    vecs = np.asarray(FakeEmbedder().embed(names), dtype=np.float32)
+    return vecs / np.linalg.norm(vecs, axis=1, keepdims=True)
+
+
+def fake_index(aliases):
+    emb = FakeEmbedder()
+    vecs = np.asarray(emb.embed(NAMES), dtype=np.float32)
+    vecs /= np.linalg.norm(vecs, axis=1, keepdims=True)
+    return KindIndex(NAMES, aliases, vecs, None), emb
+
+
+class FakeRepo:
+    def list_jobs(self): return [JobRow("J1", "SW 개발자"), JobRow("J2", "UI/UX 개발자")]   # 웹 개발자는 일부러 없음 (NCS 직업 목록과 같음)
+    def job_duty_map(self): return {}
+    def list_track_names(self): return ["웹공학트랙"]
+    def list_course_names(self): return NAMES
+    def list_duty_names(self): return []
+    def job_roadmap(self, code): return []
+    def job_tracks(self, code): return []
+    def track_courses(self, name): return []
+    def duty_detail(self, name): return None
+
+    def course_variants(self, name):
+        return [CourseDetail(f"X{i}", name, 3, None, [7], [("모바일소프트웨어트랙", "전공필수")], []) for i, n in enumerate([name])]
+
+
+class FakeLLM:
+    """질문을 규칙으로 읽는 가짜 LLM (intent 프롬프트 / 답변 프롬프트 구분)"""
+
+    def chat(self, prompt, system=""): return ""
+
+    def chat_json(self, prompt):
+        if prompt.startswith("한성대학교 학생의 진로"):
+            q = re.search(r"질문: (.*)\n형식", prompt).group(1)
+            if re.search(r"선수|언제|몇 학년", q):
+                course = re.sub(r"\s*(언제|몇 학년|선수).*$", "", q).strip() or None
+                if course and course.endswith("은") or course in ("", None):
+                    course = None
+                return {"intent": "course_info", "course": course, "follow_up": course is None}
+            return {"intent": "knowledge"}
+        return {"answer": "정리해서 알려드릴게요.", "follow_ups": []}
+
+
+def check(label, ok):
+    print(("OK  " if ok else "FAIL"), label)
+    return ok
+
+
+def main() -> None:
+    results = []
+
+    # --- 이름 찾기 규칙 ---------------------------------------------------
+    idx, emb = fake_index({"모바일 캡스톤디자인": ["캡디"], "빅데이터 캡스톤디자인": ["캡디"], "운영체제": ["OS", "운체"], "데이터베이스": ["DB", "디비"]})
+    r = EntityResolver(NAMES, group_ok=True, index=idx, embedder=emb)
+    results.append(check("정확한 이름 → one", r.match("운영체제").kind == "one"))
+    m = r.match("캡스톤디자인")
+    cap = [n for n in NAMES if "캡스톤" in n]
+    results.append(check(f"캡스톤디자인 → group ({len(m.names)}개)", m.kind == "group" and set(cap) >= set(m.names) and len(m.names) >= 10))
+    results.append(check("별칭 OS → 운영체제", r.match("OS").names == ("운영체제",)))
+    results.append(check("별칭 디비 → 데이터베이스", r.match("디비").names == ("데이터베이스",)))
+    m = r.match("캡디")
+    results.append(check("별칭 캡디 → 캡스톤 묶음", m.kind == "group" and len(m.names) == 2))
+    results.append(check("오타 운영제 → 운영체제", r.match("운영제").names[:1] == ("운영체제",)))
+    results.append(check("띄어쓰기 소프트웨어 공학 → 소프트웨어공학", r.match("소프트웨어 공학").names[:1] == ("소프트웨어공학",)))
+    results.append(check("너무 많은 묶음(프로그래밍) → 되묻기", r.match("프로그래밍").kind == "ask"))
+    results.append(check("엉뚱한 말 → none 또는 ask", r.match("zzzzqqq").kind in ("none", "ask")))
+    r2 = EntityResolver(NAMES, group_ok=False)
+    results.append(check("묶음 끄면(직업·트랙) 캡스톤디자인 → one 아님", r2.match("캡스톤디자인").kind != "one" or r2.match("캡스톤디자인").names[0] in cap))
+    results.append(check("resolve 호환: (이름, 후보)", r2.resolve("운영체제") == ("운영체제", [])))
+
+    jobs = ["SW 개발자", "UI/UX 개발자", "인공지능 개발자", "로봇 개발자", "핀테크 개발자"]
+    jr = EntityResolver(jobs, group_ok=False, index=KindIndex(jobs, {}, _unit_vecs(jobs), None), embedder=FakeEmbedder())
+    results.append(check("없는 직업(웹 개발자)은 비슷한 직업으로 바꾸지도, 되묻지도 않고 다음 단계로", jr.match("웹 개발자").kind == "none" and jr.resolve("웹 개발자") == (None, [])))
+    results.append(check("점수가 아주 높으면 DB 직업으로 확정 (띄어쓰기만 다름)", jr.resolve("SW개발자")[0] == "SW 개발자"))
+    results.append(check("점수가 애매하면 DB에 없는 것으로 보고 다음 단계로 (되묻지 않음)", jr.match("인공지능개발").kind in ("one", "none")))
+    results.append(check("있는 직업은 그대로", jr.match("인공지능 개발자").names == ("인공지능 개발자",)))
+
+    # --- 이어 묻기 규칙 ---------------------------------------------------
+    ctx = SearchContext(intent="semester_courses", job="웹 개발자", year=2, term=1)
+    q, inh = carry_over(SearchQuery("3학년은요?", Intent.SEMESTER_COURSES, year=3), ctx)
+    results.append(check("3학년은요? → 직업만 이어받고 학기는 버림", inh == {"job": "웹 개발자"} and q.term is None and q.year == 3))
+    q, inh = carry_over(SearchQuery("2학기는?", Intent.SEMESTER_COURSES, term=2), ctx)
+    results.append(check("2학기는? → 직업·학년 이어받음", inh == {"job": "웹 개발자", "year": 2}))
+    q, inh = carry_over(SearchQuery("운영체제 언제 들어?", Intent.COURSE_INFO, course="운영체제"), ctx)
+    results.append(check("과목 이름이 나오면 앞 값 버림", inh == {} and q.job is None))
+    q, inh = carry_over(SearchQuery("웹 개발자 로드맵 보여줘", Intent.ROADMAP, job="웹 개발자"), SearchContext(intent="course_info", course="운영체제"))
+    results.append(check("새 직업 질문은 앞 과목을 안 가져옴", inh == {} and q.course is None))
+    q, inh = carry_over(SearchQuery("졸업 학점 몇 학점이야?", Intent.SCHOOL_INFO), ctx)
+    results.append(check("학교 제도 질문은 이어받기 없음", inh == {}))
+    q, inh = carry_over(SearchQuery("로드맵 보여줘", Intent.ROADMAP), ctx)
+    results.append(check("짧고 이름 없는 질문은 이어지는 말로 봄", inh == {"job": "웹 개발자"}))
+
+    # --- 전체 흐름: 모바일 캡스톤 → 캡스톤디자인 ----------------------------
+    service = build_search_service(FakeRepo(), FakeLLM(), None, lambda: None, cache_size=0, embedder=emb,
+                                   index=type("I", (), {"model": "fake", "dimensions": 128, "kind": lambda self, k: idx if k == "course" else None})())
+    a1 = service.ask("모바일 캡스톤디자인 언제 들어요?", SearchContext())
+    a2 = service.ask("캡스톤디자인 언제 들어?", a1.context)
+    c1, c2 = a1.cards[0].data, a2.cards[0].data
+    results.append(check("모바일 캡스톤디자인 → 1개", not c1["group"] and c1["name"] == "모바일 캡스톤디자인"))
+    results.append(check(f"캡스톤디자인 → 모든 캡스톤 과목 ({len(c2['variants'])}개)", c2["group"] and {v['name'] for v in c2["variants"]} >= set(cap[:10])))
+    a3 = service.ask("선수과목은?", a2.context)
+    results.append(check("선수과목은? → 앞의 캡스톤디자인 묶음 기준", a3.inherited.get("course") == "캡스톤디자인" and a3.cards[0].data["group"]))
+    a4 = service.ask("운영체제 언제 들어?", a2.context)
+    results.append(check("새 과목을 말하면 앞 값을 안 가져옴", not a4.inherited and a4.cards[0].data["name"] == "운영체제"))
+
+    from app.search.handlers import SemesterCoursesHandler, RoadmapHandler
+    from app.search.sources import build_sources
+    src = build_sources(type("R", (), {**{k: getattr(FakeRepo, k) for k in dir(FakeRepo) if not k.startswith("_")}})(), None, None)
+    roadmap = RoadmapHandler(src)
+    h = SemesterCoursesHandler(src, roadmap)
+    out = h.handle(SearchQuery("웹 개발자 2학년 때 뭐 들어?", Intent.SEMESTER_COURSES, job="웹 개발자", year=2))
+    results.append(check("DB에 없는 직업은 핸들러가 None → 지식그래프·웹(CRAG)으로 넘어감", out is None))
+
+    # --- 지어내기 검사 / 과목 이름이 그대로 있는 질문
+    from app.search.answer.guard import unknown_courses
+    from app.search.models import SearchQuery as _SQ
+    from app.search.understand.course_hint import correct_intent
+    names = {"인공지능", "인공지능개론", "딥러닝", "운영체제", "데이터마이닝", "데이터베이스", "데이터베이스설계"}
+    results.append(check("분야 이름으로 쓴 일반 단어(인공지능·딥러닝)는 지어낸 과목으로 안 봄",
+                         unknown_courses("인공지능 분야에서 딥러닝이 중요해요", {"운영체제"}, names) == []))
+    results.append(check("사실에 없는 진짜 과목(데이터마이닝)은 지어낸 것으로 잡음",
+                         unknown_courses("데이터마이닝을 들어요", {"운영체제"}, names) == ["데이터마이닝"]))
+    results.append(check("질문에 나온 과목 이름은 지어낸 것으로 안 봄",
+                         unknown_courses("데이터마이닝은 4학년이에요", {"운영체제"}, names, "데이터마이닝 알려줘") == []))
+    cres = EntityResolver(sorted(names), group_ok=True)
+    fixed = correct_intent(_SQ("데이터마이닝 알려줘", Intent.KNOWLEDGE), cres)
+    results.append(check("과목 이름만 있는 개념 질문은 과목 질문으로 고침", fixed.intent == Intent.COURSE_INFO and fixed.course == "데이터마이닝"))
+    results.append(check("비교 질문은 그대로 둠", correct_intent(_SQ("데이터마이닝이랑 딥러닝 차이가 뭐야?", Intent.KNOWLEDGE), cres).intent == Intent.KNOWLEDGE))
+    results.append(check("긴 개념 질문은 그대로 둠", correct_intent(_SQ("운영체제는 실무에서 어떤 역할을 하고 서버 개발에 얼마나 중요한지 알려줘", Intent.KNOWLEDGE), cres).intent == Intent.KNOWLEDGE))
+
+    # --- 구조 점검: 검색과 배치가 꼬이지 않게 (의존 방향)
+    import ast
+    from pathlib import Path
+    app = Path(__file__).resolve().parents[2] / "app"
+
+    def imports(py: Path) -> list[str]:
+        out = []
+        for n in ast.walk(ast.parse(py.read_text(encoding="utf-8"))):
+            if isinstance(n, ast.ImportFrom):
+                out.append(("." * n.level) + (n.module or ""))
+            elif isinstance(n, ast.Import):
+                out += [a.name for a in n.names]
+        return out
+
+    leaks = [str(f.relative_to(app)) for d in ("crag", "batch", "graph") for f in (app / d).rglob("*.py")
+             if any("search" in m.split(".") for m in imports(f))]               # app.search, ..search 처럼 "search" 이름 조각이 있는 import
+    results.append(check("crag·batch·graph는 search를 import 하지 않음 (의존은 search → crag 한 방향)", not leaks))
+    allowed = {"crag_bridge.py", "evidence.py"}           # CRAG 구현을 직접 아는 곳은 여기뿐 (evidence.py는 타입·모델만)
+    direct = [f.name for f in (app / "search").rglob("*.py")
+              if any(m in ("app.crag.pipeline", "app.crag.web_search", "app.crag.evaluator", "app.crag.graph_retriever")
+                     for m in imports(f)) and f.name not in allowed]
+    results.append(check("CRAG 파이프라인·검색기를 직접 만드는 검색 코드는 crag_bridge.py 하나뿐", not direct))
+
+    print(f"\n{sum(results)}/{len(results)} 통과")
+    raise SystemExit(0 if all(results) else 1)
+
+
+if __name__ == "__main__":
+    main()

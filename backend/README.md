@@ -199,6 +199,19 @@ start tests/roadmap_viewer.html
 - 브라우저가 열리면 "파일 선택" → `output/roadmap/직업이름.json` 선택 (여러 개 가능)
 - 서버·DB 없이 파일만 읽는다
 
+## 서버 실행 (`app/main.py`)
+
+`backend/` 폴더에서 가상환경을 켠 뒤 실행한다. (DB가 켜져 있고 `.env`가 있어야 한다)
+
+```bash
+uvicorn app.main:app --reload --port 8000
+```
+
+- `http://localhost:8000/docs`에서 API 목록을 볼 수 있다
+- 끌 때는 `Ctrl+C`
+- 프론트엔드(`frontend`)는 따로 `npm run dev`로 켠다 (5173)
+- 검색 기능은 `python -m app.search.index_build`로 검색 색인(`output/search_index`)을 먼저 만들어 두면 오타·줄임말 검색이 더 잘 된다 (없어도 동작)
+
 ## 지식 그래프 뷰어 (`tools/graph_viewer`, 개발용)
 
 그래프 품질을 눈으로 확인하는 개발용 페이지다. 학생용 `frontend`(5173), FastAPI(8000)와 따로 돌아간다.

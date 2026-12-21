@@ -1,7 +1,9 @@
 """검색 서비스 (Facade): API는 ask(질문, 이전 값) 하나만 알면 됨
 
 흐름
-1. 질문 이해 (LLM 1번)  : 종류 + 직업·학년·학기·트랙·과목·직무 (이전 대화 값 이어받기)   → understand/
+1. 질문 이해 (LLM 1번)  : 종류 + 질문에 직접 나온 직업·학년·학기·트랙·과목·직무만 뽑음      → understand/intent.py
+   과목 이름이 글자 그대로 있는데 개념 질문으로 분류되면 과목 질문으로 고침 (코드)          → understand/course_hint.py
+   이전 대화 값 이어받기는 코드 규칙으로 정함 (이름이 직접 나오면 앞 값을 버림)           → understand/context.py
 2. 종류별 처리          : 순서표대로 시도, 못 찾으면 다음 (DB → CRAG(지식그래프 → 웹))      → routing.py, handlers/
 3. 답변 쓰기 (LLM 1번)  : 설명 문장 + 강조 + 이어서 물어보기, 지어내기 검사                  → answer/
 - 조립은 factory.py, 같은 질문 캐시는 cache.py (이 파일은 흐름만)
@@ -13,14 +15,19 @@ from dataclasses import asdict
 from .answer.writer import AnswerWriter
 from .models import Route, SearchAnswer, SearchContext
 from .routing import EXAMPLES, HandlerRouter
+from .understand.context import carry_over
+from .understand.course_hint import correct_intent
+from .understand.entity_search import EntityResolver
 from .understand.intent import IntentParser
 
 logger = logging.getLogger(__name__)
 
 
 class SearchService:
-    def __init__(self, parser: IntentParser, router: HandlerRouter, writer: AnswerWriter):
+    def __init__(self, parser: IntentParser, router: HandlerRouter, writer: AnswerWriter,
+                 courses: EntityResolver | None = None):
         self._parser = parser
+        self._courses = courses
         self._router = router
         self._writer = writer
 
@@ -37,8 +44,11 @@ class SearchService:
 
         logger.info("[검색] 질문: %s (이전 값 %s)", question, {k: v for k, v in asdict(context).items() if v})
         query = self._parser.parse(question, context)
+        if self._courses is not None:
+            query = correct_intent(query, self._courses)      # 과목 이름이 그대로 있으면 과목 질문으로
+        query, inherited = carry_over(query, context)      # 앞 질문 값 이어받기는 코드가 정함
         lap("intent")
-        logger.info("    [1] 질문 이해: %s", {k: v for k, v in asdict(query).items() if v and k != "question"})
+        logger.info("    [1] 질문 이해: %s (이어받음 %s)", {k: v for k, v in asdict(query).items() if v and k != "question"}, inherited)
 
         result = self._router.find(query)
         lap("find")
@@ -53,7 +63,7 @@ class SearchService:
         for k, v in result.resolved.items():
             setattr(new_context, k, v)
         return SearchAnswer(answer, highlights, result.cards, follow_ups or EXAMPLES, result.sources,
-                            result.route, new_context, timings)
+                            result.route, new_context, timings, inherited)
 
     @staticmethod
     def cacheable(answer: SearchAnswer) -> bool:

@@ -3,6 +3,7 @@
 - 근거 결과(CRAG, 웹): 근거만 써서 답함 (화면에 출처 번호를 보여 주지 않으므로 [1] 같은 번호는 쓰지 않음)
 검사는 guard.py (코드)
 - DB 결과: 답변에 나온 과목 이름이 사실에 없는 과목이면 → 정해 둔 답(fallback_answer)으로 바꿈
+  (분야 이름처럼 쓰인 일반 단어 — 다른 과목 이름의 일부 — 와 질문에 나온 말은 검사에서 뺌)
 - 근거 결과: LLM이 그래도 [1] 같은 번호를 붙이면 전부 지움
 - 강조(highlights)
   - DB 결과: LLM이 고르지 않고, 답변에 나온 트랙·직업·과목 이름을 코드가 전부 강조 (몇 개만 굵게 되는 일 없게)
@@ -63,7 +64,7 @@ class AnswerWriter:
         elif result.evidence:
             answer = strip_citations(answer)
         else:
-            bad = unknown_courses(answer, result.allowed_names, self._all_course_names())
+            bad = unknown_courses(answer, result.allowed_names, self._all_course_names(), query.question)
             if bad:
                 logger.warning("    [검색] 사실에 없는 과목이 답변에 나옴 %s → 정해 둔 답", bad)
                 answer = result.fallback_answer

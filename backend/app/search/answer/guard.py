@@ -8,12 +8,16 @@ import re
 
 MAX_FOLLOW_UPS = 2
 MAX_FOLLOW_UP_CHARS = 30
+GENERIC_MAX = 4          # 이 글자 수 이하의 짧은 과목 이름은 분야 이름으로 쓰였을 수 있어 검사에서 뺌 (인공지능, 딥러닝, 논리회로)
 
 
-def unknown_courses(answer: str, allowed: set[str], course_names: set[str]) -> list[str]:
-    """답변에 나온 과목 이름 중 사실에 없는 것 (사실 속 이름의 일부인 경우는 제외)"""
-    found = [n for n in course_names if len(n) >= 3 and n in answer]
-    return [n for n in found if n not in allowed and not any(n in a for a in allowed)]
+def unknown_courses(answer: str, allowed: set[str], course_names: set[str], question: str = "") -> list[str]:
+    """답변에 나온 과목 이름 중 사실에 없는 것
+    제외: 사실 속 이름의 일부 / 질문에 나온 말 / 다른 과목 이름의 일부 / 짧은 이름(분야 이름으로 쓰였을 수 있음)"""
+    found = [n for n in course_names if GENERIC_MAX < len(n) and n in answer]
+    return [n for n in found
+            if n not in allowed and not any(n in a for a in allowed) and n not in question
+            and not any(n != m and n in m for m in course_names)]
 
 
 def strip_citations(answer: str) -> str:
