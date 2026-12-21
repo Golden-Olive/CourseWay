@@ -106,6 +106,7 @@ class StudentRoadmapTest(unittest.TestCase):
         self.assertEqual(sems["1-1"]["credits"], 6)
         self.assertEqual(sems["1-1"]["courses"][0], {
             "id": "A1", "name": "들은 과목", "credit": 3, "required": True, "relevance": "high",
+            "kinds": [], "description": "",     # 들은 과목은 학생 데이터 그대로라 courses.json 정보는 비움
             "category": "전공지정(전필)", "in_progress": False,
         })
         self.assertEqual([c["id"] for c in sems["1-1"]["courses"]], ["A1", "A2"])

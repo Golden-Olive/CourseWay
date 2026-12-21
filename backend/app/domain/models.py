@@ -65,12 +65,21 @@ class TakenCourse:
 # 학생
 #   - id     : 학번 (7자리 숫자지만 항상 문자열로 다룸, 예: "2471256")
 #   - courses: 수강 과목 (JSON 순서 = 학기 순)
+#   - grade, semester: 지금(다음에 들을) 학년·학기. 수강 중이면 그 학기, 다 이수했으면 다음 학기
+#   - finished_all: 4학년 2학기까지 모두 이수함 (grade·semester는 4-2로 둠)
+#   - department: 소속 학과 이름 (학과 없이 단과대로 입학했으면 단과대 이름)
+#   - tracks: 제1·제2트랙 이름 순서대로 (학과 소속이면 비어 있음)
 # ======================================================================
 @dataclass(frozen=True)
 class Student:
     id: str
     name: str
     courses: tuple[TakenCourse, ...]
+    grade: int = 1
+    semester: int = 1
+    finished_all: bool = False
+    department: str | None = None
+    tracks: tuple[str, ...] = ()
 
 
 # ======================================================================

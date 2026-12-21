@@ -1,4 +1,4 @@
-"""학생 과목 API(POST /students/courses) 테스트 (DB 없이, 임시 JSON 파일로)
+"""학생 API(POST /students/courses, POST /students/login) 테스트 (DB 없이, 임시 JSON 파일로)
 
 실행 (backend 폴더에서):
     courseway-venv\\Scripts\\python.exe -m unittest tests.test_students -v
@@ -35,6 +35,19 @@ SAMPLE = {
         {
             "student_id": "2471002", "name": "라마바",
             "semesters": [{"year": 1, "semester": 1, "courses": [_course("C1", "수강중과목", 3, status="수강 중")]}],
+            "completed_through": {"year": 1, "semester": 1, "in_progress": True},
+            "entry_department": {"code": "Y030", "name": "AI응용학과"},
+            "majors": [{"order": 1, "kind": "학과", "code": "Y030", "name": "AI응용학과"}],
+        },
+        {
+            "student_id": "2471003", "name": "사아자", "college": "IT공과대학",
+            "semesters": [{"year": 1, "semester": 1, "courses": [_course("D1", "과목4", 3)]}],
+            "completed_through": {"year": 4, "semester": 2, "in_progress": False},
+            "entry_department": {"code": None, "name": None},
+            "majors": [
+                {"order": 2, "kind": "트랙", "code": "V2", "name": "웹공학트랙"},
+                {"order": 1, "kind": "트랙", "code": "V1", "name": "빅데이터트랙"},
+            ],
         },
     ],
 }
@@ -63,6 +76,19 @@ class JsonStudentRepositoryTest(StudentTestBase):
 
     def test_unknown_student_is_none(self):
         self.assertIsNone(self.repo.get_student("9999999"))
+
+    def test_current_semester(self):
+        self.assertEqual(JsonStudentRepository._current_semester({}), (1, 1, False))
+        self.assertEqual(JsonStudentRepository._current_semester({"year": 1, "semester": 1, "in_progress": True}), (1, 1, False))
+        self.assertEqual(JsonStudentRepository._current_semester({"year": 2, "semester": 1, "in_progress": False}), (2, 2, False))
+        self.assertEqual(JsonStudentRepository._current_semester({"year": 2, "semester": 2, "in_progress": False}), (3, 1, False))
+        self.assertEqual(JsonStudentRepository._current_semester({"year": 4, "semester": 2, "in_progress": False}), (4, 2, True))
+
+    def test_profile_fields(self):
+        s = self.repo.get_student("2471003")
+        self.assertEqual(s.tracks, ("빅데이터트랙", "웹공학트랙"))       # order 순
+        self.assertEqual(s.department, "IT공과대학")                    # 학과 없으면 단과대
+        self.assertEqual(self.repo.get_student("2471002").tracks, ())   # 학과 소속은 트랙 없음
 
 
 class StudentApiTest(StudentTestBase):
@@ -106,6 +132,42 @@ class StudentApiTest(StudentTestBase):
     def test_old_get_path_removed(self):
         # GET /students/2471001/courses 는 경로 자체가 없어 404 (POST /students/courses 와 모양이 달라 405가 아님)
         self.assertEqual(self.client.get("/students/2471001/courses").status_code, 404)
+
+
+class LoginApiTest(StudentTestBase):
+    def setUp(self):
+        super().setUp()
+        app.dependency_overrides[get_student_repository] = lambda: self.repo
+        self.client = TestClient(app)
+
+    def tearDown(self):
+        app.dependency_overrides.clear()
+        super().tearDown()
+
+    def _login(self, student_id, password="test1234"):
+        return self.client.post("/students/login", json={"studentId": student_id, "password": password})
+
+    def test_ok(self):
+        r = self._login("2471003")
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.json(), {
+            "studentId": "2471003", "name": "사아자", "department": "IT공과대학",
+            "grade": 4, "semester": 2, "finishedAll": True,
+            "tracks": {"first": "빅데이터트랙", "second": "웹공학트랙"},
+        })
+
+    def test_department_student_has_no_tracks(self):
+        body = self._login("2471002").json()
+        self.assertIsNone(body["tracks"])
+        self.assertEqual((body["grade"], body["semester"]), (1, 1))
+
+    def test_wrong_password_or_unknown_401(self):
+        self.assertEqual(self._login("2471001", "wrong").status_code, 401)
+        self.assertEqual(self._login("9999999").status_code, 401)
+
+    def test_bad_body_422(self):
+        self.assertEqual(self.client.post("/students/login", json={"studentId": "2471001"}).status_code, 422)
+        self.assertEqual(self._login("2471001", "").status_code, 422)
 
 
 if __name__ == "__main__":

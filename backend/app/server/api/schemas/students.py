@@ -1,4 +1,4 @@
-"""API 요청·응답 형태 (Pydantic) — POST /students/courses (학생의 학기별 과목)
+"""API 요청·응답 형태 (Pydantic) — POST /students/courses (학생의 학기별 과목), POST /students/login (로그인)
 
 필드 이름은 프론트에서 바로 쓰도록 camelCase 그대로 둠
 """
@@ -26,3 +26,28 @@ class StudentCoursesResponse(BaseModel):
     studentId: str         # 학번 (문자열)
     name: str
     semesters: list[SemesterOut]   # 학기 순
+
+
+# ----------------------------------------------------------------------
+# POST /students/login
+#   응답은 프론트 사용자 객체(mocks/users.json과 같은 모양)로 바로 씀
+# ----------------------------------------------------------------------
+class LoginRequest(BaseModel):
+    studentId: StrictStr = Field(min_length=1)
+    password: StrictStr = Field(min_length=1)
+
+
+class TracksOut(BaseModel):
+    first: str | None = None    # 제1트랙
+    second: str | None = None   # 제2트랙
+
+
+class LoginResponse(BaseModel):
+    studentId: str
+    name: str
+    department: str | None     # 학과 이름 (학과 없이 입학했으면 단과대 이름)
+    grade: int                 # 지금 학년 (다음에 들을 학기 기준)
+    semester: int              # 지금 학기
+    finishedAll: bool          # 4학년 2학기까지 모두 이수
+    tracks: TracksOut | None   # 트랙이 없으면(학과 소속) null
+    # 수강 과목은 넣지 않음 → POST /students/courses 로 따로 받음

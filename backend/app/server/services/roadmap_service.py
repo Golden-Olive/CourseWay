@@ -14,12 +14,14 @@ from ..api.schemas.roadmap import (
     CourseDetail,
     CourseSummary,
     DutyLinkOut,
+    KindOut,
     NcsCoverage,
     RoadmapResponse,
     SemesterDetailResponse,
     SemesterRoadmap,
 )
 from app.domain.models import Course, DutyCourseLink, Student, TakenCourse
+from app.repositories.course_catalog import CourseCatalog
 from app.repositories.roadmap_repository import RoadmapRepository
 from app.repositories.track_catalog import same_course_key
 
@@ -37,8 +39,9 @@ class NotFoundError(Exception):
 
 
 class RoadmapService:
-    def __init__(self, repo: RoadmapRepository):
+    def __init__(self, repo: RoadmapRepository, catalog: CourseCatalog | None = None):
         self._repo = repo
+        self._catalog = catalog     # 과목 이수구분·설명 (courses.json). 없으면 kinds·description은 비움
 
     # ==================================================================
     # API 1: 직업 선택 → 전체 학기 로드맵
@@ -61,12 +64,13 @@ class RoadmapService:
         links = self._repo.list_links(duty_ids=[d.id for d in duties])
         best = self._best_relevance(links)
         logger.info("  [2] 직무-과목 연결 %d개, 관련 과목 %d개", len(links), len(best))
-        logger.info("  [3] 학기별 묶기 (관련도 높은 과목이 위로)")
+        tracks = self._repo.list_job_tracks(job.id)
+        logger.info("  [3] 추천 트랙 %s, 학기별 묶기 (관련도 높은 과목이 위로)", tracks)
 
         by_semester = self._roadmap_courses(job.id)
         semesters = []
         if student is not None:
-            semesters = self._taken_semesters(student, best)
+            semesters = self._taken_semesters(student, best, tracks)
             by_semester = self._remaining_courses(by_semester, student)
             logger.info("      학생이 들은 학기 %d개, 남은 학기 %d개", len(semesters), len(by_semester))
         for sem in SEMESTER_ORDER:
@@ -85,6 +89,8 @@ class RoadmapService:
                     CourseSummary(
                         id=c.id, name=c.name, credit=c.credit, required=c.required,
                         relevance=self._level(best.get(c.id)),
+                        kinds=self._kinds(c.id, tracks),
+                        description=self._catalog.description(c.id) if self._catalog else "",
                     )
                     for c in courses
                 ],
@@ -99,7 +105,7 @@ class RoadmapService:
             job=job.name,
             semesters=semesters,
             ncs_coverage=NcsCoverage(covered=len(covered), total=len(duties), duties=covered, missing=missing),
-            tracks=self._repo.list_job_tracks(job.id),
+            tracks=tracks,
         )
 
     # ==================================================================
@@ -159,6 +165,14 @@ class RoadmapService:
         return SemesterDetailResponse(job=job.name, semester=semester, courses=details)
 
     # ------------------------------------------------------------------
+    # 과목 이수구분 (courses.json, 직업 추천 트랙 기준)
+    # ------------------------------------------------------------------
+    def _kinds(self, course_id: str, tracks: list[str]) -> list[KindOut]:
+        if self._catalog is None:
+            return []
+        return [KindOut(track=t, type=k) for t, k in self._catalog.kinds(course_id, tracks)]
+
+    # ------------------------------------------------------------------
     # 직업 기본 로드맵 → {학기: [과목]}
     #   - 학기: roadmap_courses.semester_no (1 → 1-1 ... 8 → 4-2)
     #   - 과목 이름, 학점, 필수: courses 표
@@ -181,7 +195,7 @@ class RoadmapService:
     # ------------------------------------------------------------------
     # 학생이 들은 학기 (과목 순서, 이름, 학점, 이수구분은 학생 데이터 그대로)
     # ------------------------------------------------------------------
-    def _taken_semesters(self, student: Student, best: dict[str, float]) -> list[SemesterRoadmap]:
+    def _taken_semesters(self, student: Student, best: dict[str, float], tracks: list[str]) -> list[SemesterRoadmap]:
         by_semester: dict[str, list[TakenCourse]] = {}
         for c in student.courses:
             by_semester.setdefault(c.semester, []).append(c)
@@ -193,6 +207,8 @@ class RoadmapService:
                     CourseSummary(
                         id=c.code, name=c.name, credit=c.credits, required=c.category in REQUIRED_CATEGORIES,
                         relevance=self._level(best.get(c.code)), category=c.category, in_progress=c.in_progress,
+                        kinds=self._kinds(c.code, tracks),
+                        description=self._catalog.description(c.code) if self._catalog else "",
                     )
                     for c in by_semester[sem]
                 ],

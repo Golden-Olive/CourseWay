@@ -3,15 +3,18 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 // 직업 선택 창: 분야 → 직업 순서로 펼쳐 고르고, 위 검색창으로 직업 이름을 바로 찾을 수도 있다.
 //   fields: 분야 목록(서버 GET /fields를 화면용으로 바꾼 것). null이면 아직 불러오는 중.
 //   notice: 서버에 연결하지 못해 예시 데이터를 보여 줄 때의 안내 문구
+//   canClose: 이미 고른 직업이 있으면 true. 없으면 X·바깥 클릭·Esc로 닫지 못하고 직업을 먼저 고르라는 알림을 띄운다
 const squash = (s) => s.replace(/\s+/g, '').toLowerCase()
 
-export default function JobPicker({ fields, notice, currentJobId, onPick, onClose }) {
+export default function JobPicker({ fields, notice, currentJobId, canClose = true, onPick, onClose }) {
   const FIELDS = fields ?? []
   const [fieldId, setFieldId] = useState(null)
   const [jobId, setJobId] = useState(currentJobId ?? null)
   const [query, setQuery] = useState('')
   const [hit, setHit] = useState(0) // 검색 결과에서 고른 줄
   const inputRef = useRef(null)
+  const [warn, setWarn] = useState(0) // 직업 없이 닫으려 한 횟수. 누를 때마다 알림이 다시 흔들린다
+  const requestClose = () => (canClose ? onClose() : setWarn((n) => n + 1))
 
   // 처음 열 때: 현재 직업의 분야를 펼쳐 둔다. 없으면 첫 분야.
   useEffect(() => {
@@ -21,10 +24,10 @@ export default function JobPicker({ fields, notice, currentJobId, onPick, onClos
   }, [fields, currentJobId, fieldId])
 
   useEffect(() => {
-    const onKey = (e) => e.key === 'Escape' && onClose()
+    const onKey = (e) => e.key === 'Escape' && requestClose()
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
+  }) // requestClose가 canClose를 따르도록 매번 다시 단다
 
   const field = FIELDS.find((f) => f.id === fieldId)
   const q = squash(query)
@@ -67,17 +70,22 @@ export default function JobPicker({ fields, notice, currentJobId, onPick, onClos
   }
 
   return (
-    <div className="overlay dim" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="overlay dim" onMouseDown={(e) => e.target === e.currentTarget && requestClose()}>
       <div className="jp" role="dialog" aria-modal="true" aria-labelledby="jp-title">
         <div className="jp-top">
           <h2 id="jp-title">어떤 직업으로 상상로드를 그려 볼까요?</h2>
-          <button className="jp-x" aria-label="닫기" onClick={onClose}>
+          <button className="jp-x" aria-label="닫기" onClick={requestClose}>
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M5 5l14 14M19 5L5 19" />
             </svg>
           </button>
         </div>
         {notice && <p className="jp-notice">{notice}</p>}
+        {warn > 0 && (
+          <p key={warn} className="jp-warn" role="alert">
+            직업을 먼저 선택해 주세요. 직업을 고르고 '시작'을 눌러야 상상로드를 볼 수 있어요.
+          </p>
+        )}
 
         <label className="jp-search">
           <svg viewBox="0 0 24 24" aria-hidden="true">

@@ -199,6 +199,10 @@ start tests/roadmap_viewer.html
 - 브라우저가 열리면 "파일 선택" → `output/roadmap/직업이름.json` 선택 (여러 개 가능)
 - 서버·DB 없이 파일만 읽는다
 
+## API 서버 (FastAPI, 8000)
+
+학생용 `frontend`(5173)가 부르는 서버다. 가상환경을 켠 뒤 `backend/` 폴더에서 실행한다.
+
 ## 서버 실행 (`app/main.py`)
 
 `backend/` 폴더에서 가상환경을 켠 뒤 실행한다. (DB가 켜져 있고 `.env`가 있어야 한다)
@@ -207,8 +211,11 @@ start tests/roadmap_viewer.html
 uvicorn app.main:app --reload --port 8000
 ```
 
-- `http://localhost:8000/docs`에서 API 목록을 볼 수 있다
-- 끌 때는 `Ctrl+C`
+- 켜지면 http://localhost:8000/health 가 `{"status": "ok"}`를 돌려준다. API 목록은 http://localhost:8000/docs 에서 볼 수 있다.
+- `--reload`는 코드를 고치면 서버를 자동으로 다시 켠다.
+- 서버는 이 터미널이 켜져 있는 동안만 돌아간다. 끌 때는 `Ctrl+C`.
+- 로그인(`POST /students/login`)은 `input/students_fake.json`만 읽으므로 DB 없이도 된다.
+- 로드맵·분야(`/roadmap`, `/fields`)는 DB가, CRAG(`/crag`)는 `.env`의 `OPENAI_API_KEY`가, 검색(`/search`)은 둘 다 필요하다. `.env`에 DB 접속 정보나 키가 없어도 서버는 켜지고, 해당 API만 503을 돌려준다.
 - 프론트엔드(`frontend`)는 따로 `npm run dev`로 켠다 (5173)
 - 검색 기능은 `python -m app.search.index_build`로 검색 색인(`output/search_index`)을 먼저 만들어 두면 오타·줄임말 검색이 더 잘 된다 (없어도 동작)
 
@@ -249,7 +256,7 @@ DB를 만든 뒤(명령어 위에) `backend/` 폴더에서 실행.
 python -m app.run_pipeline                                 # 전체: input 전체 그래프 → 직업 전부 → 로드맵 전부
 python -m app.run_pipeline --test                          # 테스트: 시험 그래프(과목 30개) → 그 그래프에 있는 직업만
 python -m app.run_pipeline --test --job "인공지능 개발자"   # 테스트: 직업 1개
-python -m app.run_pipeline --test --sample 5`            # 테스트: 랜덤 직업 1개
+python -m app.run_pipeline --test --sample 5            # 테스트: 랜덤 직업 1개
 python -m app.run_pipeline --only batch --sample 5        # 지식그래프 생성 없이 로드맵 생성만
 ```
 

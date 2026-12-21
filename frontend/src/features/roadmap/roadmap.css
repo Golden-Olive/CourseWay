@@ -298,7 +298,7 @@ button.course:hover { transform: translateX(0.25rem); }
 .sem header:focus-visible { outline: 0.1875rem solid #9bbcff; outline-offset: 0.25rem; border-radius: 0.5rem; }
 .sem .course { cursor: pointer; }
 
-.detail { position: absolute; inset: 0 2.5rem 0 0; z-index: 20; background: var(--bg, #fff); display: flex; flex-direction: column; padding: 0 0 0.25rem; will-change: clip-path; }
+.detail { --pill-w: 4.75rem; --pill-gap: 0.5rem; position: absolute; inset: 0 2.5rem 0 0; z-index: 20; background: var(--bg, #fff); display: flex; flex-direction: column; padding: 0 0 0.25rem; will-change: clip-path; }
 .d-back { align-self: flex-start; display: inline-flex; align-items: center; gap: 0.5rem; height: 2.5rem; padding: 0 1.125rem 0 0.875rem; border: 0.0625rem solid #c9d2e3; border-radius: 99rem; background: #fff; color: #2a3346; font-size: 1.0625rem; cursor: pointer; transition: background .2s, border-color .2s, color .2s, transform .3s cubic-bezier(.34, 1.56, .64, 1); }
 .d-back svg { width: 0.625rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; transition: transform .3s cubic-bezier(.34, 1.56, .64, 1); }
 .d-back:hover { background: #eef3ff; border-color: var(--blue); color: var(--blue); }
@@ -308,47 +308,12 @@ button.course:hover { transform: translateX(0.25rem); }
 .d-sem { font-size: 3.5rem; line-height: 1; font-weight: 700; color: var(--blue); animation: d-slide .5s cubic-bezier(.22, 1, .36, 1) backwards; }
 .d-now { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 1.0625rem; color: var(--blue); padding-bottom: 0.5rem; }
 .d-now::before { content: ''; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--blue); }
-.d-pills { margin-left: auto; display: flex; gap: 0.5rem; }
-.d-pills button { width: 4.75rem; height: 2.625rem; border-radius: 99rem; border: 0.0625rem solid #e3e7ef; background: #fff; color: #8a93a6; font-size: 1.0625rem; cursor: pointer; transition: background .25s, color .25s, border-color .25s, transform .3s cubic-bezier(.34, 1.56, .64, 1); }
+.d-pills { margin-left: auto; display: flex; gap: var(--pill-gap); }
+.d-pills button { width: var(--pill-w); height: 2.625rem; border-radius: 99rem; border: 0.0625rem solid #e3e7ef; background: #fff; color: #8a93a6; font-size: 1.0625rem; cursor: pointer; transition: background .25s, color .25s, border-color .25s, transform .3s cubic-bezier(.34, 1.56, .64, 1); }
 .d-pills button:hover { color: var(--blue); border-color: #b8caf3; transform: translateY(-0.125rem); }
 .d-pills button.on { background: var(--blue); border-color: var(--blue); color: #fff; font-weight: 700; }
 
-.d-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(4, 1fr); grid-auto-rows: 1fr; gap: 1rem 1.75rem; padding-bottom: 0.75rem; }
-.d-card { position: relative; display: flex; flex-direction: column; min-height: 0; border: 0.0625rem solid #e3e7ef; border-radius: 1.25rem; background: #fff; padding: 1.25rem 1.5rem 1rem; cursor: pointer; animation: d-card .6s cubic-bezier(.22, 1, .36, 1) backwards; animation-delay: calc(.25s + var(--i) * .05s); transition: border-color .25s, box-shadow .3s, background .25s, transform .35s cubic-bezier(.34, 1.56, .64, 1); }
-.d-card.past { cursor: default; background: #fafbfd; }
-.d-card:hover { z-index: 3; border-color: #b8caf3; box-shadow: 0 0.75rem 2rem rgba(20, 80, 210, .10); transform: translateY(-0.25rem); }
-.d-card.past:hover { box-shadow: none; transform: none; border-color: #e3e7ef; }
-.d-card.on { border-color: var(--blue); background: linear-gradient(#fff, #f5f8ff); box-shadow: 0 0 0 0.0625rem var(--blue); }
-.d-card:focus-visible { outline: 0.1875rem solid #9bbcff; outline-offset: 0.125rem; }
-.d-top { display: flex; align-items: center; gap: 0.5rem; }
-.d-top h3 { font-size: 1.4375rem; line-height: 1.25; font-weight: 700; color: #0f1b33; letter-spacing: -0.01em; }
-.d-top u { text-decoration: none; font-size: 0.8125rem; color: #8a93a6; }
-.d-mark { margin-left: auto; display: grid; place-items: center; min-width: 1.75rem; height: 1.75rem; border-radius: 99rem; border: 0.0625rem solid #d3dae8; color: #9aa3b5; font-size: 1.125rem; line-height: 1; transition: background .25s, color .25s, border-color .25s, transform .35s cubic-bezier(.34, 1.56, .64, 1); }
-.d-card:hover .d-mark { color: var(--blue); border-color: var(--blue); }
-.d-card.on .d-mark { background: var(--blue); border-color: var(--blue); color: #fff; font-size: 1rem; transform: scale(1.08); }
-.d-card.past .d-mark { border: 0; padding: 0 0.125rem; font-size: 0.875rem; color: #8a93a6; }
-.d-desc { margin-top: 0.625rem; font-size: 1.0625rem; line-height: 1.55; color: #4a5368; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; word-break: keep-all; }
-.d-rel { margin-top: auto; border-top: 0.0625rem solid #e3e7ef; padding-top: 0.75rem; }
-.d-rel h4 { font-size: 0.875rem; font-weight: 700; color: #8a93a6; margin-bottom: 0.375rem; }
-.d-rel ul { list-style: none; display: grid; gap: 0.1875rem; }
-.d-rel li { position: relative; width: fit-content; display: flex; align-items: center; gap: 0.625rem; font-size: 1.0625rem; line-height: 1.5; color: #2a3346; cursor: default; transition: color .2s; }
-.d-rel li::before { content: ''; width: 0.4375rem; height: 0.4375rem; border-radius: 50%; background: #9aa3b5; transition: background .2s, transform .3s cubic-bezier(.34, 1.56, .64, 1); }
-.d-rel li:hover { color: var(--blue); }
-.d-rel li:hover::before { background: var(--blue); transform: scale(1.3); }
-.d-rel .none { font-size: 1rem; color: #aab2c3; }
-
-.tip { position: absolute; left: -0.5rem; bottom: calc(100% + 0.75rem); width: 21rem; z-index: 30; background: #eef3ff; border-radius: 1rem; padding: 1.1rem 1.4rem 1rem; box-shadow: 0 0.75rem 2rem rgba(15, 27, 51, .10); opacity: 0; transform: translateY(0.5rem) scale(.97); transform-origin: 2rem 100%; pointer-events: none; transition: opacity .18s, transform .3s cubic-bezier(.34, 1.56, .64, 1); white-space: normal; cursor: default; }
-.tip::after { content: ''; position: absolute; left: 1.75rem; bottom: -0.5rem; width: 1rem; height: 1rem; background: #eef3ff; transform: rotate(45deg); border-radius: 0.1875rem; }
-.tip b { display: block; font-size: 1.125rem; color: var(--blue); font-weight: 700; }
-.tip p { margin-top: 0.5rem; font-size: 1.0625rem; line-height: 1.5; color: #4a5368; word-break: keep-all; }
-.tip small { display: block; margin-top: 0.75rem; font-size: 0.9375rem; color: #8a93a6; }
-.d-rel li:hover .tip { opacity: 1; transform: none; }
-.d-card:nth-child(4n) .tip { left: auto; right: -0.5rem; transform-origin: calc(100% - 2rem) 100%; }
-.d-card:nth-child(4n) .tip::after { left: auto; right: 1.75rem; }
-
-@keyframes d-card { from { opacity: 0; transform: translateY(1.5rem) scale(.97); } }
 @keyframes d-slide { from { opacity: 0; transform: translateX(calc(var(--dir, 1) * 1.5rem)); } }
-.d-grid { animation: d-slide-grid .45s cubic-bezier(.22, 1, .36, 1) backwards; }
 @keyframes d-slide-grid { from { opacity: 0; } }
 
 /* 길 위 선택 학기 표시: 상세에서 보고 있는 학기에 하늘색 고리 */
@@ -356,33 +321,17 @@ button.course:hover { transform: translateX(0.25rem); }
 .node.focus i::after { opacity: 1; transform: none; }
 
 @media (prefers-reduced-motion: reduce) {
-  .d-sem, .d-card, .d-grid { animation: none; }
-  .rm-left .semesters, .d-card, .tip { transition: none; }
+  .d-sem, .d-split { animation: none; }
+  .rm-left .semesters { transition: none; }
 }
 
 /* 과목 선택은 상세 화면에서만: 목록의 과목은 표시 전용 */
 .rm-left.open .semesters { transform: none; }
 .sem .course { cursor: pointer; }
 
-/* 카드 틀(.d-bg)을 따로 두어, 과목명이 날아와 자리를 잡은 뒤 틀이 나타난다 */
-.d-card, .d-card:hover, .d-card.on, .d-card.past, .d-card.past:hover { border-color: transparent; background: none; box-shadow: none; }
-.d-card { isolation: isolate; animation: none; }
-.d-card:hover { transform: translateY(-0.25rem); }
-.d-card.past:hover { transform: none; }
-.d-bg { position: absolute; inset: 0; z-index: -1; border: 0.0625rem solid #e3e7ef; border-radius: 1.25rem; background: #fff; transition: border-color .25s, box-shadow .3s, background .25s; }
-.d-card.past .d-bg { background: #fafbfd; }
-.d-card:hover .d-bg { border-color: #b8caf3; box-shadow: 0 0.75rem 2rem rgba(20, 80, 210, .10); }
-.d-card.past:hover .d-bg { border-color: #e3e7ef; box-shadow: none; }
-.d-card.on .d-bg { border-color: var(--blue); background: linear-gradient(#fff, #f5f8ff); box-shadow: 0 0 0 0.0625rem var(--blue); }
-.d-top h3 { transform-origin: left center; }
-
-.d-grid.slide { animation: d-slide-grid .45s cubic-bezier(.22, 1, .36, 1) backwards; }
-.d-grid.slide .d-card { animation: d-card .6s cubic-bezier(.22, 1, .36, 1) backwards; animation-delay: calc(.1s + var(--i) * .05s); }
-.d-grid.fly { animation: none; }
-.d-grid.fly .d-bg, .d-grid.fly .d-card > :not(.d-top):not(.d-bg), .d-grid.fly .d-top > :not(h3) { animation: d-appear .5s ease backwards; animation-delay: calc(.4s + var(--i) * .04s); }
 .detail.fly .d-back, .detail.fly .d-head { animation: d-appear .4s ease .3s backwards; }
 @keyframes d-appear { from { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .d-grid.fly *, .detail.fly .d-back, .detail.fly .d-head { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .d-split.fly *, .detail.fly .d-back, .detail.fly .d-head { animation: none; } }
 .road-bugi img { transform: scaleX(var(--face, -1)); }
 
 /* ===== 겹침 순서: 카드 배경 < 부기 < 글자 =====
@@ -398,19 +347,8 @@ button.course:hover { transform: translateX(0.25rem); }
 
 /* 상세: 열리는 동안만 전체를 덮고, 다 열리면 배경을 걷는다 */
 .detail.settled { z-index: auto; background: none; will-change: auto; }
-.d-card { isolation: auto; transition: border-color .25s, top .35s cubic-bezier(.34, 1.56, .64, 1); top: 0; }
-.d-card:hover, .d-card.past:hover { transform: none; }
-.d-card:hover { top: -0.25rem; }
-.d-card.past:hover { top: 0; }
-.d-bg { z-index: 1; }
-.d-top, .d-desc, .d-rel { position: relative; z-index: 3; }
-.d-top h3 { position: relative; z-index: 3; }
-.d-rel:has(li:hover) { z-index: 6; }
 .d-back, .d-head { position: relative; z-index: 3; }
 .d-sem { color: #2a3346; }
-.detail.behind .d-bg { z-index: 3; }
-
-.d-grid { grid-template-rows: repeat(2, minmax(0, 15rem)); align-content: start; grid-auto-rows: minmax(0, 15rem); }
 
 /* 왼쪽 위 인사말, 오른쪽 패널의 "선택한 직업" 구역 */
 .rm-left { display: flex; flex-direction: column; }
@@ -431,35 +369,11 @@ button.course:hover { transform: translateX(0.25rem); }
 /* 열리고 닫히는 동안 흰 배경 사각형이 부기를 덮지 않게 부기를 맨 앞으로 */
 .roadmap:has(.detail:not(.settled)) .roadbar { z-index: 25; }
 
-/* 카드를 조금 키우고, 관련 직무 목록만 스크롤 */
-.d-grid { grid-template-rows: repeat(2, minmax(0, 16.5rem)); grid-auto-rows: minmax(0, 16.5rem); }
-.d-desc { min-height: 3.2em; }
-.d-rel { margin-top: 0.5rem; flex: 1; min-height: 0; display: flex; flex-direction: column; }
-.d-rel ul { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-right: 0.375rem; scrollbar-width: thin; scrollbar-color: #c5cddc transparent; }
-.d-rel ul::-webkit-scrollbar { width: 0.3125rem; }
-.d-rel ul::-webkit-scrollbar-thumb { background: #c5cddc; border-radius: 99rem; }
-.d-rel li { flex-shrink: 0; }
-.tip { position: fixed; left: var(--tx, 0); bottom: var(--tb, 0); top: auto; transform-origin: var(--ax, 2rem) 100%; }
-.tip::after { left: calc(var(--ax, 2rem) - 0.5rem); }
-.d-card:nth-child(4n) .tip { left: var(--tx, 0); right: auto; transform-origin: var(--ax, 2rem) 100%; }
-.d-card:nth-child(4n) .tip::after { left: calc(var(--ax, 2rem) - 0.5rem); right: auto; }
-
 /* 현재 학기 표시는 위치 핀 모양 */
 .node .pin { top: auto; width: 1.375rem; height: 1.875rem; border: 0; bottom: calc(100% + 1rem); fill: var(--glow, #6fe0f5); transform-origin: 50% 100%; animation: pin-bob 1.6s ease-in-out infinite; filter: drop-shadow(0 0.125rem 0.25rem rgba(0, 20, 80, .25)); }
 @keyframes pin-bob { 0%, 100% { transform: translateX(-50%) translateY(0); } 50% { transform: translateX(-50%) translateY(-0.25rem); } }
 .d-now::before { width: 0.75rem; height: 1rem; border-radius: 0; background: var(--blue); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 32'%3E%3Cpath fill-rule='evenodd' d='M12 0C5.4 0 0 5.3 0 11.8 0 20 12 32 12 32s12-12 12-20.2C24 5.3 18.6 0 12 0zm0 7.6a4.4 4.4 0 1 1 0 8.8 4.4 4.4 0 0 1 0-8.8z'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 32'%3E%3Cpath fill-rule='evenodd' d='M12 0C5.4 0 0 5.3 0 11.8 0 20 12 32 12 32s12-12 12-20.2C24 5.3 18.6 0 12 0zm0 7.6a4.4 4.4 0 1 1 0 8.8 4.4 4.4 0 0 1 0-8.8z'/%3E%3C/svg%3E") center / contain no-repeat; }
 @media (prefers-reduced-motion: reduce) { .node .pin { animation: none; transform: translateX(-50%); } }
-
-/* 관련 직무: 연보라 배경, "관련 직무" 글자는 진한 무채색, 목록도 무채색 */
-.d-rel { background: color-mix(in srgb, var(--field, #d9bff0) 42%, #fff); border-top: 0; border-radius: 0.875rem; padding: 0.625rem 0.375rem 0.5rem 0.875rem; }
-.d-rel h4 { color: #2a3346; }
-.d-rel li { color: #2a3346; }
-.d-rel li::before { background: #9aa3b5; }
-.d-rel li:hover { color: #000; }
-.d-rel li:hover::before { background: #4a5368; }
-.d-rel .none { color: #8a93a6; }
-.d-rel ul { scrollbar-color: color-mix(in srgb, var(--field, #d9bff0) 85%, #888) transparent; }
-.d-rel ul::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--field, #d9bff0) 85%, #888); }
 
 /* 선택한 직업 이름: 형광펜으로 칠한 느낌 (분야 색), 왼쪽에서 오른쪽으로 칠해진다 */
 .job-name mark { color: inherit; padding: 0 0.25rem; margin-left: -0.25rem; background: linear-gradient(transparent 52%, var(--field, #bcc8f0) 52%, var(--field, #bcc8f0) 92%, transparent 92%) no-repeat left / 100% 100%; -webkit-box-decoration-break: clone; box-decoration-break: clone; animation: hl-draw .8s cubic-bezier(.22, 1, .36, 1) .7s backwards; }
@@ -470,7 +384,6 @@ button.course:hover { transform: translateX(0.25rem); }
 button.course { background: none; border: 0; font: inherit; font-size: 1.125rem; cursor: pointer; text-align: left; width: auto; max-width: 100%; }
 button.course:hover, button.course:focus-visible { color: var(--blue); }
 button.course:focus-visible { outline: 0.125rem solid color-mix(in srgb, var(--blue) 45%, transparent); outline-offset: 0.125rem; border-radius: 0.375rem; }
-
 
 /* ===== 전체 학기 화면: 학기를 카드로 (여백은 촘촘하게) ===== */
 .rm-left .semesters { column-gap: 1rem; row-gap: 1rem; padding-right: 2.5rem; }
@@ -543,7 +456,6 @@ button.course:focus-visible { outline: 0.125rem solid color-mix(in srgb, var(--b
 .rm-hellorow .d-back.out { animation: d-out .3s ease forwards; }
 @keyframes d-out { to { opacity: 0; } }
 .d-head { margin-top: 0; }
-.d-grid { grid-template-rows: repeat(2, minmax(0, var(--d-card-h, 18rem))); grid-auto-rows: minmax(0, var(--d-card-h, 18rem)); }
 
 /* 비로그인 모드: 이미지로 저장 버튼 */
 .save-img { display: inline-flex; align-items: center; gap: 0.5rem; height: 2.5rem; padding: 0 1.25rem 0 1rem; border: 0.0625rem solid var(--blue); border-radius: 99rem; background: #fff; color: var(--blue); font-size: 1.0625rem; font-weight: 700; cursor: pointer; transition: background .2s, color .2s; }
@@ -581,31 +493,11 @@ button.course:hover .ck { border-color: var(--blue); }
 /* ===== 이수 완료 학기: 딱지는 deep 색 알약, 학기 박스는 더 진한 회색 ===== */
 .sem.past .lock { background: var(--deep, #0a3a99); color: #fff; font-weight: 700; }
 .rm-left .semesters > .sem.past::after { background: #e3e7ee; box-shadow: 0 0 0 0.0625rem #cfd6e2; }
-.d-card.past .d-mark { padding: 0.125rem 0.625rem; border-radius: 99rem; background: var(--deep, #0a3a99); color: #fff; font-weight: 700; }
-
-/* ===== 학기 상세 카드: 이수구분 배지 + 채울 수 있는 역량 =====
-   배지: 전공은 파랑, 교양은 회색 / 필수는 채움, 선택은 테두리만
-   역량: 선택한 직업의 역량(mine)은 분야 진한색, 나머지(other)는 흐리게. 최대 3개라 스크롤 없음 */
-.d-type { flex: none; font-size: 0.8125rem; font-weight: 700; line-height: 1; padding: 0.25rem 0.5rem; border-radius: 99rem; border: 0.0625rem solid transparent; }
-.d-type.major_required { background: var(--blue); border-color: var(--blue); color: #fff; }
-.d-type.major_elective { background: #fff; border-color: var(--blue); color: var(--blue); }
-.d-type.liberal_required { background: #6b7488; border-color: #6b7488; color: #fff; }
-.d-type.liberal_elective, .d-type.free_elective { background: #fff; border-color: #9aa3b5; color: #6b7488; }
-.d-rel ul { flex: none; overflow: visible; padding-right: 0; }
-.d-rel li.mine { color: var(--field-ink, #1d2f7a); font-weight: 700; }
-.d-rel li.mine::before { background: var(--field-ink, #1d2f7a); }
-.d-rel li.other { color: #8a93a6; }
-.d-rel li.other::before { background: #c5cddc; }
 
 /* 오른쪽 패널: 카드에 올린 과목이 채우는 역량 줄 강조 */
 .units li { padding: 0.125rem 0.375rem; border-radius: 0.375rem; transition: background .2s, color .2s; }
 .units li.hl { background: color-mix(in srgb, var(--field, #bcc8f0) 60%, #fff); color: var(--field-ink, #1d2f7a); font-weight: 700; }
 .units li.hl s { color: inherit; }
-.d-type.major_basic { background: color-mix(in srgb, var(--blue) 14%, #fff); border-color: transparent; color: var(--blue); }
-/* 역량 이름이 길면 한 줄로 자르고 … 표시 (전체 이름은 툴팁에) */
-.d-rel li { max-width: 100%; }
-.d-rel li .u-name { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-
 
 /* ===== 12-18 상상로드 시안(로드맵.svg) 반영: 이수구분 딱지, 학기 카드, 오른쪽 패널 ===== */
 .roadmap { --t1: #6b4fe8; --t2: #0f9b8e; --gp: #d23f8c; --il: #64748b; }
@@ -659,6 +551,9 @@ button.course:hover .ck { border-color: var(--blue); }
 .roadmap .tg.t2.f { background: color-mix(in srgb, var(--t2) 30%, #fff); color: color-mix(in srgb, var(--t2) 82%, #000); }
 .roadmap .tg.t1.o { border-color: #c4b8f7; color: var(--t1); }
 .roadmap .tg.t2.o { border-color: #a6dbd5; color: var(--t2); }
+/* 추천 트랙 밖(또는 추천 트랙이 없는 직업)의 전공 과목: 트랙 색 없이 전필(채움)·전선(테두리)만 구분 */
+.roadmap .tg.mj.f { background: #e3e7ef; color: #3d4659; }
+.roadmap .tg.mj.o { border-color: #9aa3b5; color: #3d4659; }
 .roadmap .tg.gp { border-color: #edb2d1; color: var(--gp); }
 .roadmap .tg.il { border-color: #b4bccb; color: var(--il); }
 
@@ -756,7 +651,7 @@ button.course:hover .ck { border-color: var(--blue); }
 @media (prefers-reduced-motion: reduce) { .rm-status::before { animation: none; } }
 
 /* 직업 선택 창(확정 시안): 분야 → 직업 두 칸 + 검색 */
-.jp { width: 93.3333rem; ; margin: auto; background: #fff; border-radius: 2rem; padding: 2.6667rem 3.3333rem 2.6667rem; box-shadow: 0 2rem 6rem rgba(18,26,48,.28); color: #121a30; animation: modal-in .6s cubic-bezier(.2, .8, .2, 1) both; }
+.jp { width: 80.3333rem; ; margin: auto; background: #fff; border-radius: 2rem; padding: 2.6667rem 3.3333rem 2.6667rem; box-shadow: 0 2rem 6rem rgba(18,26,48,.28); color: #121a30; animation: modal-in .6s cubic-bezier(.2, .8, .2, 1) both; }
 .jp-top { display: flex; justify-content: space-between; align-items: flex-start; }
 .jp-top small { font-size: 1.1667rem; font-weight: 700; color: #0f5be8; }
 .jp-top h2 { font-size: 2.5rem; font-weight: 800; }
@@ -767,7 +662,7 @@ button.course:hover .ck { border-color: var(--blue); }
 .jp-search svg { width: 1.6667rem; height: 1.6667rem; stroke: #5b6375; stroke-width: 2.4; fill: none; stroke-linecap: round; flex: none; }
 .jp-search .caret { width: 1.5px; height: 1.8333rem; background: #0f5be8; margin-left: -0.8333rem; }
 .jp-search .clear { margin-left: auto; font-size: 1.1667rem; color: #8a93a6; }
-.jp-cols { margin-top: 1.3333rem; border: 1px solid #e3e8f2; border-radius: 1.1667rem; display: grid; grid-template-columns: 1fr 1.4fr; height: 32.6667rem; overflow: hidden; }
+.jp-cols { margin-top: 1.3333rem; border: 1px solid #e3e8f2; border-radius: 1.1667rem; display: grid; grid-template-columns: 1fr 1fr; height: 32.6667rem; overflow: hidden; }
 .jp-col { border-right: 1px solid #e3e8f2; display: flex; flex-direction: column; min-height: 0; }
 .jp-col:last-child { border-right: 0; }
 .jp-col h3 { font-size: 1.0833rem; font-weight: 700; color: #8a93a6; padding: 1.3333rem 1.6667rem 0.6667rem; display: flex; justify-content: space-between; }
@@ -802,7 +697,6 @@ button.course:hover .ck { border-color: var(--blue); }
 .jp-res li .go { margin-left: auto; font-size: 1.1667rem; font-weight: 700; color: #0f5be8; }
 .jp-note { font-size: 1.0833rem; color: #8a93a6; padding: 1.1667rem 1.1667rem 0; }
 
-
 :where(.jp) :where(button) { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; text-align: left; }
 .jp-search input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; font: inherit; color: #121a30; }
 .jp-search input::placeholder { color: #8a93a6; }
@@ -823,3 +717,76 @@ button.course:hover .ck { border-color: var(--blue); }
 .jp-top { align-items: center; }
 .jp-top h2 { margin: 0; }
 .jp-notice { margin-top: 0.75rem; font-size: 1.0833rem; color: #5b6375; }
+
+/* ===== 학기 카드(전체 화면): 과목은 한 번에 7개까지, 그 이상은 카드 안에서 스크롤 ===== */
+.roadmap { --sem-row-h: 2.4167rem; --sem-rows: 7; }
+.rm-left .semesters > .sem ul {
+  flex: 0 1 auto; min-height: 0; max-height: calc(var(--sem-rows) * var(--sem-row-h));
+  grid-auto-rows: var(--sem-row-h); /* 줄이 찌그러지지 않고, 넘치면 스크롤 */
+  overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain;
+  margin-inline: -0.4167rem; padding-inline: 0.4167rem; /* 강조 배경(li.hit)이 잘리지 않게 */
+  scrollbar-width: thin; scrollbar-color: transparent transparent; /* 평소엔 스크롤바를 숨기고 */
+}
+.rm-left .semesters > .sem:hover ul { scrollbar-color: #cfd6e3 transparent; } /* 카드에 마우스를 올리면 얇게 보인다 */
+.rm-left .semesters > .sem ul::-webkit-scrollbar { width: 0.25rem; }
+.rm-left .semesters > .sem ul::-webkit-scrollbar-thumb { background: transparent; border-radius: 99rem; }
+.rm-left .semesters > .sem:hover ul::-webkit-scrollbar-thumb { background: #cfd6e3; }
+.rm-left .semesters > .sem li { flex: none; height: var(--sem-row-h); }
+
+
+/* ===== 학기 상세 (12-21): 직업 선택 창(.jp-cols)처럼 왼쪽 과목 목록 + 오른쪽 과목 설명·직무 역량 =====
+   박스 아래 여백(4.5rem)은 길 위 부기 머리가 가려지지 않는 높이. 부기가 가장 높이 서는 학기 기준으로 잰 값(rem 비례). */
+.d-split { flex: 1; min-height: 0; margin-bottom: 4.5rem; display: grid; grid-template-columns: 27rem minmax(0, 1fr); border: 1px solid #e3e8f2; border-radius: 1.1667rem; background: #fff; overflow: hidden; position: relative; z-index: 3; }
+.d-split.slide { animation: d-slide-grid .45s cubic-bezier(.22, 1, .36, 1) backwards; }
+.d-split.fly .ds-view, .d-split.fly .ds-list h3, .d-split.fly .ds-list li > :not(.nm) { animation: d-appear .5s ease .45s backwards; }
+.ds-list { border-right: 1px solid #e3e8f2; display: flex; flex-direction: column; min-height: 0; }
+.ds-list h3 { font-size: 1.0833rem; font-weight: 700; color: #8a93a6; padding: 1.3333rem 1.6667rem 0.6667rem; display: flex; gap: 0.375rem; }
+.ds-list h3 b { color: #2a3346; }
+.ds-list h3 span { margin-left: auto; font-weight: 500; }
+.ds-list ul { list-style: none; padding: 0 0.8333rem 1rem; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #c5cddc transparent; }
+.ds-list li { height: 3.5rem; display: flex; align-items: center; gap: 0.8333rem; padding: 0 1rem; border-radius: 0.6667rem; font-size: 1.3333rem; font-weight: 500; color: #2a3346; cursor: pointer; transition: background .15s, color .15s; }
+.ds-list li:hover { background: #f6f8fc; }
+.ds-list li.on { background: #eef3ff; color: #0f5be8; font-weight: 700; }
+.ds-list li:focus-visible { outline: 0.1875rem solid #9bbcff; outline-offset: -0.1875rem; }
+.ds-list li .nm { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; transform-origin: left center; }
+.ds-list li .tgs { margin-left: auto; }
+.ds-list li .chev { width: 1.1667rem; height: 1.1667rem; stroke: #b7bfcd; stroke-width: 2.2; fill: none; flex: none; }
+.ds-list li.on .chev { stroke: #0f5be8; }
+.ds-list .ck { flex: none; display: grid; place-items: center; width: 1.125rem; height: 1.125rem; padding: 0; border: 0.125rem solid #c3cde0; border-radius: 0.3125rem; background: #fff; cursor: pointer; transition: background .15s, border-color .15s; }
+.ds-list .ck::after { content: ''; width: 0.3125rem; height: 0.5625rem; margin-top: -0.125rem; border: solid transparent; border-width: 0 0.125rem 0.125rem 0; transform: rotate(45deg); }
+.ds-list .ck:hover { border-color: var(--blue); }
+.ds-list .ck.y { background: var(--blue); border-color: var(--blue); }
+.ds-list .ck.y::after { border-color: #fff; }
+
+.ds-view { --ds-side: 10.5rem; --ds-pad-x: 2.3333rem; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 1.6667rem var(--ds-pad-x); display: flex; flex-direction: column; scrollbar-width: thin; scrollbar-color: #c5cddc transparent; }
+.ds-meta { display: flex; align-items: center; gap: 0.5rem; }
+.ds-meta .cr { font-size: 1rem; color: #8a93a6; }
+.ds-title { margin-top: 0.5rem; display: flex; align-items: center; gap: 1rem; }
+.ds-title h3 { font-size: 2.1667rem; font-weight: 800; color: #0f1b33; letter-spacing: -0.01em; line-height: 1.2; }
+.ds-add { margin-left: auto; flex: none; width: var(--ds-side); height: 2.8333rem; padding: 0; border-radius: 99rem; border: 0.0625rem solid var(--blue); background: #fff; color: var(--blue); font-size: 1.0833rem; font-weight: 700; cursor: pointer; transition: background .15s, color .15s; }
+.ds-add:hover { background: #eef3ff; }
+.ds-add.on { background: var(--blue); color: #fff; }
+.ds-done { margin-left: auto; flex: none; padding: 0.375rem 0.875rem; border-radius: 99rem; background: var(--deep, #0a3a99); color: #fff; font-size: 1rem; font-weight: 700; }
+.ds-h { margin-top: 1.5rem; font-size: 1.0833rem; font-weight: 700; color: #8a93a6; display: flex; align-items: center; gap: 0.375rem; }
+.ds-h b { display: inline-grid; place-items: center; min-width: 1.4rem; height: 1.4rem; padding: 0 0.3rem; border-radius: 99rem; background: #2a3346; color: #fff; font-size: 0.8333rem; }
+/* 설명·직무 역량·안내 칸의 오른쪽 끝 = 학기 탭 3-1의 오른쪽 끝. 탭 줄과 상세 박스의 오른쪽 끝이 같으므로
+   오른쪽에서 탭 3개(3-2, 4-1, 4-2)와 간격 3개만큼 들어온 자리. 박스 안쪽 여백과 테두리(1px)를 뺀다 */
+.ds-view { --ds-end: calc(3 * (var(--pill-w) + var(--pill-gap)) - var(--ds-pad-x) - 1px); }
+.ds-desc { margin-top: 0.5rem; margin-right: var(--ds-end); font-size: 1.25rem; line-height: 1.7; color: #3d4659; word-break: keep-all; }
+/* 직무 역량: 최대 4개를 한 줄에(칸 너비는 쓸 수 있는 폭의 1/4), 글자는 가운데 정렬. 내 직업 역량은 분야색 바탕으로만 표시 */
+.ds-units { margin-top: 0.625rem; margin-right: var(--ds-end); list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.6667rem; align-items: start; }
+.ds-units li { text-align: center; border-radius: 0.875rem; padding: 0.9rem 1.1rem 1rem; background: color-mix(in srgb, var(--field, #bcc8f0) 42%, #fff); }
+.ds-units li.other { background: #f4f6fa; }
+.ds-units .un { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0.25rem 0.5rem; font-size: 1.1667rem; line-height: 1.35; font-weight: 700; color: var(--field-ink, #1d2f7a); word-break: keep-all; }
+.ds-units li.other .un { color: #5b6375; font-weight: 600; }
+.ds-units p { margin-top: 0.5rem; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.375rem; }
+.ds-units em { font-style: normal; font-size: 1rem; color: #3d4659; background: rgba(255, 255, 255, .75); border-radius: 0.4rem; padding: 0.2rem 0.5rem; }
+.ds-units li.other em { color: #6b7488; background: #fff; }
+.ds-none { margin-top: 0.625rem; margin-right: var(--ds-end); padding: 1.25rem; border-radius: 0.875rem; border: 1px dashed #d5ddeb; font-size: 1.0833rem; color: #8a93a6; }
+@media (prefers-reduced-motion: reduce) { .d-split.slide { animation: none; } .ds-list li, .ds-add { transition: none; } }
+
+/* 직업 선택 창: 직업 없이 닫으려 하면 알림 (12-21) */
+.jp-warn { margin-top: 0.75rem; display: flex; align-items: center; gap: 0.5rem; font-size: 1.1667rem; font-weight: 700; color: #d6336c; animation: jp-shake .4s ease; }
+.jp-warn::before { content: '!'; flex: none; display: grid; place-items: center; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: #d6336c; color: #fff; font-size: 1rem; font-weight: 800; }
+@keyframes jp-shake { 0%, 100% { transform: none; } 20%, 60% { transform: translateX(-0.375rem); } 40%, 80% { transform: translateX(0.375rem); } }
+@media (prefers-reduced-motion: reduce) { .jp-warn { animation: none; } }

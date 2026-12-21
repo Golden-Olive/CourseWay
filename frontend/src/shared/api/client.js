@@ -12,10 +12,23 @@ export class ApiError extends Error {
 // GET 요청 후 JSON을 돌려준다. 서버가 꺼져 있거나 시간이 넘으면 ApiError를 던진다.
 export async function apiGet(path, params = {}) {
   const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== undefined && v !== null && v !== '')).toString()
+  return request(`${path}${qs ? `?${qs}` : ''}`, { headers: { Accept: 'application/json' } })
+}
+
+// POST 요청(본문 JSON) 후 JSON을 돌려준다. 오류 처리는 apiGet과 같다.
+export async function apiPost(path, body) {
+  return request(path, {
+    method: 'POST',
+    headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+}
+
+async function request(url, init) {
   const ctrl = new AbortController()
   const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS)
   try {
-    const res = await fetch(`${BASE}${path}${qs ? `?${qs}` : ''}`, { signal: ctrl.signal, headers: { Accept: 'application/json' } })
+    const res = await fetch(`${BASE}${url}`, { ...init, signal: ctrl.signal })
     if (!res.ok) {
       const body = await res.json().catch(() => null)
       throw new ApiError(body?.detail ?? `HTTP ${res.status}`, res.status)
