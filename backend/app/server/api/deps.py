@@ -5,6 +5,7 @@
 - 학생 저장소(/students API)는 backend/input/students_fake.json을 읽음 (파일 문제면 503)
 - 과목 이수구분·설명(로드맵 API)은 backend/input/courses.json을 읽음 (파일 문제면 503)
 - 직무분석 저장소(/students/job-analysis API)는 backend/input/job_analysis_fake.json을 읽음 (파일 문제면 503)
+- 직업별 필요한 직무 저장소(/roadmap/duties API)는 DB를 읽음 (배치가 미리 저장, 표가 없으면 빈 목록)
 - CRAG 파이프라인은 /crag API가 처음 호출될 때 만들어짐
   (그래서 OpenAI 키가 없어도 서버는 켜지고, 로드맵 API는 동작함)
 - 실시간 분석기(RoadmapBuildService)도 처음 분석할 때 실제 분석기를 만듦
@@ -19,6 +20,7 @@ from ...crag.pipeline import CRAGPipeline
 from ...crag.run import build_pipeline
 from app.helpers.config import COURSES_JSON, JOB_ANALYSIS_JSON, STUDENTS_JSON
 from app.repositories.job_analysis_repository import JobAnalysisRepository, JsonJobAnalysisRepository
+from app.repositories.job_required_duty_repository import JobRequiredDutyRepository
 from app.repositories.roadmap_repository import RoadmapRepository, create_roadmap_repository
 from app.repositories.course_catalog import CourseCatalog, JsonCourseCatalog
 from app.repositories.student_repository import JsonStudentRepository, StudentRepository
@@ -62,6 +64,20 @@ def get_course_catalog() -> CourseCatalog:
         return _course_catalog()
     except (FileNotFoundError, ValueError, KeyError) as e:     # 파일이 없거나 JSON 형식이 틀림
         raise HTTPException(status_code=503, detail=f"과목 데이터를 읽을 수 없습니다: {e}")
+
+
+@lru_cache
+def _job_required_duty_repository() -> JobRequiredDutyRepository:
+    from app.repositories.roadmap_repository import create_db_engine
+    return JobRequiredDutyRepository(create_db_engine())
+
+
+def get_job_required_duty_repository() -> JobRequiredDutyRepository:
+    """직업별 필요한 직무 (GET /roadmap/duties)"""
+    try:
+        return _job_required_duty_repository()
+    except RuntimeError as e:          # 예: backend/.env에 DB 접속 정보가 없음
+        raise HTTPException(status_code=503, detail=str(e))
 
 
 def get_service(
