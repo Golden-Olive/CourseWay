@@ -74,6 +74,74 @@ class Student:
 
 
 # ======================================================================
+# 직무분석 (학생의 역량 + 추천 기업)
+#   - Competency.id        : 직무 역량 id (지금은 NCS 세분류 코드와 같음)
+#   - level, required      : 수준 0~100
+#   - grid                 : 3D 도시의 건물 위치 (행, 열)
+#   - evidence_courses     : 역량의 근거가 된 과목의 학수번호
+#   - CompanyRequirement.id: Competency.id 또는 CommonCompetency.id
+# ======================================================================
+@dataclass(frozen=True)
+class Competency:
+    id: str
+    ncs_code: str
+    name: str
+    level: int
+    grid: tuple[int, int]
+    evidence_courses: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class CommonCompetency:
+    id: str
+    name: str
+    level: int
+    evidence: str = ""
+
+
+@dataclass(frozen=True)
+class CompanyRequirement:
+    id: str
+    required: int
+
+
+@dataclass(frozen=True)
+class RecommendedCourse:
+    code: str
+    name: str
+    semester: str            # "1-1" ~ "4-2"
+
+
+@dataclass(frozen=True)
+class CompanyMatch:
+    id: str
+    name: str
+    role: str
+    industry: str
+    website: str
+    description: str
+    pick: bool               # 부기픽
+    certificates: tuple[str, ...]
+    advice: str
+    requirements: tuple[CompanyRequirement, ...]
+    recommended_courses: tuple[RecommendedCourse, ...] = ()
+    next_steps: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class JobAnalysis:
+    student_id: str
+    name: str
+    status: str
+    majors: tuple[str, ...]
+    summary: str
+    competencies: tuple[Competency, ...]
+    common_competencies: tuple[CommonCompetency, ...]
+    owned_certificates: tuple[str, ...]
+    companies: tuple[CompanyMatch, ...]
+
+
+# ======================================================================
 # 직무 (NCS 세분류)
 #   - id       : 세분류 코드 (예: "20010705") → DB ncs_duties.code
 #   - relevance: 직업에서 찾았을 때의 연관 점수 0~100 (DB job_duties.relevance_score, 없으면 None)
