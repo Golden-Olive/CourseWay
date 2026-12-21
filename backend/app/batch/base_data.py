@@ -20,8 +20,9 @@ input·그래프 파일 → DB (그래프 파일은 .parquet 우선, 없으면 .
                       * 설명은 넣기 직전에 짧게 요약해서 넣음 (course_summarizer.py, 그래프 파일 원문은 그대로)
                       * input에 과목 파일(courses.json)이 없어서 그래프 생성 결과를 씀
 - departments       ← 임시 학과 1개 ("임시학과")
-- tracks            ← output/nodes/track.jsonl          (트랙 이름, 임시학과 소속) → 배치가 job_tracks에 추천 트랙 저장할 때 씀
-- course_tracks     ← output/edges/course_track.jsonl   (과목 ↔ 트랙 + 이수구분) → 서버가 필수 과목 표시에 씀
+- tracks            ← output/nodes/track + liberal_area + external_program (이름, 임시학과 소속) → 배치가 job_tracks에 추천 트랙 저장할 때 씀
+                      * DB에는 교양 구분·외부 과정도 tracks 행으로 넣음 (course_tracks의 교양필수 표시에 필요)
+- course_tracks     ← output/edges/course_track + course_liberal + course_external (과목 ↔ 묶음 + 이수구분) → 서버가 필수 과목 표시에 씀
                       * 이수구분 → category: 전필 → 전공필수, 교필 → 교양필수,
                         전선·전기·MD전선·복전선 → 전공선택, 선필교·일교 → 교양선택, 그 외 → 일반선택
                       * 같은 과목·트랙이 여러 번 있으면 필수 쪽을 남김
@@ -42,7 +43,7 @@ import logging
 from sqlalchemy import bindparam, text
 
 from app.helpers.config import DATA_DIR, GRAPH_DIR
-from app.repositories.graph_files import read_rows
+from app.repositories.graph_files import read_course_groups, read_rows
 from app.repositories.ncs_files import NCS_FILES, read_csv   # NCS 파일 읽기 (검색과 같이 씀)
 from app.repositories.roadmap_repository import create_db_engine
 
@@ -75,6 +76,11 @@ def load_duties() -> list[dict]:
     return list(duties.values())
 
 
+
+
+def load_groups() -> tuple[list[dict], list[dict]]:
+    """(트랙·교양·외부 묶음, 과목→묶음 엣지)"""
+    return read_course_groups(OUTPUT_DIR / "nodes", OUTPUT_DIR / "edges")
 
 
 def to_credit(value) -> int | None:
@@ -123,7 +129,7 @@ def load_curriculum_year() -> int:
         return int(value)
     years = {
         int(str(r.get("semester"))[:4])
-        for r in read_rows(OUTPUT_DIR / "edges" / "course_track")
+        for r in load_groups()[1]
         if str(r.get("semester") or "")[:4].isdigit()
     }
     return max(years) if years else date.today().year
@@ -137,7 +143,7 @@ def load_semesters() -> dict[str, int]:
         if r.get("course_code")
     }
     terms: dict[str, int] = {}
-    for r in read_rows(OUTPUT_DIR / "edges" / "course_track"):
+    for r in load_groups()[1]:
         term = str(r.get("semester") or "")[-1:]
         if term not in ("1", "2"):
             continue
@@ -161,12 +167,10 @@ CATEGORY_ORDER = ["전공필수", "교양필수", "전공선택", "교양선택"
 
 def load_course_tracks() -> list[tuple[str, str, str]]:
     """[(과목 코드, 트랙 이름, category)] (같은 과목·트랙은 우선순위 높은 category 하나)"""
-    track_names = {
-        r["track_code"]: r["name"].strip()
-        for r in read_rows(OUTPUT_DIR / "nodes" / "track") if r.get("track_code") and r.get("name")
-    }
+    groups, memberships = load_groups()
+    track_names = {g["code"]: g["name"].strip() for g in groups if g["code"] and g["name"]}
     best: dict[tuple[str, str], str] = {}
-    for r in read_rows(OUTPUT_DIR / "edges" / "course_track"):
+    for r in memberships:
         name = track_names.get(r.get("dst"))
         if not name:
             continue
@@ -209,7 +213,7 @@ def seed(conn, summarizer=None) -> None:
     conn.execute(text("INSERT IGNORE INTO departments (name) VALUES (:name)"), {"name": TEMP_DEPARTMENT})
     dept_id = conn.execute(text("SELECT id FROM departments WHERE name = :name"), {"name": TEMP_DEPARTMENT}).scalar_one()
 
-    track_names = sorted({r["name"].strip() for r in read_rows(OUTPUT_DIR / "nodes" / "track") if r.get("name")})
+    track_names = sorted({g["name"].strip() for g in load_groups()[0] if g["name"]})
     conn.execute(
         text("INSERT IGNORE INTO tracks (department_id, name) VALUES (:dept, :name)"),
         [{"dept": dept_id, "name": n} for n in track_names],

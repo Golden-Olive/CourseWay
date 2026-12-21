@@ -25,6 +25,7 @@ from datetime import datetime
 from .aggregate import HIGH
 from app.helpers.config import EDGES_DIR, GRAPH_DIR, NODES_DIR, course_element_path, course_unit_path, judge_cache_path
 from .io_utils import read_rows
+from app.repositories.graph_files import read_course_groups
 
 VIZ_PATH = GRAPH_DIR / "viz" / "graph.json"
 OVERVIEW_CHARS = 200   # 과목 개요를 툴팁용으로 자르는 길이
@@ -62,9 +63,13 @@ def read_jsonl_partial(path):
 def load_nodes():
     """element를 뺀 노드를 뷰어 형식으로 읽고, element는 능력단위별 [키, 이름] 목록으로 모은다."""
     nodes = []
-    for r in read_rows(NODES_DIR / "track.parquet"):
-        nodes.append({"id": nid("track", r["track_code"]), "t": "track", "label": r["name"],
-                      "category": r["category"]})
+    # 교양 구분·외부 과정도 뷰어에서는 트랙 열에 그린다(category로 구분)
+    for g in read_course_groups(NODES_DIR, EDGES_DIR)[0]:
+        nodes.append({"id": nid("track", g["code"]), "t": "track", "label": g["name"], "category": g["category"]})
+    if (NODES_DIR / "department.parquet").exists():
+        for r in read_rows(NODES_DIR / "department.parquet"):
+            nodes.append({"id": nid("department", r["dept_id"]), "t": "department", "label": r["name"],
+                          "category": r["kind"]})
     for r in read_rows(NODES_DIR / "course.parquet"):
         ov = (r["overview"] or "").strip()
         nodes.append({"id": nid("course", r["course_code"]), "t": "course", "label": r["name"],
@@ -88,11 +93,15 @@ def load_nodes():
 
 
 def load_inner_edges():
-    """두 그래프 내부 엣지(course_track, job_segment, job_unit, segment_unit)를 뷰어 형식으로 읽는다."""
+    """두 그래프 내부 엣지(course_track(교양·외부 포함), dept_track, job_segment, job_unit, segment_unit)를 뷰어 형식으로 읽는다."""
     edges = []
-    for r in read_rows(EDGES_DIR / "course_track.parquet"):
+    for r in read_course_groups(NODES_DIR, EDGES_DIR)[1]:
         edges.append({"s": nid("course", r["src"]), "d": nid("track", r["dst"]), "type": "course_track",
                       "isu": r["isu_type"], "sem": r["semester"]})
+    if (EDGES_DIR / "dept_track.parquet").exists():
+        for r in read_rows(EDGES_DIR / "dept_track.parquet"):
+            edges.append({"s": nid("department", r["src"]), "d": nid("track", r["dst"]), "type": "dept_track",
+                          "note": r["note"]})
     for r in read_rows(EDGES_DIR / "job_segment.parquet"):
         edges.append({"s": nid("job", r["src"]), "d": nid("segment", r["dst"]), "type": "job_segment"})
     for r in read_rows(EDGES_DIR / "job_unit.parquet"):
