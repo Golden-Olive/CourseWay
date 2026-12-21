@@ -94,5 +94,8 @@ class GraphRoadmapRepository:
     def save_job_tracks(self, job_id: str, track_names: list[str]) -> None:
         self._job_tracks[job_id] = list(track_names)
 
+    def list_job_tracks(self, job_id: str) -> list[str]:
+        return list(self._job_tracks.get(job_id, []))
+
     def mark_job_processed(self, job_id: str) -> None:
         self._processed_jobs.add(job_id)

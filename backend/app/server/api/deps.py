@@ -2,6 +2,8 @@
 
 - 저장소는 app/repositories/roadmap_repository.py의 create_roadmap_repository에서 받음
   (DB 저장소가 아직 없으면 로드맵 API는 503)
+- 학생 저장소(/students API)는 backend/input/students_fake.json을 읽음 (파일 문제면 503)
+- 직무분석 저장소(/students/job-analysis API)는 backend/input/job_analysis_fake.json을 읽음 (파일 문제면 503)
 - CRAG 파이프라인은 /crag API가 처음 호출될 때 만들어짐
   (그래서 OpenAI 키가 없어도 서버는 켜지고, 로드맵 API는 동작함)
 - 실시간 분석기(RoadmapBuildService)도 처음 분석할 때 실제 분석기를 만듦
@@ -14,7 +16,10 @@ from fastapi import Depends, HTTPException
 
 from ...crag.pipeline import CRAGPipeline
 from ...crag.run import build_pipeline
+from app.helpers.config import JOB_ANALYSIS_JSON, STUDENTS_JSON
+from app.repositories.job_analysis_repository import JobAnalysisRepository, JsonJobAnalysisRepository
 from app.repositories.roadmap_repository import RoadmapRepository, create_roadmap_repository
+from app.repositories.student_repository import JsonStudentRepository, StudentRepository
 from ..services.build_service import RoadmapBuildService
 from app.search import CachedSearchService, build_search_service
 from app.search.crag_bridge import build_evidence_source
@@ -31,6 +36,30 @@ def get_repository() -> RoadmapRepository:
         return _repository()
     except RuntimeError as e:          # 예: DB 저장소가 아직 연결되지 않음
         raise HTTPException(status_code=503, detail=str(e))
+
+
+@lru_cache
+def _student_repository() -> StudentRepository:
+    return JsonStudentRepository(STUDENTS_JSON)
+
+
+def get_student_repository() -> StudentRepository:
+    try:
+        return _student_repository()
+    except (FileNotFoundError, ValueError, KeyError) as e:     # 파일이 없거나 JSON 형식이 틀림
+        raise HTTPException(status_code=503, detail=f"학생 데이터를 읽을 수 없습니다: {e}")
+
+
+@lru_cache
+def _job_analysis_repository() -> JobAnalysisRepository:
+    return JsonJobAnalysisRepository(JOB_ANALYSIS_JSON)
+
+
+def get_job_analysis_repository() -> JobAnalysisRepository:
+    try:
+        return _job_analysis_repository()
+    except (FileNotFoundError, ValueError, KeyError) as e:     # 파일이 없거나 JSON 형식이 틀림
+        raise HTTPException(status_code=503, detail=f"직무분석 데이터를 읽을 수 없습니다: {e}")
 
 
 def get_service(repo: RoadmapRepository = Depends(get_repository)) -> RoadmapService:

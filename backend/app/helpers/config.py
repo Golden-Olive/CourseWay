@@ -10,6 +10,8 @@ WORK_DIR = GRAPH_DIR / "work"
 CHUNKS_PATH = WORK_DIR / "chunks.parquet"
 
 COURSES_JSON = DATA_DIR / "courses.json"
+STUDENTS_JSON = DATA_DIR / "students_fake.json"   # 가상 학생 데이터 (지식 그래프에는 쓰이지 않음)
+JOB_ANALYSIS_JSON = DATA_DIR / "job_analysis_fake.json"   # 가상 직무분석 데이터 (지식 그래프에는 쓰이지 않음)
 NCS_KSA_CSV = DATA_DIR / "ncs_ksa_ability_attitude.csv"
 NCS_CLPOS_CSV = DATA_DIR / "ncs_clpos_unit.csv"
 NCS_JOB_TITLES_CSV = DATA_DIR / "ncs_job_titles.csv"

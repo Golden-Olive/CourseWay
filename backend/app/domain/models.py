@@ -46,6 +46,102 @@ class JobField:
 
 
 # ======================================================================
+# 학생이 수강한 과목 (학생 JSON의 semesters[].courses[] 한 개)
+#   - semester   : "1-1" ~ "4-2" (학년-학기)
+#   - code       : 학수번호 (courses.json의 과목 코드)
+#   - in_progress: 수강 중이면 True (성적 없음), 이수 완료면 False
+# ======================================================================
+@dataclass(frozen=True)
+class TakenCourse:
+    semester: str
+    code: str
+    name: str
+    credits: int
+    category: str
+    in_progress: bool
+
+
+# ======================================================================
+# 학생
+#   - id     : 학번 (7자리 숫자지만 항상 문자열로 다룸, 예: "2471256")
+#   - courses: 수강 과목 (JSON 순서 = 학기 순)
+# ======================================================================
+@dataclass(frozen=True)
+class Student:
+    id: str
+    name: str
+    courses: tuple[TakenCourse, ...]
+
+
+# ======================================================================
+# 직무분석 (학생의 역량 + 추천 기업)
+#   - Competency.id        : 직무 역량 id (지금은 NCS 세분류 코드와 같음)
+#   - level, required      : 수준 0~100
+#   - grid                 : 3D 도시의 건물 위치 (행, 열)
+#   - evidence_courses     : 역량의 근거가 된 과목의 학수번호
+#   - CompanyRequirement.id: Competency.id 또는 CommonCompetency.id
+# ======================================================================
+@dataclass(frozen=True)
+class Competency:
+    id: str
+    ncs_code: str
+    name: str
+    level: int
+    grid: tuple[int, int]
+    evidence_courses: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class CommonCompetency:
+    id: str
+    name: str
+    level: int
+    evidence: str = ""
+
+
+@dataclass(frozen=True)
+class CompanyRequirement:
+    id: str
+    required: int
+
+
+@dataclass(frozen=True)
+class RecommendedCourse:
+    code: str
+    name: str
+    semester: str            # "1-1" ~ "4-2"
+
+
+@dataclass(frozen=True)
+class CompanyMatch:
+    id: str
+    name: str
+    role: str
+    industry: str
+    website: str
+    description: str
+    pick: bool               # 부기픽
+    certificates: tuple[str, ...]
+    advice: str
+    requirements: tuple[CompanyRequirement, ...]
+    recommended_courses: tuple[RecommendedCourse, ...] = ()
+    next_steps: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class JobAnalysis:
+    student_id: str
+    name: str
+    status: str
+    majors: tuple[str, ...]
+    summary: str
+    competencies: tuple[Competency, ...]
+    common_competencies: tuple[CommonCompetency, ...]
+    owned_certificates: tuple[str, ...]
+    companies: tuple[CompanyMatch, ...]
+
+
+# ======================================================================
 # 직무 (NCS 세분류)
 #   - id       : 세분류 코드 (예: "20010705") → DB ncs_duties.code
 #   - relevance: 직업에서 찾았을 때의 연관 점수 0~100 (DB job_duties.relevance_score, 없으면 None)

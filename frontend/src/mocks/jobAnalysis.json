@@ -11,14 +11,14 @@
     { "id": "uiux", "name": "UI/UX 설계", "level": 18, "grid": [2, 1] },
     { "id": "pm", "name": "프로젝트 관리", "level": 45, "grid": [2, 2] }
   ],
-  "common_competencies": [
+  "commonCompetencies": [
     { "id": "communication", "name": "의사소통", "level": 72 },
     { "id": "teamwork", "name": "협업", "level": 66 },
     { "id": "problem", "name": "문제해결", "level": 58 },
     { "id": "responsibility", "name": "책임감", "level": 80 },
     { "id": "language", "name": "외국어", "level": 40 }
   ],
-  "owned_certificates": ["정보처리기사", "ADsP"],
+  "ownedCertificates": ["정보처리기사", "ADsP"],
   "companies": [
     {
       "id": "hanbit-cloud",
