@@ -18,7 +18,7 @@ export function toAnalysisModel(raw) {
     }))
     .sort((a, b) => b.level - a.level)
 
-  const commons = (raw.common_competencies ?? []).map((c) => ({ id: String(c.id), name: c.name, level: clampPercent(c.level), common: true }))
+  const commons = (raw.commonCompetencies ?? []).map((c) => ({ id: String(c.id), name: c.name, level: clampPercent(c.level), common: true }))
 
   const skills = Object.fromEntries([...competencies, ...commons].map((s) => [s.id, s]))
 
@@ -35,5 +35,5 @@ export function toAnalysisModel(raw) {
     requirements: (c.requirements ?? []).filter((r) => skills[r.id]).map((r) => ({ id: String(r.id), required: clampPercent(r.required) })),
   }))
 
-  return { skills, competencies, companies, ownedCertificates: new Set(raw.owned_certificates ?? []) }
+  return { skills, competencies, companies, ownedCertificates: new Set(raw.ownedCertificates ?? []) }
 }
