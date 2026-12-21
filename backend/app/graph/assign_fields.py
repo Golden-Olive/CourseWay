@@ -26,6 +26,7 @@ from collections import Counter, defaultdict
 from app.helpers.config import (COURSES_JSON, EDGE_SCHEMAS, EDGES_DIR, FIELD_DRAFT_CSV, FIELD_OVERRIDE_CSV, NODES_DIR,
                                 REPORTS_DIR, course_field_primary_path, field_cache_path)
 from app.helpers.env import get_api_key, require_judge_model
+from app.repositories.graph_files import read_course_groups
 from .build_courses import pick_plan
 from .io_utils import check_rows, iter_csv, read_rows, write_rows
 from .make_chunks import is_empty_topic
@@ -246,7 +247,7 @@ def load_draft(valid_ids):
 
 
 def load_context():
-    """field·course·track 노드와 과목별 트랙·개설 학과를 읽는다. 필요한 파일이 없으면 안내하고 종료."""
+    """field·course 노드와 과목별 트랙·교양·외부 묶음, 개설 학과를 읽는다. 필요한 파일이 없으면 안내하고 종료."""
     for p in (NODES_DIR / "field.parquet", NODES_DIR / "course.parquet", NODES_DIR / "track.parquet",
               EDGES_DIR / "course_track.parquet"):
         if not p.exists():
@@ -254,10 +255,11 @@ def load_context():
             sys.exit(SKIP_EXIT_CODE)
     fields = read_rows(NODES_DIR / "field.parquet")
     courses = {c["course_code"]: c for c in read_rows(NODES_DIR / "course.parquet")}
-    track_by_code = {t["track_code"]: t for t in read_rows(NODES_DIR / "track.parquet")}
+    groups, memberships = read_course_groups(NODES_DIR, EDGES_DIR)
+    by_code = {g["code"]: g for g in groups}
     tracks = defaultdict(list)
-    for e in read_rows(EDGES_DIR / "course_track.parquet"):
-        tracks[e["src"]].append(track_by_code[e["dst"]])
+    for e in memberships:
+        tracks[e["src"]].append(by_code[e["dst"]])
     with open(COURSES_JSON, encoding="utf-8") as f:
         raw = json.load(f)
     dept = {c["kwamokcode"].strip(): (pick_plan(c["plans"]).get("department") or "").strip()
