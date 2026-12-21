@@ -12,7 +12,7 @@ from app.repositories.search_repository import CourseDetail
 from app.repositories.track_catalog import TrackCatalog, load_track_catalog
 
 from ..presenters.cards import ISU_CATEGORY
-from ..understand.resolver import NameResolver
+from ..understand.entity_search import EntityResolver
 
 logger = logging.getLogger(__name__)
 
@@ -37,8 +37,8 @@ class GraphLookup:
             return None
 
     @cached_property
-    def course_resolver(self) -> NameResolver:
-        return NameResolver(sorted({c.name for c in self.catalog.courses.values()}) if self.catalog else [])
+    def course_resolver(self) -> EntityResolver:
+        return EntityResolver(sorted({c.name for c in self.catalog.courses.values()}) if self.catalog else [], group_ok=True)
 
     def codes(self, course_name: str) -> list[str]:
         """이름이 같은 그래프 과목 code (학과마다 학수번호가 다를 수 있음)"""

@@ -51,5 +51,5 @@ class JobHandlerBase:
             return self._src.names.jobs[name], None
         if candidates:
             return None, ask_choice("job", candidates, question_for)
-        logger.info("    [검색] DB에 없는 직업: %s → 다음 단계로", query.job)
+        logger.info("    [검색] DB에 없는 직업: %s → 지식그래프·웹으로", query.job)
         return None, None

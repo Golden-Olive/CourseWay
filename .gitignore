@@ -27,3 +27,6 @@ backend/output/*
 
 # 배치 결과 확인용 파일
 result.json
+
+# 검색 채점 결과 (사람마다 다름)
+backend/tests/search_eval/results/

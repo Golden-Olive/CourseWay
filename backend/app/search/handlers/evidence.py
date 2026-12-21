@@ -4,16 +4,17 @@
 """
 import logging
 from collections.abc import Callable
+from typing import Protocol
 
 from app.crag.interfaces import Retriever
-from app.crag.models import Action, Document, Source
-from app.crag.pipeline import CRAGPipeline
+from app.crag.models import Action, CRAGEvidence, Document, Source
 
 from ..models import HandlerResult, Route, SearchQuery, SourceRef
 
 logger = logging.getLogger(__name__)
 
-DOC_CHARS = 400            # 근거 하나당 LLM에게 넘기는 글자 수
+DOC_CHARS = 400            # 지식그래프 근거 하나당 LLM에게 넘기는 글자 수
+WEB_DOC_CHARS = 1800       # 웹 근거 하나당 (요약 + 본문)
 
 
 # ======================================================================
@@ -21,7 +22,8 @@ DOC_CHARS = 400            # 근거 하나당 LLM에게 넘기는 글자 수
 # ======================================================================
 def _evidence_result(route: Route, docs: list[Document], extra: dict | None = None) -> HandlerResult:
     facts = "\n".join(
-        f"[{i}] ({'지식그래프' if d.source is Source.GRAPH else '웹'}) {d.content[:DOC_CHARS]}"
+        f"[{i}] ({'지식그래프' if d.source is Source.GRAPH else '웹'}) "
+        f"{d.content[:DOC_CHARS if d.source is Source.GRAPH else WEB_DOC_CHARS]}"
         for i, d in enumerate(docs, 1))
     sources = [SourceRef("graph", f"지식그래프: {d.content[:40]}") if d.source is Source.GRAPH
                else SourceRef("web", d.content[:60], d.url) for d in docs]
@@ -33,12 +35,18 @@ def _evidence_result(route: Route, docs: list[Document], extra: dict | None = No
 # CRAG (지식그래프 → 점수 낮으면 웹)
 #   - 파이프라인은 처음 쓸 때 만듦 (그래프 파일 읽기, OpenAI 키 확인)
 # ======================================================================
+class EvidenceSource(Protocol):
+    """KnowledgeHandler가 근거를 받는 약속 (검색이 정함 → CRAG 쪽은 이 약속만 맞추면 됨, 구현은 crag_bridge.py)"""
+
+    def collect_evidence(self, question: str) -> CRAGEvidence: ...
+
+
 class KnowledgeHandler:
     ROUTE = {Action.CORRECT: Route.GRAPH, Action.AMBIGUOUS: Route.GRAPH_WEB, Action.INCORRECT: Route.WEB}
 
-    def __init__(self, pipeline_factory: Callable[[], CRAGPipeline]):
+    def __init__(self, pipeline_factory: Callable[[], EvidenceSource]):
         self._factory = pipeline_factory
-        self._pipeline: CRAGPipeline | None = None
+        self._pipeline: EvidenceSource | None = None
 
     def handle(self, query: SearchQuery) -> HandlerResult | None:
         if self._pipeline is None:

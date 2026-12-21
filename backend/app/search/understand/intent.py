@@ -1,7 +1,7 @@
-"""질문 이해 (LLM 1번): 질문 종류 + 직업·학년·학기·트랙·과목 뽑기"""
-import json
+"""질문 이해 (LLM 1번): 질문 종류 + 질문에 직접 나온 직업·학년·학기·트랙·과목 뽑기
+- 이전 대화 값을 이어받을지는 여기서 정하지 않음 (context.py, 코드 규칙)
+"""
 import logging
-from dataclasses import asdict
 
 from app.crag.interfaces import LLM
 
@@ -40,20 +40,22 @@ class IntentParser:
         "값:\n"
         "- job: 직업 이름, year: 학년 1~4, term: 학기 1~2, track: 트랙 이름, course: 과목 이름, duty: 직무 이름\n"
         "- interest: job_finder일 때 관심사 한 줄 요약\n"
-        "- 질문에 없으면 null. 단, 이전 대화 값이 있고 질문이 이어지는 말이면(예: \"3학년은요?\") "
-        "빠진 값과 intent를 이전 값에서 이어받을 것\n\n"
-        "이전 대화 값: {context}\n"
+        "- 값은 이 질문에 직접 나온 말만 뽑을 것. 없으면 null (이전 대화에서 가져오지 말 것, 그건 따로 처리함)\n"
+        "- 과목·직업 이름은 질문에 나온 그대로 쓸 것 (줄임말이면 줄임말 그대로, 예: 캡디, OS). 앞에 다른 말을 붙이거나 바꾸지 말 것\n"
+        "- follow_up: 앞 질문 없이는 뜻이 안 통하는 이어지는 말이면 true (예: \"3학년은요?\", \"선수과목은?\", \"그럼 2학기는?\"). "
+        "새 과목·직업·트랙 이름을 직접 말했으면 false\n"
+        "- 이어지는 말이면 intent는 이전 질문 종류를 따를 것\n\n"
+        "이전 질문 종류: {prev_intent}\n"
         "질문: {question}\n"
-        '형식: {{"intent": "...", "job": null, "year": null, "term": null, "track": null, "course": null, "duty": null, "interest": null}}'
+        '형식: {{"intent": "...", "job": null, "year": null, "term": null, "track": null, "course": null, "duty": null, "interest": null, "follow_up": false}}'
     )
 
     def __init__(self, llm: LLM):
         self._llm = llm
 
     def parse(self, question: str, context: SearchContext) -> SearchQuery:
-        ctx = {k: v for k, v in asdict(context).items() if v is not None}
         try:
-            r = self._llm.chat_json(self.PROMPT.format(context=json.dumps(ctx, ensure_ascii=False) or "{}", question=question))
+            r = self._llm.chat_json(self.PROMPT.format(prev_intent=context.intent or "없음", question=question))
         except Exception as e:
             logger.warning("    [검색] 질문 이해 실패 → knowledge로 처리 (%s)", e)
             r = {}
@@ -71,4 +73,5 @@ class IntentParser:
             course=_str(r.get("course")),
             duty=_str(r.get("duty")),
             interest=_str(r.get("interest")),
+            follow_up=str(r.get("follow_up")).lower() == "true",
         )
