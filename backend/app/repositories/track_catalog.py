@@ -1,9 +1,10 @@
 """트랙 교육과정 (지식그래프 생성 결과의 전체 파일에서 읽음)
 
 읽는 파일 (시험 모드여도 항상 전체가 있음)
-- output/nodes/track        : 트랙 (코드, 이름, 구분 전공/교양/외부)
+- output/nodes/track        : 전공 트랙 (코드, 이름, 구분)
+- output/nodes/liberal_area, external_program : 교양 구분, 외부/학점인정 과정 (여기서는 트랙처럼 같이 읽고 category로 구분)
 - output/nodes/course       : 과목 (학수번호, 이름, 학점, 학년 target_year, 선수 과목 글)
-- output/edges/course_track : 과목 → 트랙 (이수구분 전필/전선/전기/교필..., 개설 학기 20261/20262)
+- output/edges/course_track, course_liberal, course_external : 과목 → 위 묶음 (이수구분 전필/전선/전기/교필..., 개설 학기 20261/20262)
 * 확장자는 .parquet 우선, 없으면 .jsonl (graph_files.read_rows)
 
 학기 번호 semester_no = (학년 - 1) × 2 + 개설 학기  (예: 3학년 2학기 → 6 = 3-2)
@@ -13,7 +14,7 @@ from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 
-from app.repositories.graph_files import read_rows
+from app.repositories.graph_files import read_course_groups, read_rows
 
 OUTPUT_DIR = Path(__file__).resolve().parents[2] / "output"
 MAJOR_CATEGORY = "전공/기타"
@@ -131,10 +132,8 @@ class TrackCatalog:
 
 
 def load_track_catalog_from(output_dir: Path = OUTPUT_DIR) -> TrackCatalog:
-    tracks = {
-        r["track_code"]: Track(r["track_code"], r["name"], r.get("category") or "")
-        for r in read_rows(output_dir / "nodes" / "track")
-    }
+    groups, memberships = read_course_groups(output_dir / "nodes", output_dir / "edges")
+    tracks = {g["code"]: Track(g["code"], g["name"], g["category"]) for g in groups}
     courses = {
         r["course_code"].strip(): CatalogCourse(
             code=r["course_code"].strip(),
@@ -147,7 +146,7 @@ def load_track_catalog_from(output_dir: Path = OUTPUT_DIR) -> TrackCatalog:
         if r.get("course_code")
     }
     members = []
-    for r in read_rows(output_dir / "edges" / "course_track"):
+    for r in memberships:
         term = str(r.get("semester") or "")[-1:]
         members.append((r["src"].strip(), r["dst"], r.get("isu_type") or "", int(term) if term in ("1", "2") else None))
     return TrackCatalog(tracks, courses, members)

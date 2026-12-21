@@ -17,6 +17,33 @@ def table_path(stem: Path) -> Path | None:
     return None
 
 
+# 과목이 속하는 묶음: (노드 파일, 코드 열, 과목→묶음 엣지 파일, category)
+# 전공 트랙은 노드에 적힌 category를 쓰고, 교양·외부는 파일 종류가 곧 category
+COURSE_GROUPS = (
+    ("track", "track_code", "course_track", None),
+    ("liberal_area", "area_code", "course_liberal", "교양"),
+    ("external_program", "program_code", "course_external", "외부/학점인정"),
+)
+
+
+def read_course_groups(nodes_dir: Path, edges_dir: Path) -> tuple[list[dict], list[dict]]:
+    """(묶음 [{code, name, category}], 과목→묶음 엣지 [{src, dst, isu_type, semester}])
+
+    트랙·교양·외부를 한 번에 읽는다. 교양·외부 파일이 없으면 건너뜀 (나누기 전 결과는 track에 다 들어 있음)
+    """
+    groups, edges = [], []
+    for node, code_key, edge, category in COURSE_GROUPS:
+        node_stem, edge_stem = Path(nodes_dir) / node, Path(edges_dir) / edge
+        if category and (table_path(node_stem) is None or table_path(edge_stem) is None):
+            continue
+        groups += [
+            {"code": r.get(code_key), "name": r.get("name"), "category": category or r.get("category") or ""}
+            for r in read_rows(node_stem)
+        ]
+        edges += read_rows(edge_stem)
+    return groups, edges
+
+
 def read_rows(stem: Path) -> list[dict]:
     path = table_path(stem)
     if path is None:

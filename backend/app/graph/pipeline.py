@@ -10,7 +10,7 @@ import sys
 
 from app.helpers.config import BACKEND_DIR   # python -m app.graph.xxx 를 실행할 위치(backend/)
 
-SKELETON_STEPS = ["build_ncs", "build_courses", "make_chunks", "build_fields"]
+SKELETON_STEPS = ["build_ncs", "build_courses", "build_departments", "make_chunks", "build_fields"]
 MAIN_STEPS = ["assign_fields", "embed", "retrieve", "judge", "verify", "aggregate", "export"]
 TEST_STEPS = {"retrieve", "judge", "verify", "aggregate", "export"}          # --test를 받는 단계
 NOTHING_TO_DO = 3   # build_fields·assign_fields가 "입력 파일이 없거나 새로 호출할 게 없음"으로 끝낼 때의 종료 코드(실패 아님)

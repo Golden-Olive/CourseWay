@@ -1,6 +1,6 @@
 /*
 overview.js — 개요 뷰어. Canvas 2D로 그린다(노드 약 1만, 엣지 약 2만이라 SVG는 느림).
-레이아웃은 열 고정: 트랙 | 과목 ‖ (통합 영역) ‖ 능력단위(격자) | 세분류 | 직업
+레이아웃은 열 고정: 학부 | 트랙 | 과목 ‖ (통합 영역) ‖ 능력단위(격자) | 세분류 | 직업
 같은 열 안에서는 코드 순으로 정렬해, 세분류·능력단위·직업이 서로 같은 높이에 오게 한다.
 능력단위요소(element)는 능력단위를 클릭했을 때만 펼친다.
 */
@@ -23,6 +23,7 @@ overview.js — 개요 뷰어. Canvas 2D로 그린다(노드 약 1만, 엣지 �
   const H = 3000;
   // 열(밴드): x0, 폭, 열 수. 수가 많은 열은 격자로 놓아 화면 비율을 맞춘다.
   const BANDS = {
+    department: { x0: -400, w: 0,  cols: 1 },
     track:   { x0: 0,    w: 0,    cols: 1 },
     course:  { x0: 450,  w: 150,  cols: 3 },
     unit:    { x0: 1600, w: 1200, cols: 40 },
@@ -30,11 +31,11 @@ overview.js — 개요 뷰어. Canvas 2D로 그린다(노드 약 1만, 엣지 �
     job:     { x0: 3300, w: 250,  cols: 6 },
   };
   const REGIONS = [
-    { key: "hansung", x0: -150, x1: 700,  title: "한성대 교과목 그래프" },
+    { key: "hansung", x0: -550, x1: 700,  title: "한성대 교과목 그래프" },
     { key: "bridge",  x0: 700,  x1: 1550, title: "통합 엣지" },
     { key: "ncs",     x0: 1550, x1: 3700, title: "NCS 그래프" },
   ];
-  const COL_TITLES = [["트랙", 0], ["과목", 450], ["능력단위", 1600], ["세분류", 2950], ["직업", 3300]];
+  const COL_TITLES = [["학부", -400], ["트랙", 0], ["과목", 450], ["능력단위", 1600], ["세분류", 2950], ["직업", 3300]];
 
   const byType = {};
   for (const n of G.nodes) (byType[n.t] ||= []).push(n);
@@ -43,6 +44,9 @@ overview.js — 개요 뷰어. Canvas 2D로 그린다(노드 약 1만, 엣지 �
   byType.track.sort((a, b) => (CAT_ORDER[a.category] ?? 9) - (CAT_ORDER[b.category] ?? 9) || a.label.localeCompare(b.label, "ko"));
   const trackRank = new Map(byType.track.map((n, i) => [n.id, i]));
   const courseRank = (n) => Math.min(9999, ...G.adj.get(n.id).filter((a) => a.edge.type === "course_track").map((a) => trackRank.get(a.other)));
+  // 학부는 연결된 트랙 순서대로 놓아 선이 덜 엇갈리게 한다
+  const deptRank = (n) => Math.min(9999, ...G.adj.get(n.id).filter((a) => a.edge.type === "dept_track").map((a) => trackRank.get(a.other)));
+  byType.department?.sort((a, b) => deptRank(a) - deptRank(b));
   byType.course.forEach((n) => (n._rank = courseRank(n)));
   byType.course.sort((a, b) => a._rank - b._rank || a.label.localeCompare(b.label, "ko"));
   byType.segment.sort((a, b) => a.code.localeCompare(b.code));
@@ -137,7 +141,7 @@ overview.js — 개요 뷰어. Canvas 2D로 그린다(노드 약 1만, 엣지 �
     dirty = true;
   }
   function fit() {
-    const x0 = -150, x1 = 3700, y0 = -200, y1 = H + 50;
+    const x0 = -550, x1 = 3700, y0 = -200, y1 = H + 50;
     view.k = Math.min(W / (x1 - x0), Hs / (y1 - y0));
     view.x = (W - (x1 - x0) * view.k) / 2 - x0 * view.k;
     view.y = (Hs - (y1 - y0) * view.k) / 2 - y0 * view.k;
@@ -351,7 +355,12 @@ overview.js — 개요 뷰어. Canvas 2D로 그린다(노드 약 1만, 엣지 �
       const top = [...reach].sort((a, b) => b[1] - a[1]);
       h += `<div class="dsub">능력단위를 거쳐 닿는 과목 ${top.length}</div>` + (top.slice(0, 50).map(([cid, w]) => link(cid, `${esc(G.byId.get(cid).label)} <span class="meta">Σw ${w.toFixed(3)}</span>`)).join("") || `<div class="meta">없음</div>`);
       h += `<div class="dsub">능력단위 ${units.length}</div>` + units.map((a) => link(a.other, (bridged.has(a.other) ? "● " : "") + esc(G.byId.get(a.other).label) + ` <span class="meta">직책수준 ${a.edge.levels.join(",")}</span>`)).join("");
+    } else if (n.t === "department") {
+      const ts = nb("dept_track");
+      h += `<div class="meta">${esc(n.category)}</div><div class="dsub">트랙 ${ts.length}</div>` + ts.map((a) => link(a.other, `${esc(G.byId.get(a.other).label)} <span class="meta">${esc(a.edge.note)}</span>`)).join("");
     } else if (n.t === "track") {
+      const depts = nb("dept_track");
+      if (depts.length) h += depts.map((a) => link(a.other, `학부: ${esc(G.byId.get(a.other).label)}`)).join("");
       const cs = nb("course_track");
       h += `<div class="meta">${esc(n.category)}</div><div class="dsub">과목 ${cs.length}</div>` + cs.map((a) => link(a.other, `${esc(G.byId.get(a.other).label)} <span class="meta">${a.edge.isu} · ${a.edge.sem}</span>`)).join("");
     }
