@@ -13,12 +13,14 @@ from ..api.schemas.roadmap import (
     CourseDetail,
     CourseSummary,
     DutyLinkOut,
+    KindOut,
     NcsCoverage,
     RoadmapResponse,
     SemesterDetailResponse,
     SemesterRoadmap,
 )
 from app.domain.models import Course, DutyCourseLink
+from app.repositories.course_catalog import CourseCatalog
 from app.repositories.roadmap_repository import RoadmapRepository
 
 logger = logging.getLogger(__name__)
@@ -32,8 +34,9 @@ class NotFoundError(Exception):
 
 
 class RoadmapService:
-    def __init__(self, repo: RoadmapRepository):
+    def __init__(self, repo: RoadmapRepository, catalog: CourseCatalog | None = None):
         self._repo = repo
+        self._catalog = catalog     # 과목 이수구분·설명 (courses.json). 없으면 kinds·description은 비움
 
     # ==================================================================
     # API 1: 직업 선택 → 전체 학기 로드맵
@@ -55,7 +58,8 @@ class RoadmapService:
         links = self._repo.list_links(duty_ids=[d.id for d in duties])
         best = self._best_relevance(links)
         logger.info("  [2] 직무-과목 연결 %d개, 관련 과목 %d개", len(links), len(best))
-        logger.info("  [3] 학기별 묶기 (관련도 높은 과목이 위로)")
+        tracks = self._repo.get_job_tracks(job.id)
+        logger.info("  [3] 추천 트랙 %s, 학기별 묶기 (관련도 높은 과목이 위로)", tracks)
 
         by_semester = self._roadmap_courses(job.id)
         semesters = []
@@ -75,6 +79,8 @@ class RoadmapService:
                     CourseSummary(
                         id=c.id, name=c.name, credit=c.credit, required=c.required,
                         relevance=self._level(best.get(c.id)),
+                        kinds=self._kinds(c.id, tracks),
+                        description=self._catalog.description(c.id) if self._catalog else "",
                     )
                     for c in courses
                 ],
@@ -87,6 +93,7 @@ class RoadmapService:
 
         return RoadmapResponse(
             job=job.name,
+            tracks=tracks,
             semesters=semesters,
             ncs_coverage=NcsCoverage(covered=len(covered), total=len(duties), duties=covered, missing=missing),
         )
@@ -146,6 +153,14 @@ class RoadmapService:
             ))
 
         return SemesterDetailResponse(job=job.name, semester=semester, courses=details)
+
+    # ------------------------------------------------------------------
+    # 과목 이수구분 (courses.json, 직업 추천 트랙 기준)
+    # ------------------------------------------------------------------
+    def _kinds(self, course_id: str, tracks: list[str]) -> list[KindOut]:
+        if self._catalog is None:
+            return []
+        return [KindOut(track=t, type=k) for t, k in self._catalog.kinds(course_id, tracks)]
 
     # ------------------------------------------------------------------
     # 직업 기본 로드맵 → {학기: [과목]}

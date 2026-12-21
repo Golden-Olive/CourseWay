@@ -9,12 +9,19 @@ Relevance = Literal["high", "mid", "low", "none"]
 # ======================================================================
 # API 1: GET /roadmap?job=...  (직업 선택 → 전체 학기 로드맵)
 # ======================================================================
+class KindOut(BaseModel):
+    track: int | None             # 직업 추천 트랙 번호 (0=1트랙, 1=2트랙). 교양이거나 추천 트랙 밖이면 null
+    type: str                     # 이수구분 (courses.json의 isugubun: 전필, 전기, 전선, 교필, 선필교, 일교, 일선)
+
+
 class CourseSummary(BaseModel):
     id: str
     name: str
     credit: int | None
     required: bool
     relevance: Relevance          # 선택한 직업(의 직무들)과의 관련도 (화면 강조용)
+    kinds: list[KindOut] = []     # 이수구분 (추천 트랙마다, courses.json 기준)
+    description: str = ""         # 과목 설명 (강의계획서 개요 전체)
 
 
 class SemesterRoadmap(BaseModel):
@@ -32,6 +39,7 @@ class NcsCoverage(BaseModel):
 
 class RoadmapResponse(BaseModel):
     job: str
+    tracks: list[str] = []        # 직업 추천 트랙 이름 (job_tracks, 앞이 1트랙)
     semesters: list[SemesterRoadmap]
     ncs_coverage: NcsCoverage
 

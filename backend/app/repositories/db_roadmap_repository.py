@@ -271,6 +271,18 @@ class DBRoadmapRepository:
                 conn.execute(text("INSERT INTO job_tracks (job_id, track_id) VALUES (:job, :track)"), {"job": job_pk, "track": row.id})
         logger.info("    [DB] job_tracks 저장: 직업 %s → %s", job_id, track_names)
 
+    # ------------------------------------------------------------------
+    # 직업 추천 트랙 이름 (job_tracks + tracks)
+    #   - job_tracks에는 순위 칼럼이 없어서 트랙 ID 순으로 돌려줌 (저장할 때의 1·2순위는 보존되지 않음)
+    # ------------------------------------------------------------------
+    def get_job_tracks(self, job_id: str) -> list[str]:
+        rows = self._all(
+            "SELECT t.name FROM job_tracks jt JOIN jobs j ON j.id = jt.job_id JOIN tracks t ON t.id = jt.track_id "
+            "WHERE j.code = :code ORDER BY t.id",
+            code=job_id,
+        )
+        return [r.name for r in rows]
+
     def mark_job_processed(self, job_id: str) -> None:
         # job_duties에 행이 있으면 분석 끝남으로 보기 때문에 따로 쓸 것 없음
         logger.info("    [DB] 직업 %s 분석 끝남 (job_duties 저장으로 표시됨)", job_id)

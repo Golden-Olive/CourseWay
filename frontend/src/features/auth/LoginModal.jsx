@@ -7,6 +7,7 @@ export default function LoginModal({ onLogin, onClose }) {
   const [password, setPassword] = useState('')
   const [show, setShow] = useState(false)
   const [message, setMessage] = useState('')
+  const [busy, setBusy] = useState(false)
 
   useEffect(() => {
     const onKey = (e) => e.key === 'Escape' && onClose()
@@ -14,11 +15,19 @@ export default function LoginModal({ onLogin, onClose }) {
     return () => window.removeEventListener('keydown', onKey)
   }, [onClose])
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault()
-    const user = login(studentId.trim(), password)
-    if (user) onLogin(user)
-    else setMessage('아이디 또는 비밀번호가 맞지 않아요.')
+    setBusy(true)
+    setMessage('')
+    try {
+      const user = await login(studentId.trim(), password)
+      if (user) onLogin(user)
+      else setMessage('아이디 또는 비밀번호가 맞지 않아요.')
+    } catch {
+      setMessage('서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.')
+    } finally {
+      setBusy(false)
+    }
   }
 
   return (
@@ -41,7 +50,7 @@ export default function LoginModal({ onLogin, onClose }) {
           </button>
         </div>
         <div className="message" role="alert">{message}</div>
-        <button className="submit" type="submit">
+        <button className="submit" type="submit" disabled={busy}>
           로그인
         </button>
       </form>

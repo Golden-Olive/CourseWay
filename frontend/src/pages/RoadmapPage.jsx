@@ -1,20 +1,19 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
-import staticCatalog from '../mocks/catalog.json'
-import { getRoadmap, getRoadmapStatus, isBuilding, toCatalog, toNcs, getFields, toFields, findJobIn } from '../features/roadmap/api.js'
-import { findJob, FIELDS as MOCK_FIELDS } from '../mocks/jobs.js'
+import { getRoadmap, getRoadmapStatus, getSemester, isBuilding, toCatalog, toNcs, toTracks, toUnits, getFields, toFields, findJobIn, getStudentCourses, toCompleted } from '../features/roadmap/api.js'
 import { loadPlan, savePlan } from '../features/roadmap/planStore.js'
 import JobPicker from '../features/roadmap/components/JobPicker.jsx'
 import RoadBar from '../features/roadmap/components/RoadBar.jsx'
 import SemesterDetail from '../features/roadmap/components/SemesterDetail.jsx'
 import { SITE } from '../shared/config/site.js'
 import { saveRoadmapPdf } from '../features/roadmap/exportImage.js'
-import { kindsOf, isFilled } from '../mocks/courseKinds.js'
+import { isFilled, isMajor, KIND_RANK, kindsFromCategory } from '../features/roadmap/kinds.js'
+import Kind from '../features/roadmap/components/Kind.jsx'
 
 const LABELS = ['1-1', '1-2', '2-1', '2-2', '3-1', '3-2', '4-1', '4-2']
 const GRADUATION = 130
 const SEM_MAX = 21 // 한 학기 최대 신청 학점
-const staticRequired = new Map(staticCatalog.flat().map((c) => [c.name, c.required]))
-const staticCredits = new Map(staticCatalog.flat().map((c) => [c.name, c.credits]))
+const EMPTY_CATALOG = LABELS.map(() => []) // 서버 응답이 없을 때(불러오는 중·실패)
+const kindsOf = (c) => c.kinds ?? []
 
 // 숫자가 0(또는 이전 값)에서 목표 값까지 부드럽게 올라간다
 function useCountUp(target, ms = 800) {
@@ -46,22 +45,14 @@ function useCountUp(target, ms = 800) {
 const trackName = (t) => (/(트랙|학과|학부)$/.test(t) ? t : `${t}트랙`)
 
 // 딱지 하나의 범례 키: t1f(1트랙 전필·전기), t2f, t1o(1트랙 전선), t2o, gp(교필), il(일선)
-const kindKey = ({ type, track }) => (track === null ? (type === '교필' ? 'gp' : 'il') : `t${track + 1}${isFilled(type) ? 'f' : 'o'}`)
+const kindKey = ({ type, track }) => (track === null ? (type === '교필' ? 'gp' : isMajor(type) ? 'mj' : 'il') : `t${track + 1}${isFilled(type) ? 'f' : 'o'}`)
 // 범례 6개 항목: [키, 딱지 글자, 설명]
 const LEGEND = [
   ['t1f', '전필', '1트랙 전공필수'], ['t2f', '전필', '2트랙 전공필수'], ['gp', '교필', '교양필수'],
   ['t1o', '전선', '1트랙 전공선택'], ['t2o', '전선', '2트랙 전공선택'], ['il', '일선', '일반선택'],
 ]
 
-// 이수구분 딱지. 채움(전필·전기) / 테두리(전선) / 교필 / 일선, 색은 1·2트랙
-function Kind({ type, track }) {
-  const cls = track === null ? (type === '교필' ? 'gp' : 'il') : `t${track + 1} ${isFilled(type) ? 'f' : 'o'}`
-  return <i className={`tg ${cls}`}>{type}</i>
-}
-
-// 과목 나열 순서: 전필(전기 포함) → 전선 → 교필 → 일선. 트랙마다 다르면 가장 앞선 구분을 따른다.
-const KIND_RANK = { 전필: 0, 전기: 0, 전선: 1, 교필: 2, 일선: 3 }
-
+// 과목 나열 순서(KIND_RANK): 전필(전기 포함) → 전선 → 교필 → 그 밖. 트랙마다 다르면 가장 앞선 구분을 따른다.
 const nameGroup = (n) => (/^[가-힣]/.test(n) ? 0 : /^[A-Za-z]/.test(n) ? 1 : 2)
 
 export default function RoadmapPage({ user }) {
@@ -78,6 +69,7 @@ export default function RoadmapPage({ user }) {
   const [bugiWalking, setBugiWalking] = useState(false)
   const [hoverUnits, setHoverUnits] = useState(null) // 학기 상세 카드에 올린 과목이 채우는 역량 이름들
   const [api, setApi] = useState(null) // 서버 응답(GET /roadmap?job=). 없거나 실패하면 정적 데이터를 쓴다
+  const [loadFailed, setLoadFailed] = useState(false) // 서버에서 로드맵을 받지 못함(서버 꺼짐 등)
   const [building, setBuilding] = useState(null) // 서버가 이 직업을 분석 중이면 'processing', 분석 실패면 'failed'
   const semRefs = useRef([])
   const startClose = () => setClosing(true)
@@ -101,29 +93,48 @@ export default function RoadmapPage({ user }) {
     return () => window.removeEventListener('keydown', onKey)
   }, [focusKind])
 
-  // 직업 선택 화면의 분야·직업 목록: 서버(GET /fields)에서 받고, 실패하면 예시 데이터(mocks/jobs.js)를 쓴다
-  const [fields, setFields] = useState(null) // { list, mock }
+  // 직업 선택 화면의 분야·직업 목록: 서버(GET /fields)에서 받는다. 실패하면 빈 목록과 안내 문구.
+  const [fields, setFields] = useState(null) // { list, failed }
   useEffect(() => {
     let alive = true
     getFields()
-      .then((res) => alive && setFields(res.length ? { list: toFields(res, MOCK_FIELDS), mock: false } : { list: MOCK_FIELDS, mock: true }))
+      .then((res) => alive && setFields({ list: toFields(res), failed: res.length === 0 }))
       .catch((e) => {
-        console.info('[api] 분야 목록 예시 데이터 사용:', e.message)
-        if (alive) setFields({ list: MOCK_FIELDS, mock: true })
+        console.info('[api] 분야 목록을 불러오지 못함:', e.message)
+        if (alive) setFields({ list: [], failed: true })
       })
     return () => {
       alive = false
     }
   }, [])
 
-  // 저장된 직업 id가 서버 목록에 없으면(예전 예시 직업 id) 예시 데이터에서 찾는다
-  const found = plan.jobId ? findJobIn(fields?.list, plan.jobId) ?? findJob(plan.jobId) : null
+  // 로그인한 학생의 이수 과목: 서버(POST /students/courses)에서 받는다. 받기 전에는 빈 목록, 실패하면 안내 문구를 띄운다.
+  const [completedRes, setCompletedRes] = useState({ list: [], failed: false })
+  useEffect(() => {
+    if (guest) return
+    let alive = true
+    getStudentCourses(user.studentId)
+      .then((res) => alive && setCompletedRes({ list: toCompleted(res), failed: false }))
+      .catch((e) => {
+        console.info('[api] 수강 과목을 불러오지 못함:', e.message)
+        if (alive) setCompletedRes({ list: [], failed: true })
+      })
+    return () => {
+      alive = false
+    }
+  }, [guest, user?.studentId])
+
+  const found = plan.jobId ? findJobIn(fields?.list, plan.jobId) : null
   const job = found?.job ?? null
   const field = found?.field ?? null
+  // 저장된 직업 id가 서버 목록에 없으면(예전 예시 직업 id) 직업을 다시 고르게 한다
+  useEffect(() => {
+    if (fields && !fields.failed && plan.jobId && !found) setPicking(true)
+  }, [fields]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // 직업이 정해지면 서버(GET /roadmap?job=직업이름)에서 학기별 과목을 받아 온다.
   // 아직 분석하지 않은 직업이면 서버가 202를 주고 분석을 시작하므로, 끝날 때까지 상태를 3초마다 확인한다(최대 5분).
-  // 서버가 꺼져 있으면 정적 catalog.json을 그대로 쓴다.
+  // 서버가 꺼져 있으면 과목을 비워 두고 안내 문구를 띄운다.
   useEffect(() => {
     if (!job) return
     let alive = true
@@ -132,6 +143,7 @@ export default function RoadmapPage({ user }) {
     const POLL_MAX = 100
     setApi(null)
     setBuilding(null)
+    setLoadFailed(false)
     const load = () =>
       getRoadmap(job.name)
         .then((res) => {
@@ -144,7 +156,10 @@ export default function RoadmapPage({ user }) {
             setApi(res)
           }
         })
-        .catch((e) => console.info('[api] 정적 데이터 사용:', e.message))
+        .catch((e) => {
+          console.info('[api] 로드맵을 불러오지 못함:', e.message)
+          if (alive) setLoadFailed(true)
+        })
     const poll = (n) => {
       if (n >= POLL_MAX) return
       timer = setTimeout(() => {
@@ -164,15 +179,33 @@ export default function RoadmapPage({ user }) {
       clearTimeout(timer)
     }
   }, [job?.id, job?.name])
-  const catalog = useMemo(() => (api ? toCatalog(api) : staticCatalog), [api])
-  const requiredByName = useMemo(() => new Map([...staticRequired, ...catalog.flat().map((c) => [c.name, c.required])]), [catalog])
-  const creditsByName = useMemo(() => new Map([...staticCredits, ...catalog.flat().map((c) => [c.name, c.credits])]), [catalog])
-  const jobNcs = (api && toNcs(api)) ?? job?.ncs
+  const baseCatalog = useMemo(() => (api ? toCatalog(api) : EMPTY_CATALOG), [api])
+  const courseByName = useMemo(() => new Map(baseCatalog.flat().map((c) => [c.name, c])), [baseCatalog])
+  const creditsByName = useMemo(() => new Map(baseCatalog.flat().map((c) => [c.name, c.credits])), [baseCatalog])
+  const tracks = api ? toTracks(api) : [] // 직업 추천 트랙 (앞이 1트랙)
+  const jobNcs = api ? toNcs(api) : null
 
-  // 현재 학기 번호(0~7). 이보다 앞선 학기는 이미 들은 학기라 바꿀 수 없다.
-  const current = guest ? -1 : ((user.grade ?? 1) - 1) * 2 + ((user.semester ?? 1) - 1)
-  const completed = guest ? [] : user.completedCourses ?? []
+  const [semUnits, setSemUnits] = useState({}) // { '직업id:3-1': Map(과목 이름 → 역량 목록) }
+
+  // 현재 학기 번호(0~7, 4학년 2학기까지 모두 이수했으면 8). 이보다 앞선 학기는 이미 들은 학기라 바꿀 수 없다.
+  const current = guest ? -1 : user.finishedAll ? 8 : ((user.grade ?? 1) - 1) * 2 + ((user.semester ?? 1) - 1)
+  const completed = guest ? [] : completedRes.list
   const completedNames = new Set(completed.map((c) => c.name))
+  const catalog = baseCatalog
+
+  // 학기 상세를 열면 그 학기 과목별 관련 직무(역량)를 서버(GET /roadmap/semester)에서 받는다. 한 번 받은 학기는 다시 받지 않는다.
+  useEffect(() => {
+    if (detail === null || !job || !api || detail < Math.max(current, 0) || detail > 7) return
+    const key = `${job.id}:${LABELS[detail]}`
+    if (semUnits[key]) return
+    let alive = true
+    getSemester(job.name, LABELS[detail])
+      .then((res) => alive && setSemUnits((m) => ({ ...m, [key]: toUnits(res) })))
+      .catch((e) => console.info('[api] 학기 상세 역량을 불러오지 못함:', e.message))
+    return () => {
+      alive = false
+    }
+  }, [detail, job?.id, api]) // eslint-disable-line react-hooks/exhaustive-deps
   // 남은(고를 수 있는) 모든 학기의 과목. 사용자가 직접 고르기 전(plan.custom이 아니면)에는 전부 선택된 상태로 본다.
   const pickable = catalog.slice(Math.max(current, 0)).flat().map((c) => c.name)
   const selected = new Set(plan.custom ? plan.selected : pickable)
@@ -199,12 +232,17 @@ export default function RoadmapPage({ user }) {
 
   // 가나다순: 한글로 시작하는 과목이 먼저, 그다음 영어로 시작하는 과목, 나머지(숫자 등)는 맨 뒤
   const byName = (a, b) => nameGroup(a.name) - nameGroup(b.name) || a.name.localeCompare(b.name, 'ko')
-  const kindRank = (c) => Math.min(...kindsOf(c, job?.tracks ?? []).map((k) => KIND_RANK[k.type] ?? 9))
+  const kindRank = (c) => Math.min(9, ...kindsOf(c).map((k) => KIND_RANK[k.type] ?? 9))
   const byKind = (a, b) => kindRank(a) - kindRank(b) || byName(a, b)
+  // 이미 들은 학기: 수강 기록(서버). 이수구분은 이 직업 로드맵에 있는 과목이면 서버 값, 없으면 수강 기록의 구분을 쓴다.
+  // 남은 학기: 로드맵 과목 + (상세를 열었으면) 과목별 역량
   const rowsOf = (s) =>
     (s < current
-      ? completed.filter((c) => c.semester === LABELS[s]).map((c) => ({ name: c.name, credits: c.credits, required: requiredByName.get(c.name) }))
-      : catalog[s]
+      ? completed.filter((c) => c.semester === LABELS[s]).map((c) => {
+          const road = courseByName.get(c.name)
+          return { name: c.name, credits: c.credits, kinds: road?.kinds?.length ? road.kinds : kindsFromCategory(c.category), description: road?.description }
+        })
+      : catalog[s].map((c) => ({ ...c, units: job ? semUnits[`${job.id}:${LABELS[s]}`]?.get(c.name) : undefined }))
     ).slice().sort(byKind)
   const semCredits = (s) =>
     s < current ? rowsOf(s).reduce((a, c) => a + (c.credits ?? 0), 0) : rowsOf(s).filter((c) => selected.has(c.name)).reduce((a, c) => a + (c.credits ?? 0), 0)
@@ -224,7 +262,7 @@ export default function RoadmapPage({ user }) {
       title: guest ? '나의 상상로드' : `${user.name} 님의 상상로드`,
       jobName: job.name,
       field,
-      tracks: job.tracks,
+      tracks,
       myLine: user ? myLine : null, // 로그인 없이 만든 이미지에는 내 트랙 줄을 넣지 않는다
       semesters: LABELS.map((label, s) => ({
         label,
@@ -266,11 +304,21 @@ export default function RoadmapPage({ user }) {
               </svg>
               PDF로 저장
             </button>
+            {completedRes.failed && detail === null && (
+              <p className="rm-status failed" role="status">
+                수강 기록을 불러오지 못했어요. 서버가 켜져 있는지 확인한 뒤 새로 고쳐 주세요.
+              </p>
+            )}
+            {loadFailed && detail === null && (
+              <p className="rm-status failed" role="status">
+                로드맵을 불러오지 못했어요. 서버가 켜져 있는지 확인한 뒤 새로 고쳐 주세요.
+              </p>
+            )}
             {building && detail === null && (
               <p className={`rm-status${building === 'failed' ? ' failed' : ''}`} role="status">
                 {building === 'failed'
-                  ? '이 직업의 로드맵 분석에 실패했어요. 지금은 예시 과목을 보여 드려요.'
-                  : '이 직업의 로드맵을 분석하고 있어요. 끝나면 자동으로 바뀌어요. (지금은 예시 과목)'}
+                  ? '이 직업의 로드맵 분석에 실패했어요. 다시 선택하면 다시 시도해요.'
+                  : '이 직업의 로드맵을 분석하고 있어요. 끝나면 자동으로 채워져요.'}
               </p>
             )}
             {detail !== null && (
@@ -314,10 +362,10 @@ export default function RoadmapPage({ user }) {
                   </div>
                   <ul>
                     {rowsOf(s).map((c) => (
-                      <li key={c.name} className={focusKind && kindsOf(c, job.tracks).some((k) => kindKey(k) === focusKind) ? 'hit' : undefined}>
+                      <li key={c.name} className={focusKind && kindsOf(c).some((k) => kindKey(k) === focusKind) ? 'hit' : undefined}>
                         {past ? (
                           <span className="course done">
-                            <span className="tgs">{kindsOf(c, job.tracks).map((k, i) => <Kind key={i} {...k} />)}</span>
+                            <span className="tgs">{kindsOf(c).map((k, i) => <Kind key={i} {...k} />)}</span>
                             <span className="cn">{c.name}</span>
                             {c.credits != null && c.credits !== 3 && <small>{c.credits}학점</small>}
                           </span>
@@ -329,7 +377,7 @@ export default function RoadmapPage({ user }) {
                             onClick={(e) => { e.stopPropagation(); toggle(c.name) }}
                             onKeyDown={(e) => e.stopPropagation()}
                           >
-                            <span className="tgs">{kindsOf(c, job.tracks).map((k, i) => <Kind key={i} {...k} />)}</span>
+                            <span className="tgs">{kindsOf(c).map((k, i) => <Kind key={i} {...k} />)}</span>
                             <span className="cn">{c.name}</span>
                             {c.credits != null && c.credits !== 3 && <small>{c.credits}학점</small>}
                           </button>
@@ -380,9 +428,9 @@ export default function RoadmapPage({ user }) {
             </section>
             <section>
               <h3>추천 트랙</h3>
-              {job.tracks.length ? (
+              {tracks.length ? (
                 <ul className="tracks">
-                  {job.tracks.map((t, i) => (
+                  {tracks.map((t, i) => (
                     <li key={t} className={`t${i + 1}`}>
                       <i className="dot" aria-hidden="true" />
                       <span className="no">{i + 1}트랙</span>
@@ -391,7 +439,7 @@ export default function RoadmapPage({ user }) {
                   ))}
                 </ul>
               ) : (
-                <p className="muted">준비 중</p>
+                <p className="muted">{api ? '이 직업에 맞는 트랙을 찾지 못했어요' : '준비 중'}</p>
               )}
               <p className="my-tracks"><em>내 트랙</em>{myLine}</p>
             </section>
@@ -442,7 +490,7 @@ export default function RoadmapPage({ user }) {
                       <dt>
                         {items.map(([key, text, desc]) => {
                           const cls = key === 'gp' || key === 'il' ? key : `${key.slice(0, 2)} ${key[2]}`
-                          const off = key[1] === '2' && job.tracks.length < 2 // 2트랙이 없는 직업
+                          const off = key[1] === '2' && tracks.length < 2 // 2트랙이 없는 직업
                           return (
                             <button
                               key={key}
@@ -470,7 +518,7 @@ export default function RoadmapPage({ user }) {
 
       {!job && <div className="rm-empty" />}
       <RoadBar key={'r-' + (job?.id ?? 'none')} labels={LABELS} current={current} focus={detail !== null && !closing ? detail : null} onWalk={setBugiWalking} goal={job ? job.name : '목표 직업'} />
-      {picking && <JobPicker fields={fields?.list ?? null} notice={fields?.mock ? '서버에 연결하지 못해 예시 직업 목록을 보여 드려요' : null} currentJobId={plan.jobId} onPick={pickJob} onClose={() => setPicking(false)} />}
+      {picking && <JobPicker fields={fields?.list ?? null} notice={fields?.failed ? '서버에서 직업 목록을 불러오지 못했어요. 서버가 켜져 있는지 확인해 주세요.' : null} currentJobId={plan.jobId} canClose={!!job} onPick={pickJob} onClose={() => setPicking(false)} />}
     </main>
   )
 }

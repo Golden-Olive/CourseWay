@@ -47,4 +47,32 @@ class JsonStudentRepository:
             for sem in raw["semesters"]
             for c in sem["courses"]
         )
-        return Student(id=raw["student_id"], name=raw["name"], courses=courses)
+        grade, semester, finished_all = JsonStudentRepository._current_semester(raw.get("completed_through") or {})
+        majors = sorted(raw.get("majors") or [], key=lambda m: m.get("order", 0))
+        dept = raw.get("entry_department") or {}
+        return Student(
+            id=raw["student_id"],
+            name=raw["name"],
+            courses=courses,
+            grade=grade,
+            semester=semester,
+            finished_all=finished_all,
+            department=dept.get("name") or raw.get("college"),
+            tracks=tuple(m["name"] for m in majors if m.get("kind") == "트랙"),
+        )
+
+    @staticmethod
+    def _current_semester(ct: dict) -> tuple[int, int, bool]:
+        """completed_through → (지금 학년, 학기, 전부 이수 여부)
+        - 수강 중(in_progress)이면 그 학기, 이수를 마쳤으면 다음 학기 (2-2까지 이수 → 3-1)
+        - 4-2까지 이수했으면 (4, 2, True)
+        - 값이 없으면 1학년 1학기
+        """
+        year, sem = ct.get("year"), ct.get("semester")
+        if not year or not sem:
+            return 1, 1, False
+        if ct.get("in_progress"):
+            return year, sem, False
+        if (year, sem) >= (4, 2):
+            return 4, 2, True
+        return (year, sem + 1, False) if sem == 1 else (year + 1, 1, False)
