@@ -2,11 +2,13 @@
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query
 from fastapi.responses import JSONResponse
 
+from app.domain.models import Student
 from app.repositories.roadmap_repository import RoadmapRepository
+from app.repositories.student_repository import StudentRepository
 from ...services.build_service import RoadmapBuildService
 from ...services.roadmap_service import NotFoundError, RoadmapService
-from ..deps import get_build_service, get_repository, get_service
-from ..schemas.roadmap import BuildStatusResponse, RoadmapResponse, SemesterDetailResponse
+from ..deps import get_build_service, get_repository, get_service, get_student_repository
+from ..schemas.roadmap import BuildStatusResponse, RoadmapResponse, SemesterDetailResponse, StudentRoadmapRequest
 
 STATUS_DETAIL = {
     "ready": "분석이 끝났습니다.",
@@ -37,6 +39,45 @@ def get_roadmap(
     repo: RoadmapRepository = Depends(get_repository),
     builds: RoadmapBuildService = Depends(get_build_service),
 ):
+    return _roadmap_or_status(job, None, background_tasks, service, repo, builds)
+
+
+# ======================================================================
+# 화면 1 (로그인): 들은 학기는 학생 데이터 그대로, 남은 학기는 DB 로드맵
+#   POST /roadmap   본문: {"studentId": "2471256", "job": "로봇 개발자"}
+#   - 학번은 주소와 로그에 남기지 않음 (POST /students/courses와 같은 규칙)
+#   - 없는 학번이면 분석을 시작하지 않고 404
+# ======================================================================
+@router.post(
+    "",
+    response_model=RoadmapResponse,
+    responses={202: {"model": BuildStatusResponse, "description": "분석 중"}},
+)
+def get_student_roadmap(
+    body: StudentRoadmapRequest,
+    background_tasks: BackgroundTasks,
+    students: StudentRepository = Depends(get_student_repository),
+    service: RoadmapService = Depends(get_service),
+    repo: RoadmapRepository = Depends(get_repository),
+    builds: RoadmapBuildService = Depends(get_build_service),
+):
+    student = students.get_student(body.studentId)
+    if student is None:
+        raise HTTPException(status_code=404, detail=f"학생을 찾을 수 없습니다: {body.studentId}")
+    return _roadmap_or_status(body.job, student, background_tasks, service, repo, builds)
+
+
+# ----------------------------------------------------------------------
+# 분석된 직업이면 로드맵, 아니면 분석을 시작하고 202 (GET, POST가 같이 씀)
+# ----------------------------------------------------------------------
+def _roadmap_or_status(
+    job: str,
+    student: Student | None,
+    background_tasks: BackgroundTasks,
+    service: RoadmapService,
+    repo: RoadmapRepository,
+    builds: RoadmapBuildService,
+):
     job_obj = repo.find_job(job)
     if job_obj is None:
         raise HTTPException(status_code=404, detail=f"직업을 찾을 수 없습니다: {job}")
@@ -51,7 +92,7 @@ def get_roadmap(
         )
 
     try:
-        return service.build_roadmap(job)
+        return service.build_roadmap(job, student)
     except NotFoundError as e:
         raise HTTPException(status_code=404, detail=str(e))
 

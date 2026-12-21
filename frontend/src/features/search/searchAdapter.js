@@ -40,11 +40,13 @@ function toCard(card) {
     case 'course_info':
       return {
         kind: 'course',
-        title: d.variants.length > 1 ? `${d.name} · ${d.variants.length}개 (개설 트랙마다 달라요)` : d.name,
+        title: d.group
+          ? `${d.name} 관련 과목 · ${d.variants.length}개`
+          : d.variants.length > 1 ? `${d.name} · ${d.variants.length}개 (개설 트랙마다 달라요)` : d.name,
         note: d.picked_by ? `${d.picked_by} 기준 (같은 이름 과목 ${d.total}개 중 ${d.variants.length}개)` : '',
         variants: d.variants.map((v) => ({
           key: v.code,
-          label: d.variants.length > 1 ? v.label : '',
+          label: d.group || d.variants.length > 1 ? v.label : '',
           sub: `${v.code}${v.credits ? ` · ${v.credits}학점` : ''}`,
           semesters: v.semesters,
           tracks: v.tracks.map((t) => ({ name: t.track, tag: t.tag || t.category })),
@@ -86,9 +88,15 @@ function toCard(card) {
   }
 }
 
+// 앞 질문에서 이어받은 값을 알려 주는 말 (예: "앞 질문의 웹 개발자 · 2학년 기준")
+function inheritedNote(inherited) {
+  const parts = Object.entries(inherited ?? {}).map(([k, v]) => (k === 'year' ? `${v}학년` : k === 'term' ? `${v}학기` : v))
+  return parts.length ? [{ t: `  (앞 질문의 ${parts.join(' · ')} 기준)` }] : []
+}
+
 export function toAnswer(res) {
   return {
-    text: res.text?.length ? res.text : [{ t: res.answer }],
+    text: [...(res.text?.length ? res.text : [{ t: res.answer }]), ...inheritedNote(res.inherited)],
     cards: (res.cards ?? []).map(toCard).filter(Boolean),
     followUps: res.follow_ups ?? [],
     sources: (res.sources ?? []).filter((s) => s.kind !== 'db'),

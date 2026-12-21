@@ -28,6 +28,7 @@ class Route(str, Enum):
     GRAPH = "graph"            # CRAG: 지식그래프 근거만 (CORRECT)
     GRAPH_WEB = "graph_web"    # CRAG: 지식그래프 + 웹 (AMBIGUOUS)
     WEB = "web"                # 웹만 (CRAG INCORRECT, 학교 제도)
+    LLM = "llm"                # 학교 자료·웹 모두 못 찾아 AI 일반 지식으로 안내 (학교 공식 정보 아님)
     NONE = "none"              # 못 찾음
 
 
@@ -57,6 +58,7 @@ class SearchQuery:
     course: str | None = None
     duty: str | None = None        # 직무(NCS 세분류) 이름
     interest: str | None = None    # 직업 찾기용 관심사 요약
+    follow_up: bool = False        # 앞 질문에 이어지는 말인가 (understand/context.py가 최종 판단)
 
 
 @dataclass
@@ -77,6 +79,7 @@ class SourceRef:
 #   - facts         : 답변 쓰기 LLM에게 넘길 사실 (카드 요약 또는 번호 붙은 근거)
 #   - allowed_names : 답변에 써도 되는 과목·트랙·직업 이름 (지어내기 검사용)
 #   - evidence      : True면 근거 번호 [1]을 붙이는 방식 (CRAG, 웹)
+#   - general       : True면 근거 없이 AI 일반 지식으로 답함 (마지막 단계, 앞에 안내 문장이 붙음)
 #   - fixed_answer  : 정해진 답 (되묻기 등) → 있으면 답변 쓰기 LLM을 부르지 않음
 #   - fallback_answer: LLM 답변이 실패하거나 검사에 걸리면 대신 쓰는 답
 #   - resolved      : 이번에 확정된 값 (다음 대화로 넘김)
@@ -89,6 +92,7 @@ class HandlerResult:
     allowed_names: set[str] = field(default_factory=set)
     sources: list[SourceRef] = field(default_factory=list)
     evidence: bool = False
+    general: bool = False
     fixed_answer: str | None = None
     fallback_answer: str = ""
     follow_ups: list[str] = field(default_factory=list)
@@ -105,3 +109,4 @@ class SearchAnswer:
     route: Route
     context: SearchContext
     timings: dict[str, int]        # 단계별 걸린 시간 (ms)
+    inherited: dict = field(default_factory=dict)   # 앞 질문에서 이어받은 값 (화면에 "앞 질문의 ○○ 기준"으로 알려 줌)

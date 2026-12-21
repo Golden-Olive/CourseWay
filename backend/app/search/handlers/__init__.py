@@ -2,12 +2,14 @@
 from .base import Handler
 from .course import CourseInfoHandler
 from .duty import DutyInfoHandler
-from .evidence import KnowledgeHandler, SchoolInfoHandler
+from .evidence import EvidenceSource, KnowledgeHandler, SchoolInfoHandler
+from .general import GeneralKnowledgeHandler
 from .job import JobFinderHandler, JobInfoHandler
 from .roadmap import RoadmapHandler, SemesterCoursesHandler
 from .track import TrackCoursesHandler
 
 __all__ = [
-    "Handler", "CourseInfoHandler", "DutyInfoHandler", "KnowledgeHandler", "SchoolInfoHandler",
+    "Handler", "CourseInfoHandler", "DutyInfoHandler", "KnowledgeHandler", "SchoolInfoHandler", "EvidenceSource",
+    "GeneralKnowledgeHandler",
     "JobFinderHandler", "JobInfoHandler", "RoadmapHandler", "SemesterCoursesHandler", "TrackCoursesHandler",
 ]

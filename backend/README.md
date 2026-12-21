@@ -203,6 +203,10 @@ start tests/roadmap_viewer.html
 
 학생용 `frontend`(5173)가 부르는 서버다. 가상환경을 켠 뒤 `backend/` 폴더에서 실행한다.
 
+## 서버 실행 (`app/main.py`)
+
+`backend/` 폴더에서 가상환경을 켠 뒤 실행한다. (DB가 켜져 있고 `.env`가 있어야 한다)
+
 ```bash
 uvicorn app.main:app --reload --port 8000
 ```
@@ -212,6 +216,8 @@ uvicorn app.main:app --reload --port 8000
 - 서버는 이 터미널이 켜져 있는 동안만 돌아간다. 끌 때는 `Ctrl+C`.
 - 로그인(`POST /students/login`)은 `input/students_fake.json`만 읽으므로 DB 없이도 된다.
 - 로드맵·분야(`/roadmap`, `/fields`)는 DB가, CRAG(`/crag`)는 `.env`의 `OPENAI_API_KEY`가, 검색(`/search`)은 둘 다 필요하다. `.env`에 DB 접속 정보나 키가 없어도 서버는 켜지고, 해당 API만 503을 돌려준다.
+- 프론트엔드(`frontend`)는 따로 `npm run dev`로 켠다 (5173)
+- 검색 기능은 `python -m app.search.index_build`로 검색 색인(`output/search_index`)을 먼저 만들어 두면 오타·줄임말 검색이 더 잘 된다 (없어도 동작)
 
 ## 지식 그래프 뷰어 (`tools/graph_viewer`, 개발용)
 

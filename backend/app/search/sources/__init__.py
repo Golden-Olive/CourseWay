@@ -9,6 +9,8 @@ from dataclasses import dataclass, field
 
 from app.repositories.search_repository import SearchRepository
 
+from ..understand.embedder import Embedder
+from ..understand.entity_index import SearchIndex
 from .graph_lookup import GraphLookup
 from .names import NameDirectory
 from .ncs import NcsLookup
@@ -22,5 +24,5 @@ class SearchSources:
     ncs: NcsLookup = field(default_factory=NcsLookup)
 
 
-def build_sources(repo: SearchRepository) -> SearchSources:
-    return SearchSources(repo=repo, names=NameDirectory(repo))
+def build_sources(repo: SearchRepository, index: SearchIndex | None = None, embedder: Embedder | None = None) -> SearchSources:
+    return SearchSources(repo=repo, names=NameDirectory(repo, index, embedder))

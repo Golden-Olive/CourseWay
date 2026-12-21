@@ -40,7 +40,7 @@ class FakeRepo:
     def find_job(self, name): return Job(id="J1", name=name)
     def list_job_duties(self, job_id): return [Duty(id="D1", name="직무1")]
     def list_links(self, duty_ids=None, course_ids=None): return [DutyCourseLink(duty_id="D1", course_id="A1", weight=0.8)]
-    def get_job_tracks(self, job_id): return list(self._tracks)
+    def list_job_tracks(self, job_id): return list(self._tracks)
     def get_job_roadmap(self, job_id): return {"A1": 1, "A2": 1, "A3": 1, "A4": 1, "A5": 1, "ZZ": 1}
     def list_courses(self, semester=None):
         return [Course(id=c["kwamokcode"], name=c["kwamokname"], semester="", credit=3, required=False) for c in SAMPLE]

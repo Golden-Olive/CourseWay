@@ -69,8 +69,8 @@ class RoadmapRepository(Protocol):
     def save_job_tracks(self, job_id: str, track_names: list[str]) -> None:
         """직업 추천 트랙 저장 (job_tracks, 기존 것은 교체)"""
 
-    def get_job_tracks(self, job_id: str) -> list[str]:
-        """직업 추천 트랙 이름 (job_tracks + tracks, 없으면 빈 목록)"""
+    def list_job_tracks(self, job_id: str) -> list[str]:
+        """직업 추천 트랙 이름 목록 (job_tracks, 없으면 빈 목록)"""
 
     def mark_job_processed(self, job_id: str) -> None:
         """직업을 '분석 끝남'으로 표시"""

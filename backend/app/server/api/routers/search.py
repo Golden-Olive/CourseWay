@@ -31,6 +31,7 @@ def search(req: SearchRequest, service: CachedSearchService = Depends(get_search
         route=result.route.value,
         context=SearchContextModel(**asdict(result.context)),
         timings=result.timings,
+        inherited=result.inherited,
     )
 
 
