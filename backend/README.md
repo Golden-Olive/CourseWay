@@ -52,7 +52,7 @@ mysql < db/schema.sql
 mysql -e "SHOW TABLES FROM CourseWay_DB"
 ```
 
-테이블 17개가 나오면 된다.
+테이블 19개가 나오면 된다. (26.12.21 수정)
 
 > **주의:** `schema.sql`은 실행할 때마다 `CourseWay_DB`를 지우고 새로 만든다. 들어 있던 데이터도 모두 지워진다.
 
