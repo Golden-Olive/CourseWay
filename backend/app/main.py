@@ -4,6 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from .server.api.routers.search import router as search_router
 from .server.api.routers.crag import router as crag_router
 from .server.api.routers.roadmap import router as roadmap_router
+from .server.api.routers.job_duties import router as job_duties_router
 from .server.api.routers.fields import router as fields_router
 from .server.api.routers.students import router as students_router
 from .server.api.routers.job_analysis import router as job_analysis_router
@@ -27,6 +28,7 @@ def health():
 
 
 app.include_router(roadmap_router)
+app.include_router(job_duties_router)
 app.include_router(fields_router)
 app.include_router(students_router)
 app.include_router(job_analysis_router)
