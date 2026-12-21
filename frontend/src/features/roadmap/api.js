@@ -5,13 +5,16 @@ import { FIELD_STYLES } from './fieldStyles.js'
 
 // ----------------------------------------------------------------------
 // 전체 학기 로드맵 (백엔드 app/server/api/routers/roadmap.py, schemas/roadmap.py)
-//   GET /roadmap?job=직업이름
+//   비로그인  GET  /roadmap?job=직업이름                       → 전 학기 DB 기본 로드맵
+//   로그인    POST /roadmap 본문 { studentId, job }            → 들은 학기는 학생 과목 그대로(taken: true), 뒤 학기는 DB 로드맵
+//   (docs/CourseWay API 명세서.md. 학번이 주소에 드러나지 않도록 로그인은 POST)
 //   - 200: { job, semesters: [{ semester:'2-1', credits, courses:[{ id, name, credit, required, relevance }] }],
 //            ncs_coverage: { covered, total, duties:[이름], missing:[이름] } }
 //   - 202: 아직 분석하지 않은 직업 → 서버가 뒤에서 분석 시작. { job, status, detail }
 //   GET /roadmap/status?job=직업이름 → { job, status: ready|processing|failed|not_started, detail }
 // ----------------------------------------------------------------------
-export const getRoadmap = (job) => apiGet('/api/roadmap', { job })
+export const getRoadmap = (job, studentId) =>
+  studentId ? apiPost('/api/roadmap', { studentId, job }) : apiGet('/api/roadmap', { job })
 export const getRoadmapStatus = (job) => apiGet('/api/roadmap/status', { job })
 // 학기 하나 + 과목별 관련 직무 (지금 화면에서는 쓰지 않음)
 export const getSemester = (job, semester) => apiGet('/api/roadmap/semester', { job, semester })

@@ -132,7 +132,7 @@ export default function RoadmapPage({ user }) {
     if (fields && !fields.failed && plan.jobId && !found) setPicking(true)
   }, [fields]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // 직업이 정해지면 서버(GET /roadmap?job=직업이름)에서 학기별 과목을 받아 온다.
+  // 직업이 정해지면 서버(비로그인 GET /roadmap?job=직업이름, 로그인 POST /roadmap {studentId, job})에서 학기별 과목을 받아 온다.
   // 아직 분석하지 않은 직업이면 서버가 202를 주고 분석을 시작하므로, 끝날 때까지 상태를 3초마다 확인한다(최대 5분).
   // 서버가 꺼져 있으면 과목을 비워 두고 안내 문구를 띄운다.
   useEffect(() => {
@@ -145,7 +145,7 @@ export default function RoadmapPage({ user }) {
     setBuilding(null)
     setLoadFailed(false)
     const load = () =>
-      getRoadmap(job.name)
+      getRoadmap(job.name, guest ? undefined : user.studentId)
         .then((res) => {
           if (!alive) return
           if (isBuilding(res)) {
@@ -178,7 +178,7 @@ export default function RoadmapPage({ user }) {
       alive = false
       clearTimeout(timer)
     }
-  }, [job?.id, job?.name])
+  }, [job?.id, job?.name, guest, user?.studentId])
   const baseCatalog = useMemo(() => (api ? toCatalog(api) : EMPTY_CATALOG), [api])
   const courseByName = useMemo(() => new Map(baseCatalog.flat().map((c) => [c.name, c])), [baseCatalog])
   const creditsByName = useMemo(() => new Map(baseCatalog.flat().map((c) => [c.name, c.credits])), [baseCatalog])
