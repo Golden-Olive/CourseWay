@@ -70,7 +70,7 @@ class RoadmapService:
         by_semester = self._roadmap_courses(job.id)
         semesters = []
         if student is not None:
-            semesters = self._taken_semesters(student, best)
+            semesters = self._taken_semesters(student, best, tracks)
             by_semester = self._remaining_courses(by_semester, student)
             logger.info("      학생이 들은 학기 %d개, 남은 학기 %d개", len(semesters), len(by_semester))
         for sem in SEMESTER_ORDER:
@@ -195,7 +195,7 @@ class RoadmapService:
     # ------------------------------------------------------------------
     # 학생이 들은 학기 (과목 순서, 이름, 학점, 이수구분은 학생 데이터 그대로)
     # ------------------------------------------------------------------
-    def _taken_semesters(self, student: Student, best: dict[str, float]) -> list[SemesterRoadmap]:
+    def _taken_semesters(self, student: Student, best: dict[str, float], tracks: list[str]) -> list[SemesterRoadmap]:
         by_semester: dict[str, list[TakenCourse]] = {}
         for c in student.courses:
             by_semester.setdefault(c.semester, []).append(c)
@@ -207,6 +207,8 @@ class RoadmapService:
                     CourseSummary(
                         id=c.code, name=c.name, credit=c.credits, required=c.category in REQUIRED_CATEGORIES,
                         relevance=self._level(best.get(c.code)), category=c.category, in_progress=c.in_progress,
+                        kinds=self._kinds(c.code, tracks),
+                        description=self._catalog.description(c.code) if self._catalog else "",
                     )
                     for c in by_semester[sem]
                 ],
