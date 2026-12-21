@@ -52,7 +52,7 @@ mysql < db/schema.sql
 mysql -e "SHOW TABLES FROM CourseWay_DB"
 ```
 
-테이블 19개가 나오면 된다. (26.12.21 수정)
+테이블 21개가 나오면 된다. (26.12.21 수정)
 
 > **주의:** `schema.sql`은 실행할 때마다 `CourseWay_DB`를 지우고 새로 만든다. 들어 있던 데이터도 모두 지워진다.
 
@@ -71,6 +71,23 @@ python -m app.job_import             # DB에 직업 및 직업 분야 테이블 
 | `--refresh-field-descriptions` | DB에 있는 분야 설명을 무시하고 전부 다시 생성             |
 
 - 읽는 파일: `ncs_job_titles.csv`(직업), `ncs_job_titles_map.csv`(직업→세분류), `ncs_clpos_unit.csv`(세분류→대분류·중분류)
+
+### 비교과 프로그램 적재 (`app/program_import`)
+
+`input/hsportal_programs_open.csv`로 `programs`(비교과 프로그램)와 `program_competencies`(프로그램별 핵심역량 점수)를 채운다. 다른 테이블과 연결되지 않아 DB를 만든 뒤 아무 때나 실행해도 된다.
+
+```bash
+python -m app.program_import
+```
+
+| 옵션         | 설명                                       |
+| ------------ | ------------------------------------------ |
+| `--dry-run`  | DB에 연결하지 않고 개수와 검증 결과만 출력 |
+| `--csv 경로` | 다른 CSV 파일을 읽음                       |
+
+- 같은 번호의 프로그램은 갱신하고 새 번호는 추가한다. CSV에서 빠진 프로그램은 DB에 그대로 남는다
+- CSV의 한국 시간을 UTC로 바꿔 저장한다. 화면에 보여 줄 때는 9시간을 더한다
+- `status_filter`는 수집 시점의 값이다. 지금 모집 중인지는 `apply_start`, `apply_end`로 판단한다
 
 ## 지식 그래프 구축 (`app/graph`)
 

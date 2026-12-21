@@ -269,3 +269,43 @@ CREATE TABLE roadmap_courses (
     CONSTRAINT fk_roadmap_courses_roadmap FOREIGN KEY (roadmap_id) REFERENCES roadmaps (id) ON DELETE CASCADE,
     CONSTRAINT fk_roadmap_courses_course  FOREIGN KEY (course_id)  REFERENCES courses (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='로드맵에 담은 과목';
+
+-- 비교과
+
+CREATE TABLE programs (
+    id              INT UNSIGNED PRIMARY KEY COMMENT '비교과 포털 프로그램 번호 (자동 증가 아님)',
+    status_filter   VARCHAR(30) NOT NULL COMMENT '수집 시점의 상태 원문 (open/wait), 현재 모집 여부는 신청 기간으로 판단',
+    title           VARCHAR(200) NOT NULL COMMENT '프로그램명',
+    url             VARCHAR(255) NOT NULL COMMENT '상세 페이지 주소',
+    department      VARCHAR(100) NOT NULL COMMENT '운영 부서 (행정부서 포함, departments와 별개)',
+    department_sub  VARCHAR(100) COMMENT '세부 부서',
+    category        VARCHAR(50) NOT NULL COMMENT '분류 (학습역량강화 등)',
+    category_sub    VARCHAR(50) COMMENT '세부 분류 (특강·워크숍 등)',
+    contact_email   VARCHAR(255) COMMENT '문의 이메일',
+    contact_phone   VARCHAR(50) COMMENT '문의 전화',
+    place           VARCHAR(200) COMMENT '장소',
+    target          VARCHAR(200) COMMENT '모집 대상',
+    grade           VARCHAR(100) COMMENT '대상 학년/성별 원문',
+    apply_start     DATETIME NOT NULL COMMENT '신청 시작 (UTC, 한국 시간 -9시간)',
+    apply_end       DATETIME NOT NULL COMMENT '신청 마감 (UTC, 한국 시간 -9시간)',
+    run_start       DATETIME NOT NULL COMMENT '운영 시작 (UTC, 한국 시간 -9시간)',
+    run_end         DATETIME NOT NULL COMMENT '운영 종료 (UTC, 한국 시간 -9시간)',
+    point           SMALLINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '비교과 포인트 (역량 점수 합과 다를 수 있음)',
+    summary         TEXT COMMENT '요약',
+    detail_text     TEXT COMMENT '상세 내용',
+    created_at      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '등록일시',
+    updated_at      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '수정일시',
+    KEY idx_programs_apply_end (apply_end),
+    KEY idx_programs_category (category),
+    CONSTRAINT chk_programs_apply CHECK (apply_start <= apply_end),
+    CONSTRAINT chk_programs_run   CHECK (run_start <= run_end)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='비교과 프로그램';
+
+CREATE TABLE program_competencies (
+    program_id  INT UNSIGNED NOT NULL COMMENT '프로그램 ID',
+    competency  VARCHAR(30) NOT NULL COMMENT '핵심역량명 (창의력, 융합능력 등)',
+    score       DECIMAL(6,2) NOT NULL COMMENT '역량 점수 (0점도 저장)' CHECK (score >= 0),
+    PRIMARY KEY (program_id, competency),
+    KEY idx_program_competencies_score (competency, score),
+    CONSTRAINT fk_program_competencies_program FOREIGN KEY (program_id) REFERENCES programs (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='프로그램별 핵심역량 점수';
