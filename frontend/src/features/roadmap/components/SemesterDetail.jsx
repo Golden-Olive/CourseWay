@@ -138,6 +138,8 @@ function SemesterSplit({ mode, rows, past, selected, unitsOf, onToggle, onHoverU
               onClick={() => setCur(i)}
               onKeyDown={(e) => onKey(e, i)}
             >
+              {(r.kinds ?? []).length > 0 && <span className="tgs">{r.kinds.map((k, j) => <Kind key={j} {...k} />)}</span>}
+              <span className="nm">{r.name}</span>
               {!past && (
                 <button
                   type="button"
@@ -147,11 +149,6 @@ function SemesterSplit({ mode, rows, past, selected, unitsOf, onToggle, onHoverU
                   onClick={(e) => (e.stopPropagation(), onToggle(r.name))}
                 />
               )}
-              <span className="nm">{r.name}</span>
-              {(r.kinds ?? []).length > 0 && <span className="tgs">{r.kinds.map((k, j) => <Kind key={j} {...k} />)}</span>}
-              <svg className="chev" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M9 6l6 6-6 6" />
-              </svg>
             </li>
           ))}
         </ul>

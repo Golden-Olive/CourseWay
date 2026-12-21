@@ -7,11 +7,9 @@ import SemesterDetail from '../features/roadmap/components/SemesterDetail.jsx'
 import { SITE } from '../shared/config/site.js'
 import { saveRoadmapPdf } from '../features/roadmap/exportImage.js'
 import { isFilled, isMajor, KIND_RANK, kindsFromCategory } from '../features/roadmap/kinds.js'
-import Kind from '../features/roadmap/components/Kind.jsx'
 
 const LABELS = ['1-1', '1-2', '2-1', '2-2', '3-1', '3-2', '4-1', '4-2']
 const GRADUATION = 130
-const SEM_MAX = 21 // 한 학기 최대 신청 학점
 const EMPTY_CATALOG = LABELS.map(() => []) // 서버 응답이 없을 때(불러오는 중·실패)
 const kindsOf = (c) => c.kinds ?? []
 
@@ -63,6 +61,7 @@ export default function RoadmapPage({ user }) {
   const [saved, setSaved] = useState(false)
   const [legendOpen, setLegendOpen] = useState(true) // 오른쪽 '이수구분 보는 법' 펼침 여부
   const [focusKind, setFocusKind] = useState(null) // 범례에서 고른 구분 키. 그 과목들을 강조한다
+  const [focusUnit, setFocusUnit] = useState(null) // 직무역량 목록에서 고른 역량 이름. 그 역량을 채우는 과목들을 강조한다
   // 학기 상세: detail은 펼친 학기 번호(없으면 null), closing은 접히는 중
   const [detail, setDetail] = useState(null)
   const [closing, setClosing] = useState(false)
@@ -75,6 +74,7 @@ export default function RoadmapPage({ user }) {
   const startClose = () => setClosing(true)
   const openDetail = (s) => {
     setFocusKind(null)
+    setFocusUnit(null)
     setClosing(false)
     setDetail(s)
   }
@@ -86,12 +86,17 @@ export default function RoadmapPage({ user }) {
   }, [detail])
 
   useEffect(() => setFocusKind(null), [plan.jobId, legendOpen])
+  useEffect(() => setFocusUnit(null), [plan.jobId])
   useEffect(() => {
-    if (!focusKind) return
-    const onKey = (e) => e.key === 'Escape' && setFocusKind(null)
+    if (!focusKind && !focusUnit) return
+    const onKey = (e) => {
+      if (e.key !== 'Escape') return
+      setFocusKind(null)
+      setFocusUnit(null)
+    }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [focusKind])
+  }, [focusKind, focusUnit])
 
   // 직업 선택 화면의 분야·직업 목록: 서버(GET /fields)에서 받는다. 실패하면 빈 목록과 안내 문구.
   const [fields, setFields] = useState(null) // { list, failed }
@@ -206,6 +211,21 @@ export default function RoadmapPage({ user }) {
       alive = false
     }
   }, [detail, job?.id, api]) // eslint-disable-line react-hooks/exhaustive-deps
+  // 직무역량별 과목 수를 세려고 8개 학기의 과목별 역량(GET /roadmap/semester)을 모두 받아 둔다. 이미 받은 학기는 건너뛴다.
+  useEffect(() => {
+    if (!job || !api) return
+    let alive = true
+    LABELS.forEach((label) => {
+      const key = `${job.id}:${label}`
+      if (semUnits[key]) return
+      getSemester(job.name, label)
+        .then((res) => alive && setSemUnits((m) => (m[key] ? m : { ...m, [key]: toUnits(res) })))
+        .catch((e) => console.info('[api] 학기 역량을 불러오지 못함:', label, e.message))
+    })
+    return () => {
+      alive = false
+    }
+  }, [job?.id, api]) // eslint-disable-line react-hooks/exhaustive-deps
   // 남은(고를 수 있는) 모든 학기의 과목. 사용자가 직접 고르기 전(plan.custom이 아니면)에는 전부 선택된 상태로 본다.
   const pickable = catalog.slice(Math.max(current, 0)).flat().map((c) => c.name)
   const selected = new Set(plan.custom ? plan.selected : pickable)
@@ -251,6 +271,21 @@ export default function RoadmapPage({ user }) {
   const ncs = jobNcs?.map((u) => ({ ...u, got: u.got ?? Math.min(u.courses.filter((n) => taken.has(n)).length, u.need) }))
   const ncsGot = ncs?.reduce((a, u) => a + u.got, 0) ?? 0
   const ncsNeed = ncs?.reduce((a, u) => a + u.need, 0) ?? 0
+  // 역량 이름 → 그 역량을 채우는 과목 이름들(화면의 8개 학기 카드에 있는 과목만)
+  const unitCourses = new Map()
+  if (job) {
+    LABELS.forEach((label, s) => {
+      const units = semUnits[`${job.id}:${label}`]
+      if (!units) return
+      rowsOf(s).forEach((c) => {
+        for (const d of units.get(c.name) ?? []) {
+          if (!unitCourses.has(d.name)) unitCourses.set(d.name, new Set())
+          unitCourses.get(d.name).add(c.name)
+        }
+      })
+    })
+  }
+  const focusSet = focusUnit ? unitCourses.get(focusUnit) ?? new Set() : null
 
   // 내가 이미 가진 트랙(2학년 이상). 직업의 추천 트랙과 겹치면 "내 트랙"으로 표시한다.
   const myTracks = [user?.tracks?.first, user?.tracks?.second].filter(Boolean).map((t) => t.replace(/트랙$/, ''))
@@ -279,7 +314,6 @@ export default function RoadmapPage({ user }) {
   }
 
   const shownCredits = useCountUp(totalCredits)
-  const shownNcs = useCountUp(ncsGot)
 
   return (
     <main className={`roadmap${job ? ' titled' : ''}`}>
@@ -298,12 +332,15 @@ export default function RoadmapPage({ user }) {
           <div className={`rm-left${detail !== null && !closing ? ' open' : ''}`} style={{ '--field': found.field.color, '--field-ink': found.field.ink }}>
           <div className="rm-hellorow">
             <h2 className="rm-hello" key={'h-' + job.id}>{guest ? '나의' : `${user.name} 님의`} 상상로드</h2>
-            <button className="save-img" onClick={saveImage}>
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14" />
-              </svg>
-              PDF로 저장
-            </button>
+            {(
+              <div className="hello-actions">
+                {detail === null && (
+                  <button className="sel-all" onClick={toggleAll}>
+                    {allOn ? '전체 해제' : '과목 전체 선택'}
+                  </button>
+                )}
+              </div>
+            )}
             {completedRes.failed && detail === null && (
               <p className="rm-status failed" role="status">
                 수강 기록을 불러오지 못했어요. 서버가 켜져 있는지 확인한 뒤 새로 고쳐 주세요.
@@ -329,18 +366,17 @@ export default function RoadmapPage({ user }) {
                 전체 학기 보기
               </button>
             )}
-            {(
-              <div className="hello-actions">
-                {detail === null && (
-                  <button className="sel-all" onClick={toggleAll}>
-                    {allOn ? '전체 해제' : '과목 전체 선택'}
-                  </button>
-                )}
-              </div>
+            {detail === null && (
+              <button className="save-img" onClick={saveImage}>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14" />
+                </svg>
+                PDF로 저장
+              </button>
             )}
           </div>
           <div className="rm-stage">
-          <div className={`semesters${focusKind && detail === null ? ` focusing k-${focusKind}` : ''}`}>
+          <div className={`semesters plan-b plan-b2${(focusKind || focusUnit) && detail === null ? ` focusing k-${focusKind ?? 'unit'}` : ''}`}>
             {LABELS.map((label, s) => {
               const past = s < current
               return (
@@ -349,25 +385,19 @@ export default function RoadmapPage({ user }) {
                   ref={(el) => (semRefs.current[s] = el)}
                   className={`sem${past ? ' past' : ''}${s === current ? ' now' : ''}`}
                   style={{ '--i': s }}
-                  onClick={() => openDetail(s)}
                 >
-                  <header role="button" tabIndex={0} aria-label={`${label} 학기 자세히 보기`} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), openDetail(s))}>
+                  <header onClick={() => openDetail(s)} role="button" tabIndex={0} aria-label={`${label} 학기 자세히 보기`} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), openDetail(s))}>
                     <h2>{label}</h2>
                     {s === current && <span className="badge">지금 학기</span>}
                     {past && <span className="lock">이수 완료</span>}
-                    <em className={semCredits(s) >= SEM_MAX ? 'full' : undefined}><b>{semCredits(s)}</b>학점</em>
+                    {past && <em className="earned">{semCredits(s)}학점</em>}
                   </header>
-                  <div className={`sem-bar${semCredits(s) >= SEM_MAX ? ' full' : ''}`} aria-hidden="true">
-                    <i style={{ width: `${Math.min(100, (semCredits(s) / SEM_MAX) * 100)}%` }} />
-                  </div>
                   <ul>
                     {rowsOf(s).map((c) => (
-                      <li key={c.name} className={focusKind && kindsOf(c).some((k) => kindKey(k) === focusKind) ? 'hit' : undefined}>
+                      <li key={c.name} className={(focusKind && kindsOf(c).some((k) => kindKey(k) === focusKind)) || focusSet?.has(c.name) ? 'hit' : undefined}>
                         {past ? (
                           <span className="course done">
-                            <span className="tgs">{kindsOf(c).map((k, i) => <Kind key={i} {...k} />)}</span>
                             <span className="cn">{c.name}</span>
-                            {c.credits != null && c.credits !== 3 && <small>{c.credits}학점</small>}
                           </span>
                         ) : (
                           <button
@@ -377,9 +407,8 @@ export default function RoadmapPage({ user }) {
                             onClick={(e) => { e.stopPropagation(); toggle(c.name) }}
                             onKeyDown={(e) => e.stopPropagation()}
                           >
-                            <span className="tgs">{kindsOf(c).map((k, i) => <Kind key={i} {...k} />)}</span>
                             <span className="cn">{c.name}</span>
-                            {c.credits != null && c.credits !== 3 && <small>{c.credits}학점</small>}
+                            <i className="ck" aria-hidden="true" />
                           </button>
                         )}
                       </li>
@@ -443,8 +472,8 @@ export default function RoadmapPage({ user }) {
               )}
               <p className="my-tracks"><em>내 트랙</em>{myLine}</p>
             </section>
-            <section>
-              <h3>취득학점</h3>
+            <section className="credit-sec">
+              <h3>취득 예정 학점</h3>
               <p className="big">
                 {shownCredits}
                 <span> / {GRADUATION}</span>
@@ -454,23 +483,36 @@ export default function RoadmapPage({ user }) {
                 {guest && ' · 로그인하면 반영돼요'}
               </p>
             </section>
-            <section>
-              <h3>직무역량 · NCS</h3>
+            <section className="unit-sec">
+              <div className="unit-head">
+                <h3>직무역량 · NCS</h3>
+                <small>채울 수 있는 과목</small>
+              </div>
               {ncs ? (
-                <>
-                  <p className="big">
-                    {ncsNeed ? Math.round((shownNcs / ncsNeed) * 100) : 0}
-                    <span> %</span>
-                  </p>
-                  <ul className="units">
-                    {ncs.map((u) => (
-                      <li key={u.name} className={detail !== null && hoverUnits?.includes(u.name) ? 'hl' : undefined}>
-                        {u.name}
-                        <s>{u.need ? Math.round((u.got / u.need) * 100) : 0}%</s>
+                <ul className="units">
+                  {ncs.map((u) => {
+                    const n = unitCourses.get(u.name)?.size ?? 0
+                    const on = focusUnit === u.name
+                    return (
+                      <li key={u.name} className={[on ? 'on' : '', detail !== null && hoverUnits?.includes(u.name) ? 'hl' : ''].join(' ').trim() || undefined}>
+                        <span className="un">{u.name}</span>
+                        <button
+                          type="button"
+                          className="cnt"
+                          aria-pressed={on}
+                          title={`${u.name}을(를) 채우는 과목 강조`}
+                          disabled={!n || detail !== null}
+                          onClick={() => {
+                            setFocusKind(null)
+                            setFocusUnit((v) => (v === u.name ? null : u.name))
+                          }}
+                        >
+                          <b>{n}</b>과목
+                        </button>
                       </li>
-                    ))}
-                  </ul>
-                </>
+                    )
+                  })}
+                </ul>
               ) : (
                 <p className="muted">이 직업의 직무역량 데이터는 준비 중</p>
               )}
@@ -499,7 +541,10 @@ export default function RoadmapPage({ user }) {
                               aria-pressed={focusKind === key}
                               title={`${desc} 과목 강조`}
                               disabled={off || detail !== null}
-                              onClick={() => setFocusKind((v) => (v === key ? null : key))}
+                              onClick={() => {
+                                setFocusUnit(null)
+                                setFocusKind((v) => (v === key ? null : key))
+                              }}
                             >
                               {text}
                             </button>
