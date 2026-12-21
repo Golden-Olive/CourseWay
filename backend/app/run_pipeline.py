@@ -1,12 +1,15 @@
-"""전체 파이프라인 한 번에 실행: 지식그래프 → 직업 목록 → 배치(CRAG → 로드맵 → DB 저장)
+"""전체 파이프라인 한 번에 실행: 지식그래프 → 직업 목록 → 직업별 직무 목록 → 배치(CRAG → 로드맵 → DB 저장)
 
 순서
 1. graph : python -m app.graph.run_all           (input 전체로 지식그래프 만들기, OpenAI 비용 → judge·verify 전에 y/N 물음)
 2. jobs  : python -m app.job_import --no-llm     (직업·직업 분야를 DB에 넣기)
 3. base  : python -m app.batch.base_data         (직무·과목·트랙·이수구분·권장 학기·선수 과목 전체를 DB에 넣기, 검색용)
                                                   * 과목 설명 요약에 LLM 사용 (이미 요약한 과목은 캐시)
-4. index : python -m app.search.index_build     (검색 색인: 과목 별칭 사전(LLM) + 이름 임베딩, 약 1센트 미만, 이미 만든 별칭은 다시 안 만듦)
-5. batch : python -m app.batch.build_links       (DB 직업 전부: 직무 → 과목 → 로드맵 → DB 저장 + output/roadmap/직업이름.json)
+4. duties: python -m app.batch.job_duty_list     (직업 → 필요한 직무 목록, NCS 매핑 파일, AI 없음)
+                                                  * 확인용 파일 output/job_duties/job_duties.csv · .json
+                                                  * DB 저장은 --save-duties를 붙였을 때만 (표는 팀원이 만들 예정)
+5. index : python -m app.search.index_build     (검색 색인: 과목 별칭 사전(LLM) + 이름 임베딩, 약 1센트 미만, 이미 만든 별칭은 다시 안 만듦)
+6. batch : python -m app.batch.build_links       (DB 직업 전부: 직무 → 과목 → 로드맵 → DB 저장 + output/roadmap/직업이름.json)
 
 테스트 모드 (--test)
 - 그래프: run_all --test (시드 42로 고른 과목 30개만, output/export/sample)
@@ -24,6 +27,8 @@ backend 폴더에서 실행:
     python -m app.run_pipeline --only batch --sample 5            # 그래프는 그대로 두고 랜덤 5개만 배치
     python -m app.run_pipeline --test --from jobs --job "UI/UX 개발자"   # 그래프는 건너뛰고 직업 목록부터
     python -m app.run_pipeline --only batch --job "UI/UX 개발자"  # 배치만
+    python -m app.run_pipeline --only duties                      # 직업별 직무 목록 파일만 만들기 (DB 저장 안 함)
+    python -m app.run_pipeline --only duties --save-duties        # 직업별 직무 목록을 DB에도 저장
     python -m app.run_pipeline --yes                              # 그래프 단계의 y/N 질문 없이
     python -m app.run_pipeline --dry-run --test                   # 실행할 명령만 보여 주고 끝
 """
@@ -34,9 +39,10 @@ import time
 
 from app.helpers.config import BACKEND_DIR
 
-STEPS = ["graph", "jobs", "base", "index", "batch"]
+STEPS = ["graph", "jobs", "base", "duties", "index", "batch"]
 STEP_NAMES = {"graph": "지식그래프 만들기", "jobs": "직업 목록 넣기",
               "base": "기본 데이터 전체 적재 (직무·과목·트랙·학기·선수 과목)",
+              "duties": "직업별 필요한 직무 목록 (NCS 매핑, AI 없음)",
               "index": "검색 색인 만들기 (별칭 사전 + 이름 임베딩, 검색용)", "batch": "배치 (CRAG → 로드맵 → DB 저장)"}
 
 
@@ -62,6 +68,7 @@ def build_commands(args) -> dict[str, list[str]]:
         "graph": graph,
         "jobs": ["app.job_import", "--no-llm"],
         "base": ["app.batch.base_data"],
+        "duties": ["app.batch.job_duty_list"] + (["--save"] if args.save_duties else []),
         "index": ["app.search.index_build"],
         "batch": batch,
     }
@@ -91,6 +98,7 @@ def main() -> None:
     group.add_argument("--only", choices=STEPS, help="이 단계 하나만")
     p.add_argument("--yes", action="store_true", help="그래프 단계와 빈 학기 채우기의 확인 질문(y/N)을 하지 않음")
     p.add_argument("--no-fill", action="store_true", help="배치: 빈 학기 채우기를 하지 않음")
+    p.add_argument("--save-duties", action="store_true", help="직무 목록 단계: DB에도 저장 (기본: 확인용 파일만)")
     p.add_argument("--dry-run", action="store_true", help="실행할 명령만 보여 주고 끝")
     args = p.parse_args()
 
@@ -119,6 +127,8 @@ def main() -> None:
         print(f"  {STEP_NAMES[step]}: {took:.0f}초")
     if "batch" in steps:
         print("  결과 파일: output/roadmap/직업이름.json  (보기: start tests/roadmap_viewer.html)")
+    if "duties" in steps:
+        print("  직무 목록: output/job_duties/job_duties.csv (엑셀), job_duties.json")
 
 
 if __name__ == "__main__":
