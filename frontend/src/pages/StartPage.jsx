@@ -34,8 +34,11 @@ export default function StartPage({ onStart, onGuide, onSearch }) {
   useEffect(() => {
     if (!intro) return
     const onKey = (e) => {
-      if (e.code !== 'Space' || e.target.closest?.('input, textarea, button, [contenteditable]')) return
+      // 글을 쓰는 칸에서는 그대로 띄어쓰기. 버튼(로고 등)에 포커스가 있으면 Space가 그 버튼을 눌러
+      // 애니메이션이 처음부터 다시 시작되므로, 버튼 동작을 막고 포커스를 뺀 뒤 건너뛴다
+      if (e.code !== 'Space' || e.target.closest?.('input, textarea, select, [contenteditable]')) return
       e.preventDefault()
+      document.activeElement?.blur?.()
       setIntro(false)
     }
     window.addEventListener('keydown', onKey)
