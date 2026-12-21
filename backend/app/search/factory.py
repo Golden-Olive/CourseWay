@@ -11,7 +11,8 @@ from app.repositories.search_repository import SearchRepository
 from .answer.writer import AnswerWriter
 from .cache import CachedSearchService
 from .handlers import (
-    CourseInfoHandler, DutyInfoHandler, JobFinderHandler, JobInfoHandler, EvidenceSource, KnowledgeHandler, RoadmapHandler,
+    CourseInfoHandler, DutyInfoHandler, GeneralKnowledgeHandler, JobFinderHandler, JobInfoHandler, EvidenceSource,
+    KnowledgeHandler, RoadmapHandler,
     SchoolInfoHandler, SemesterCoursesHandler, TrackCoursesHandler,
 )
 from .models import Intent
@@ -21,6 +22,7 @@ from .sources import build_sources
 from .understand.embedder import Embedder
 from .understand.entity_index import SearchIndex
 from .understand.intent import IntentParser
+from .understand.intent_check import IntentChecker, IntentJudge
 
 logger = logging.getLogger(__name__)
 
@@ -49,7 +51,11 @@ def build_search_service(
         Intent.JOB_INFO: JobInfoHandler(sources),
         Intent.DUTY_INFO: DutyInfoHandler(sources),
     }
-    router = HandlerRouter(build_routes(db, KnowledgeHandler(pipeline_factory), SchoolInfoHandler(web)))
+    general = GeneralKnowledgeHandler()                           # 모두 못 찾으면 AI 일반 지식 (맨 끝)
+    router = HandlerRouter(build_routes(db, KnowledgeHandler(pipeline_factory), SchoolInfoHandler(web), general))
+    courses = sources.names.course_resolver
+    checker = (IntentChecker(embedder, courses, judge=IntentJudge(llm))   # 둘이 다르면 LLM이 둘 중 하나를 고름
+               if embedder is not None else None)                        # 임베딩이 없으면 종류 확인 끔
     service = SearchService(IntentParser(llm), router, AnswerWriter(llm, lambda: sources.names.course_names),
-                            courses=sources.names.course_resolver)
+                            courses=courses, checker=checker, general=general)
     return CachedSearchService(service, cache_size)

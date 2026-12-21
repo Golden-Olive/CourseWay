@@ -8,7 +8,7 @@
     show_any      : 이 중 하나라도 나와야 함
     not_show      : 이 이름들은 나오면 안 됨
     ctx           : 응답 context의 값이 이것과 같아야 함 (예: {"year": 3})
-    found         : True면 route가 none이 아니어야 함
+    found         : True면 route가 none, llm(AI 일반 지식)이 아니어야 함 (학교 자료·웹에서 찾아야 함)
 - 새 케이스는 아래 make_* 함수에 규칙만 추가하면 됨
 """
 import json

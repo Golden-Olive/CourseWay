@@ -41,7 +41,7 @@ class SearchResponse(BaseModel):
     cards: list[CardOut]
     follow_ups: list[str]             # 이어서 물어보기
     sources: list[SourceOut]          # 근거 답변의 [1], [2] 순서와 같음
-    route: str                        # db, graph, graph_web, web, none
+    route: str                        # db, graph, graph_web, web, llm(AI 일반 지식), none
     context: SearchContextModel         # 다음 요청에 그대로 넣을 값
     timings: dict[str, int]           # 단계별 걸린 시간 (ms)
     inherited: dict = Field(default_factory=dict)   # 앞 질문에서 이어받은 값 (예: {"job": "웹 개발자"}), 화면에 "앞 질문의 ○○ 기준"으로 알림

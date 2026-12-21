@@ -11,6 +11,7 @@
 import logging
 import re
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import replace
 from html import unescape
 
 import httpx
@@ -98,10 +99,9 @@ class PageReadingRetriever:
         if head:
             with ThreadPoolExecutor(max_workers=len(head)) as pool:
                 pages = list(pool.map(lambda d: _page_text(d.url) if d.url else "", head))
-            for d, page in zip(head, pages):
-                if page:
-                    d.content = f"{d.content}\n본문: {page}"
-        return docs
+            head = [replace(d, content=f"{d.content}\n본문: {page}") if page else d     # Document는 frozen → 새로 만듦
+                    for d, page in zip(head, pages)]
+        return head + docs[self._fetch_pages:]
 
 
 def build_evidence_source(graph: GraphRepository, llm: LLM, web: Retriever, config: CRAGConfig) -> EvidenceSource:

@@ -170,6 +170,133 @@ def main() -> None:
     results.append(check("비교 질문은 그대로 둠", correct_intent(_SQ("데이터마이닝이랑 딥러닝 차이가 뭐야?", Intent.KNOWLEDGE), cres).intent == Intent.KNOWLEDGE))
     results.append(check("긴 개념 질문은 그대로 둠", correct_intent(_SQ("운영체제는 실무에서 어떤 역할을 하고 서버 개발에 얼마나 중요한지 알려줘", Intent.KNOWLEDGE), cres).intent == Intent.KNOWLEDGE))
 
+    # --- 종류 확인 (LLM + 임베딩 분류, understand/intent_check.py)
+    from concurrent.futures import Future
+    from app.search.understand.intent_check import INTENT_EXAMPLES, IntentChecker, Vote, decide
+    from .cases import all_cases
+    sure = lambda i: Vote(i, 0.80, 0.20)                         # 임베딩이 확신하는 결과
+    q = _SQ("데이터마이닝 몇 학점짜리야", Intent.KNOWLEDGE)
+    fixed, _ = decide(q, sure(Intent.COURSE_INFO), cres)
+    results.append(check("종류 확인: 개념으로 잘못 분류 + 과목 이름 있음 + 임베딩 과목 → 과목 질문", fixed.intent == Intent.COURSE_INFO and fixed.course == "데이터마이닝"))
+    results.append(check("종류 확인: LLM과 임베딩이 같으면 그대로", decide(q, sure(Intent.KNOWLEDGE), cres)[0] == q))
+    results.append(check("종류 확인: 임베딩 확신이 낮으면 그대로", decide(q, Vote(Intent.COURSE_INFO, 0.80, 0.01), cres)[0].intent == Intent.KNOWLEDGE))
+    results.append(check("종류 확인: 이어지는 말은 그대로", decide(_SQ("선수과목은?", Intent.COURSE_INFO, follow_up=True), sure(Intent.KNOWLEDGE), cres)[0].intent == Intent.COURSE_INFO))
+    q = _SQ("웹 개발자는 무슨 일 해?", Intent.JOB_INFO, job="웹 개발자")
+    results.append(check("종류 확인: LLM 종류에 필요한 값이 있으면 그대로 (직업 정보 + 직업)", decide(q, sure(Intent.ROADMAP), cres)[0].intent == Intent.JOB_INFO))
+    q = _SQ("웹 개발자 뭐 들어야 해?", Intent.SEMESTER_COURSES, job="웹 개발자")
+    results.append(check("종류 확인: 학년 없는 학기 질문 + 임베딩 로드맵 → 로드맵", decide(q, sure(Intent.ROADMAP), cres)[0].intent == Intent.ROADMAP))
+    q = _SQ("웹 개발자랑 앱 개발자 차이가 뭐야?", Intent.KNOWLEDGE, job="웹 개발자")
+    results.append(check("종류 확인: 비교 질문은 개념 질문 그대로", decide(q, sure(Intent.JOB_INFO), cres)[0].intent == Intent.KNOWLEDGE))
+    q = _SQ("휴학은 몇 학기까지 돼?", Intent.SCHOOL_INFO)
+    results.append(check("종류 확인: 학교 제도로 분류한 건 LLM 판단 그대로", decide(q, sure(Intent.KNOWLEDGE), cres)[0].intent == Intent.SCHOOL_INFO))
+    q = _SQ("요즘 뜨는 분야가 뭐야?", Intent.KNOWLEDGE)
+    results.append(check("종류 확인: 임베딩 종류에 필요한 값(트랙)이 없으면 그대로", decide(q, sure(Intent.TRACK_COURSES), cres)[0].intent == Intent.KNOWLEDGE))
+
+    class BrokenEmbedder:
+        model, dimensions = "fake", 128
+        def embed(self, texts): raise RuntimeError("API 오류")
+    bc = IntentChecker(BrokenEmbedder(), cres)
+    q = _SQ("데이터마이닝 몇 학점짜리야", Intent.KNOWLEDGE)
+    results.append(check("종류 확인: 임베딩이 고장 나면 LLM 결과 그대로", bc.check(q, bc.start(q.question)) == q))
+    late = Future()
+    import app.search.understand.intent_check as ic
+    ic.WAIT_SEC, saved = 0.01, ic.WAIT_SEC
+    results.append(check("종류 확인: 시간 초과면 LLM 결과 그대로", bc.check(q, late) == q))
+    ic.WAIT_SEC = saved
+    vote = IntentChecker(FakeEmbedder(), cres).classify("자료구조 언제 들어야 해?")
+    results.append(check("종류 확인: 임베딩 분류가 종류를 고름", vote is not None and vote.intent == Intent.COURSE_INFO))
+    from app.search.understand.intent_check import IntentJudge
+
+    class JudgeLLM:
+        def __init__(self, reply): self.reply, self.calls = reply, 0
+        def chat(self, prompt, system=""): return ""
+        def chat_json(self, prompt):
+            self.calls += 1
+            if isinstance(self.reply, Exception):
+                raise self.reply
+            return self.reply
+    q = _SQ("데이터마이닝 몇 학점짜리야", Intent.KNOWLEDGE)
+    jb = JudgeLLM({"choice": "B", "reason": "과목 이름이 있음"})
+    fixed, _ = decide(q, sure(Intent.COURSE_INFO), cres, IntentJudge(jb))
+    results.append(check("LLM 판정: B(임베딩)를 고르면 바꾸고 과목 칸도 채움", fixed.intent == Intent.COURSE_INFO and fixed.course == "데이터마이닝" and jb.calls == 1))
+    ja = JudgeLLM({"choice": "A"})
+    results.append(check("LLM 판정: A(원래)를 고르면 그대로", decide(q, sure(Intent.COURSE_INFO), cres, IntentJudge(ja))[0] == q))
+    jx = JudgeLLM(RuntimeError("API 오류"))
+    results.append(check("LLM 판정: 실패하면 그대로", decide(q, sure(Intent.COURSE_INFO), cres, IntentJudge(jx))[0] == q))
+    jw = JudgeLLM({"choice": "C"})
+    results.append(check("LLM 판정: A·B가 아닌 답이면 그대로 (새 종류 못 고름)", decide(q, sure(Intent.COURSE_INFO), cres, IntentJudge(jw))[0] == q))
+    jn = JudgeLLM({"choice": "B"})
+    decide(q, sure(Intent.KNOWLEDGE), cres, IntentJudge(jn))
+    decide(q, Vote(Intent.COURSE_INFO, 0.80, 0.01), cres, IntentJudge(jn))
+    decide(_SQ("선수과목은?", Intent.COURSE_INFO, follow_up=True), sure(Intent.KNOWLEDGE), cres, IntentJudge(jn))
+    results.append(check("LLM 판정: 같음·확신 낮음·이어지는 말은 1단계에서 끝 (LLM 안 부름)", jn.calls == 0))
+    eval_qs = {t["q"].replace(" ", "") for c in all_cases() for t in c["turns"]}
+    overlap = [x for qs in INTENT_EXAMPLES.values() for x in qs if x.replace(" ", "") in eval_qs]
+    results.append(check(f"종류 확인: 예시 질문이 채점 질문과 겹치지 않음 (겹침 {overlap})", not overlap))
+    results.append(check("종류 확인: 9가지 종류 모두 예시 10개 이상", len(INTENT_EXAMPLES) == 9 and all(len(v) >= 10 for v in INTENT_EXAMPLES.values())))
+
+    # --- 웹 본문 붙이기 (crag_bridge.PageReadingRetriever): Document가 frozen이어도 터지지 않아야 함
+    import importlib.util, sys, types
+    for mod in ("httpx",):                                  # 이 점검은 네트워크를 안 씀 → 설치 안 된 환경이면 빈 모듈로 대신
+        if importlib.util.find_spec(mod) is None:
+            sys.modules[mod] = types.ModuleType(mod)
+    import app.search.crag_bridge as cb
+    from app.crag.models import Document, Source
+    class FakeWeb:
+        def retrieve(self, q): return [Document(Source.WEB, f"요약{i}", f"https://x/{i}") for i in range(4)]
+    saved_page, cb._page_text = cb._page_text, (lambda url: "" if url.endswith("/1") else "본문글")
+    try:
+        docs = cb.PageReadingRetriever(FakeWeb(), fetch_pages=3).retrieve("웹 개발자 2학년 때 뭐 들어?")
+        ok = [d.content for d in docs] == ["요약0\n본문: 본문글", "요약1", "요약2\n본문: 본문글", "요약3"]
+    except Exception as e:
+        ok = False
+        print("   ", e)
+    cb._page_text = saved_page
+    results.append(check("웹 본문 붙이기: 위 3개에만 본문, 읽기 실패한 건 요약만, 순서 유지 (frozen Document)", ok))
+
+    # --- 마지막 단계 AI 일반 지식 (handlers/general.py)
+    from app.search.answer.writer import GENERAL_NOTICE, NO_ANSWER, AnswerWriter
+    from app.search.handlers import GeneralKnowledgeHandler
+    from app.search.models import HandlerResult, Route
+    from app.search.routing import HandlerRouter, build_routes
+    from app.search.service import SearchService
+
+    class Miss:
+        def handle(self, q): return None
+    class Boom:
+        def handle(self, q): raise RuntimeError("고장")
+    gen = GeneralKnowledgeHandler()
+    router = HandlerRouter(build_routes({Intent.SEMESTER_COURSES: Miss()}, Boom(), Miss(), gen))
+    out = router.find(_SQ("웹 개발자 2학년 때 뭐 들어?", Intent.SEMESTER_COURSES, job="웹 개발자", year=2))
+    results.append(check("AI 일반 지식: DB·CRAG 모두 못 찾으면 마지막에 AI 일반 지식으로", out.route is Route.LLM and out.general))
+    out = HandlerRouter(build_routes({}, Miss(), Miss())).find(_SQ("휴학 방법", Intent.SCHOOL_INFO))
+    results.append(check("AI 일반 지식: 안 넣으면 예전처럼 못 찾음(none)", out.route is Route.NONE))
+
+    class ScriptLLM:
+        def __init__(self): self.prompts = []
+        def chat(self, prompt, system=""): return ""
+        def chat_json(self, prompt):
+            self.prompts.append(prompt)
+            if prompt.startswith("한성대학교 학생의 진로"):
+                return {"intent": "knowledge"}
+            if "근거:" in prompt:
+                return {"answer": NO_ANSWER, "follow_ups": []}
+            return {"answer": "웹 개발은 보통 자료구조와 데이터베이스를 먼저 공부해요.", "highlights": ["자료구조"], "follow_ups": []}
+    w = AnswerWriter(ScriptLLM())
+    ans, hl, _ = w.write(_SQ("웹 개발 공부 순서", Intent.KNOWLEDGE), gen.handle(None))
+    results.append(check("AI 일반 지식: 답 앞에 '학교 자료가 아님' 안내가 붙음", ans.startswith(GENERAL_NOTICE) and hl == ["자료구조"]))
+
+    class WeakWeb:
+        def handle(self, q): return HandlerResult(route=Route.WEB, facts="[1] (웹) 상관없는 글", evidence=True, fallback_answer="x")
+    from app.search.understand.intent import IntentParser
+    llm = ScriptLLM()
+    svc = SearchService(IntentParser(llm), HandlerRouter({Intent.KNOWLEDGE: [WeakWeb(), gen]}), AnswerWriter(llm), general=gen)
+    a = svc.ask("웹 개발자 2학년 때 뭐 들어?")
+    results.append(check("AI 일반 지식: 웹 근거로 답하지 못하면 일반 지식으로 다시 씀 (LLM 1번 추가)",
+                         a.route is Route.LLM and a.answer.startswith(GENERAL_NOTICE) and len(llm.prompts) == 3))
+    svc0 = SearchService(IntentParser(llm), HandlerRouter({Intent.KNOWLEDGE: [WeakWeb()]}), AnswerWriter(llm))
+    results.append(check("AI 일반 지식: 안 넣으면 예전처럼 '확인된 정보가 없어요'", svc0.ask("웹 개발 뭐 들어?").answer.startswith(NO_ANSWER)))
+
     # --- 구조 점검: 검색과 배치가 꼬이지 않게 (의존 방향)
     import ast
     from pathlib import Path

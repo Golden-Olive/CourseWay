@@ -57,8 +57,8 @@ def check_turn(turn: dict, answer) -> list[str]:
         got = getattr(ctx, k)
         if got != v:
             fails.append(f"이어받는 값 {k}={got} (기대 {v})")
-    if turn.get("found") and answer.route.value == "none":
-        fails.append("못 찾음(route=none)")
+    if turn.get("found") and answer.route.value in ("none", "llm"):              # AI 일반 지식은 학교 자료를 찾은 게 아님
+        fails.append(f"못 찾음(route={answer.route.value})")
     return fails
 
 

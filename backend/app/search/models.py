@@ -28,6 +28,7 @@ class Route(str, Enum):
     GRAPH = "graph"            # CRAG: 지식그래프 근거만 (CORRECT)
     GRAPH_WEB = "graph_web"    # CRAG: 지식그래프 + 웹 (AMBIGUOUS)
     WEB = "web"                # 웹만 (CRAG INCORRECT, 학교 제도)
+    LLM = "llm"                # 학교 자료·웹 모두 못 찾아 AI 일반 지식으로 안내 (학교 공식 정보 아님)
     NONE = "none"              # 못 찾음
 
 
@@ -78,6 +79,7 @@ class SourceRef:
 #   - facts         : 답변 쓰기 LLM에게 넘길 사실 (카드 요약 또는 번호 붙은 근거)
 #   - allowed_names : 답변에 써도 되는 과목·트랙·직업 이름 (지어내기 검사용)
 #   - evidence      : True면 근거 번호 [1]을 붙이는 방식 (CRAG, 웹)
+#   - general       : True면 근거 없이 AI 일반 지식으로 답함 (마지막 단계, 앞에 안내 문장이 붙음)
 #   - fixed_answer  : 정해진 답 (되묻기 등) → 있으면 답변 쓰기 LLM을 부르지 않음
 #   - fallback_answer: LLM 답변이 실패하거나 검사에 걸리면 대신 쓰는 답
 #   - resolved      : 이번에 확정된 값 (다음 대화로 넘김)
@@ -90,6 +92,7 @@ class HandlerResult:
     allowed_names: set[str] = field(default_factory=set)
     sources: list[SourceRef] = field(default_factory=list)
     evidence: bool = False
+    general: bool = False
     fixed_answer: str | None = None
     fallback_answer: str = ""
     follow_ups: list[str] = field(default_factory=list)

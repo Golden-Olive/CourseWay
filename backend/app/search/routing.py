@@ -5,9 +5,10 @@
 - 끝까지 못 찾으면 "확인된 정보가 없어요"
 
 순서표 (build_routes)
-- DB 질문(학년 과목, 로드맵, 트랙, 과목, 직업 찾기, 직업 정보, 직무) : 그 Handler → CRAG
-- 개념·비교 질문 : CRAG (지식그래프 → 점수 낮으면 웹)
-- 학교 제도 질문 : 웹 검색
+- DB 질문(학년 과목, 로드맵, 트랙, 과목, 직업 찾기, 직업 정보, 직무) : 그 Handler → CRAG → AI 일반 지식
+- 개념·비교 질문 : CRAG (지식그래프 → 점수 낮으면 웹) → AI 일반 지식
+- 학교 제도 질문 : 웹 검색 → AI 일반 지식
+- AI 일반 지식(general)은 넣었을 때만 맨 끝에 붙음 (handlers/general.py)
 """
 import logging
 
@@ -20,12 +21,14 @@ NOT_FOUND = "확인된 정보가 없어요. 직업 이름이나 과목 이름을
 EXAMPLES = ["웹 개발자 2학년 때 들을 과목", "게임 만들고 싶어"]
 
 
-def build_routes(db: dict[Intent, Handler], knowledge: Handler, school: Handler) -> dict[Intent, list[Handler]]:
+def build_routes(db: dict[Intent, Handler], knowledge: Handler, school: Handler,
+                 general: Handler | None = None) -> dict[Intent, list[Handler]]:
     """질문 종류 → 시도할 Handler 순서 (앞에서 못 찾으면 다음)"""
+    last = [general] if general is not None else []
     return {
-        **{intent: [handler, knowledge] for intent, handler in db.items()},
-        Intent.KNOWLEDGE: [knowledge],
-        Intent.SCHOOL_INFO: [school],
+        **{intent: [handler, knowledge, *last] for intent, handler in db.items()},
+        Intent.KNOWLEDGE: [knowledge, *last],
+        Intent.SCHOOL_INFO: [school, *last],
     }
 
 
