@@ -1,26 +1,35 @@
 """API 응답 형태 (Pydantic) — 프론트에 내려가는 JSON 구조"""
 from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, StrictStr
 
 Relevance = Literal["high", "mid", "low", "none"]
 
 
 # ======================================================================
 # API 1: GET /roadmap?job=...  (직업 선택 → 전체 학기 로드맵)
+#        POST /roadmap         (로그인: 들은 학기는 학생 데이터, 남은 학기는 DB 로드맵)
 # ======================================================================
+class StudentRoadmapRequest(BaseModel):
+    studentId: StrictStr = Field(min_length=1)   # 학번 (POST /students/courses와 같은 규칙)
+    job: StrictStr = Field(min_length=1)         # 직업 이름
+
+
 class CourseSummary(BaseModel):
     id: str
     name: str
     credit: int | None
     required: bool
     relevance: Relevance          # 선택한 직업(의 직무들)과의 관련도 (화면 강조용)
+    category: str | None = None   # 학생 데이터의 이수구분 (학생이 들은 과목만)
+    in_progress: bool = False     # 학생이 지금 수강 중인 과목이면 true
 
 
 class SemesterRoadmap(BaseModel):
     semester: str
     credits: int | None           # 학점 정보가 전부 있을 때만 합계
     courses: list[CourseSummary]
+    taken: bool = False           # 학생이 들은(듣는 중인) 학기면 true
 
 
 class NcsCoverage(BaseModel):
@@ -34,6 +43,7 @@ class RoadmapResponse(BaseModel):
     job: str
     semesters: list[SemesterRoadmap]
     ncs_coverage: NcsCoverage
+    tracks: list[str] = []        # 직업 추천 트랙 (DB job_tracks)
 
 
 # ======================================================================

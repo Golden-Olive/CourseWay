@@ -2,7 +2,7 @@
 
 DB 표 (db/schema.sql)
 - 읽기: jobs, courses, curriculum_courses(학기), course_tracks(필수 여부), ncs_duties, job_duties, duty_courses,
-        roadmaps + roadmap_courses
+        roadmaps + roadmap_courses, job_tracks + tracks(추천 트랙)
 - 쓰기: job_duties(직업 → 직무), duty_courses(직무 → 과목),
         roadmaps + roadmap_courses(직업 기본 로드맵: 과목 + 학기)
 
@@ -270,6 +270,17 @@ class DBRoadmapRepository:
                     continue
                 conn.execute(text("INSERT INTO job_tracks (job_id, track_id) VALUES (:job, :track)"), {"job": job_pk, "track": row.id})
         logger.info("    [DB] job_tracks 저장: 직업 %s → %s", job_id, track_names)
+
+    # ------------------------------------------------------------------
+    # 직업 추천 트랙 이름 (job_tracks에 추천 순위 칼럼이 없어서 트랙 id 순)
+    # ------------------------------------------------------------------
+    def list_job_tracks(self, job_id: str) -> list[str]:
+        rows = self._all(
+            "SELECT t.name FROM job_tracks jt JOIN jobs j ON j.id = jt.job_id "
+            "JOIN tracks t ON t.id = jt.track_id WHERE j.code = :code ORDER BY t.id",
+            code=job_id,
+        )
+        return [r.name for r in rows]
 
     def mark_job_processed(self, job_id: str) -> None:
         # job_duties에 행이 있으면 분석 끝남으로 보기 때문에 따로 쓸 것 없음
