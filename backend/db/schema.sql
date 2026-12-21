@@ -23,6 +23,8 @@ CREATE TABLE tracks (
     id             SMALLINT UNSIGNED AUTO_INCREMENT PRIMARY KEY COMMENT '트랙 ID',
     department_id  SMALLINT UNSIGNED NOT NULL COMMENT '학과 ID',
     name           VARCHAR(50) NOT NULL COMMENT '트랙명',
+    kind           VARCHAR(10) NOT NULL DEFAULT '기타' COMMENT '트랙 / 학과 / 기타 (트랙 세트 추천은 트랙끼리만)'
+                   CHECK (kind IN ('트랙', '학과', '기타')),
     UNIQUE KEY uq_tracks_dept_name (department_id, name),
     CONSTRAINT fk_tracks_dept FOREIGN KEY (department_id) REFERENCES departments (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='트랙';
@@ -127,13 +129,28 @@ CREATE TABLE jobs (
     CONSTRAINT fk_jobs_field FOREIGN KEY (field_id) REFERENCES job_fields (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='직업';
 
-CREATE TABLE job_tracks (
-    job_id    SMALLINT UNSIGNED NOT NULL COMMENT '직업 ID',
-    track_id  SMALLINT UNSIGNED NOT NULL COMMENT '트랙 ID',
-    PRIMARY KEY (job_id, track_id),
-    CONSTRAINT fk_job_tracks_job   FOREIGN KEY (job_id)   REFERENCES jobs (id)   ON DELETE CASCADE,
-    CONSTRAINT fk_job_tracks_track FOREIGN KEY (track_id) REFERENCES tracks (id) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='직업별 추천 트랙';
+CREATE TABLE job_track_matches (
+    job_id        SMALLINT UNSIGNED NOT NULL COMMENT '직업 ID',
+    track1_id     SMALLINT UNSIGNED NOT NULL COMMENT '세트의 트랙 ID (작은 쪽, 제1트랙이라는 뜻 아님)',
+    track2_id     SMALLINT UNSIGNED NOT NULL COMMENT '세트의 트랙 ID (큰 쪽)',
+    track_score   DECIMAL(5,4) COMMENT '직업 선택 → 이 트랙 세트의 정확도 (0~1)' CHECK (track_score BETWEEN 0 AND 1),
+    job_score     DECIMAL(5,4) COMMENT '트랙 선택 → 이 직업의 정확도 (0~1)' CHECK (job_score BETWEEN 0 AND 1),
+    track_reason  TEXT COMMENT '직업 선택 → 이 트랙 세트를 추천한 이유',
+    job_reason    TEXT COMMENT '트랙 선택 → 이 직업을 추천한 이유',
+    evidence      JSON NOT NULL COMMENT '근거 {courses: [{code, name, tracks, duty, weight}], missing_courses: [과목명]}',
+    job_rank      TINYINT UNSIGNED COMMENT '이 직업에서 세트 순위 (1~3), 순위 밖은 NULL' CHECK (job_rank BETWEEN 1 AND 3),
+    track_rank    TINYINT UNSIGNED COMMENT '이 세트에서 직업 순위 (1부터), 순위 밖은 NULL' CHECK (track_rank >= 1),
+    updated_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '계산일시',
+    PRIMARY KEY (job_id, track1_id, track2_id),
+    UNIQUE KEY uq_job_track_matches_job_rank (job_id, job_rank),
+    UNIQUE KEY uq_job_track_matches_track_rank (track1_id, track2_id, track_rank),
+    CONSTRAINT chk_job_track_matches_order CHECK (track1_id < track2_id),
+    CONSTRAINT chk_job_track_matches_rank  CHECK (job_rank IS NOT NULL OR track_rank IS NOT NULL),
+    CONSTRAINT chk_job_track_matches_score CHECK ((job_rank IS NULL OR track_score IS NOT NULL) AND (track_rank IS NULL OR job_score IS NOT NULL)),
+    CONSTRAINT fk_job_track_matches_job    FOREIGN KEY (job_id)    REFERENCES jobs (id)   ON DELETE CASCADE,
+    CONSTRAINT fk_job_track_matches_track1 FOREIGN KEY (track1_id) REFERENCES tracks (id) ON DELETE CASCADE,
+    CONSTRAINT fk_job_track_matches_track2 FOREIGN KEY (track2_id) REFERENCES tracks (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='직업 ↔ 트랙 세트 추천';
 
 CREATE TABLE ncs_duties (
     id           INT UNSIGNED AUTO_INCREMENT PRIMARY KEY COMMENT '직무 ID',
@@ -233,13 +250,14 @@ CREATE TABLE roadmaps (
     id          BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY COMMENT '로드맵 ID',
     user_id     BIGINT UNSIGNED COMMENT '사용자 ID, 직업 기본 로드맵은 NULL',
     job_id      SMALLINT UNSIGNED NOT NULL COMMENT '직업 ID',
+    job_rank    TINYINT UNSIGNED NOT NULL DEFAULT 1 COMMENT '추천 트랙 세트 순위 (job_track_matches.job_rank)' CHECK (job_rank BETWEEN 1 AND 3),
     owner_key   BIGINT UNSIGNED AS (IFNULL(user_id, 0)) VIRTUAL COMMENT '중복 방지용 (기본 로드맵은 0)',
     created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '생성일시',
     updated_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '수정일시',
-    UNIQUE KEY uq_roadmaps_job_owner (job_id, owner_key),
+    UNIQUE KEY uq_roadmaps_job_owner (job_id, owner_key, job_rank),
     CONSTRAINT fk_roadmaps_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
     CONSTRAINT fk_roadmaps_job  FOREIGN KEY (job_id)  REFERENCES jobs (id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='직업별 로드맵';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='직업·추천 트랙 세트별 로드맵';
 
 CREATE TABLE roadmap_courses (
     roadmap_id   BIGINT UNSIGNED NOT NULL COMMENT '로드맵 ID',
