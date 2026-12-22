@@ -1,6 +1,6 @@
 // 역량 도시 장면 (three.js). React와 무관한 순수 장면 코드라 컴포넌트는 생명주기만 맡는다.
 // - 3×3 격자 = 직무 역량 9개, 건물 높이 = 내 역량(%). 블록 사이 도로에 차선·횡단보도·가로등·가로수·자동차
-// - 상태(state): base 보유 역량(파랑) / met 요구 충족(청록) / short 요구 부족(분홍 + 요구 높이 틀) / idle 관련 없음(흐림)
+// - 상태(state): base 보유 역량(파랑) / met 요구 충족(청록) / short 요구 부족(빨강 + 요구 높이 틀) / idle 관련 없음(흐림)
 // (참고: competency_city 시작용 코드의 건물·목표 틀·라벨 투영 방식을 이 화면에 맞게 바꿈)
 import * as THREE from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
@@ -13,10 +13,10 @@ const PLINTH = 0.08 // 건물 받침 높이
 const ROOF = 0.07 // 옥상 높이
 
 const COLORS = {
-  // 상상로드 팔레트(보유=메인 파랑, 충족=2트랙 청록, 부족=교필 분홍). 유리 질감·조명 아래서 어두워 보이지 않게 조금씩 밝힌 값
+  // 상상로드 팔레트(보유=메인 파랑, 충족=2트랙 청록, 부족=빨강). 유리 질감·조명 아래서 어두워 보이지 않게 조금씩 밝힌 값
   base: 0x7ea4f0,
   met: 0x1fb5a6,
-  short: 0xe8559f,
+  short: 0xee5265,
   idle: 0xcbd8f5,
   select: 0x0f5be8,
 }
