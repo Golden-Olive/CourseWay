@@ -171,7 +171,7 @@ function SemesterSplit({ mode, rows, past, selected, onToggle, onHoverUnits }) {
             )}
           </div>
           <h4 className="ds-h">과목 설명</h4>
-          <p className="ds-desc">{c.description || '등록된 과목 설명이 없어요.'}</p>
+          <p className="ds-desc">{c.description?.trim() || '등록된 과목 설명이 없어요.'}</p>
           <h4 className="ds-h">
             채울 수 있는 직무 역량 {shown.length > 0 && <b>{shown.length}</b>}
           </h4>

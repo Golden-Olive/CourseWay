@@ -936,3 +936,17 @@ button.course:hover .ck,
 .ds-list .ck:hover { border-color: #cbd5e1; }
 .course.on .ck:hover,
 .ds-list .ck.y:hover { border-color: transparent; }
+
+/* ---- 12-22 학기 상세 목록: 체크박스를 줄 오른쪽 끝으로 ---- */
+/* 오른쪽 끝선을 머리글 '담은 과목 N개'와 맞춘다 (목록 안쪽 여백 + 줄 여백 = 머리글 여백) */
+.ds-list .ck { margin-left: auto; }
+.ds-list ul { padding-right: 0; }
+.ds-list li { padding-right: 1.6667rem; }
+
+/* ---- 12-22 학기 상세 오른쪽: 이수구분·학점 줄을 왼쪽 '담은 과목 N개'와 같은 높이로 ---- */
+/* 줄만 6.7px 올리고 제목 아래는 그대로 둔다(제목 margin-top으로 보정) */
+.ds-meta { margin-top: -0.5583rem; }
+.ds-title { margin-top: 1.0583rem; }
+
+/* ---- 12-22 과목 설명 들여쓰기 제거(사용자 요청) ---- */
+.ds-desc { text-indent: 0; }
