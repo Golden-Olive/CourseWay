@@ -1,17 +1,34 @@
-// 결과를 기다리는 동안의 화면: 학기 길을 닮은 선을 따라 파란 구간이 지나간다. note: 오래 걸릴 때의 설명(선택)
+import { useEffect, useRef } from 'react'
+import { draw, HEIGHT, WIDTH } from './loadingScene.js'
+
+const START = 1.3 // 시작 장면(초). 신호가 모이는 중간부터 보여 줘 곧바로 첫 박자가 온다
+
+// 결과를 기다리는 동안의 화면. note: 오래 걸릴 때의 설명(선택)
+//   화면이 사라지면 그리기도 멈춘다. 모션 줄이기 설정에서는 한 장면만 그린다
 export default function Loading({ text, note }) {
+  const canvasRef = useRef(null)
+  useEffect(() => {
+    const canvas = canvasRef.current
+    const scale = (canvas.clientWidth / WIDTH) * window.devicePixelRatio
+    canvas.width = WIDTH * scale
+    canvas.height = HEIGHT * scale
+    const ctx = canvas.getContext('2d')
+    ctx.scale(scale, scale)
+    draw(ctx, START)
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const from = performance.now()
+    let raf = requestAnimationFrame(function tick(now) {
+      draw(ctx, START + Math.max(0, now - from) / 1000)
+      raf = requestAnimationFrame(tick)
+    })
+    return () => cancelAnimationFrame(raf)
+  }, [])
+
   return (
     <div className="flow-loading" role="status">
-      <svg viewBox="0 0 160 40" aria-hidden="true">
-        <path d={ROAD} />
-        <path d={ROAD} className="run" pathLength="100" />
-        {[[8, 26], [56, 14], [104, 26], [152, 14]].map(([x, y], i) => (
-          <circle key={x} cx={x} cy={y} r="5" style={{ '--i': i }} />
-        ))}
-      </svg>
+      <canvas ref={canvasRef} aria-hidden="true" />
       <p>{text}</p>
       {note && <small>{note}</small>}
     </div>
   )
 }
-const ROAD = 'M8 26C24 26 40 14 56 14S88 26 104 26S136 14 152 14'

@@ -1,14 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { byName } from '../../../shared/sort.js'
+import BackButton from './start/BackButton.jsx'
 
 // 직업 선택 화면(ModalContainer 안에 넣어 쓴다): 분야 → 직업 순서로 펼쳐 고르고, 위 검색창으로 직업 이름을 바로 찾을 수도 있다.
 //   fields: 분야 목록(서버 GET /fields를 화면용으로 바꾼 것). null이면 아직 불러오는 중.
 //           분야와 직업 모두 가나다순으로 보여 준다
 //   failed: 서버에서 목록을 받지 못함
-//   warn: 직업 없이 닫으려 한 횟수. 0보다 크면 직업을 먼저 고르라는 알림을 띄운다
+//   onBack: 시작 모달 첫 화면(직업·트랙 고르기)으로 돌아가기
 const squash = (s) => s.replace(/\s+/g, '').toLowerCase()
 
-export default function JobPicker({ fields: rawFields, failed = false, warn = 0, currentJobId, onPick, onClose }) {
+export default function JobPicker({ fields: rawFields, failed = false, currentJobId, onPick, onBack }) {
   const fields = useMemo(() => rawFields?.map((f) => ({ ...f, jobs: [...f.jobs].sort(byName) })).sort(byName) ?? null, [rawFields])
   const FIELDS = fields ?? []
   const [fieldId, setFieldId] = useState(null)
@@ -67,19 +68,10 @@ export default function JobPicker({ fields: rawFields, failed = false, warn = 0,
   return (
     <div className="jp">
       <div className="jp-top">
-        <h2 id="modal-title">어떤 직업으로 상상로드를 그려 볼까요?</h2>
-        <button className="jp-x" aria-label="닫기" onClick={onClose}>
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M5 5l14 14M19 5L5 19" />
-          </svg>
-        </button>
+        <h2 id="modal-title">직업을 선택하세요.</h2>
+        <BackButton label="시작 방법 다시 선택하기" onClick={onBack} />
       </div>
       {failed && <p className="jp-notice">서버에서 직업 목록을 불러오지 못했어요. 서버가 켜져 있는지 확인해 주세요.</p>}
-      {warn > 0 && (
-        <p key={warn} className="jp-warn" role="alert">
-          직업을 먼저 선택해 주세요. 직업을 고르고 '시작'을 눌러야 상상로드를 볼 수 있어요.
-        </p>
-      )}
 
       <label className="jp-search">
         <svg viewBox="0 0 24 24" aria-hidden="true">

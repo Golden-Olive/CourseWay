@@ -77,11 +77,21 @@ class TrackJobsResponse(BaseModel):
 # ======================================================================
 # GET /sangsang/roadmap?job=&set=  (두 흐름 공통: 로드맵)
 # ======================================================================
+class CourseDutyOut(BaseModel):
+    code: str                         # NCS 직무(세분류) 코드
+    name: str                         # 직무 이름
+    selected: bool                    # 이 직업의 직무인지 (true가 먼저)
+    relevance: float                  # 과목이 이 직무에 기여하는 정도 (0~1)
+    ncs_units: list[str] = []         # 이 과목이 채우는 그 직무의 능력단위
+
+
 class RoadmapCourseOut(BaseModel):
     code: str
     name: str
     credit: int | None = None
     reason: str                       # 들어간 이유 (직업 관련, 교양필수, ○○트랙 전필, 선수: ○○, 웹 보충 …)
+    description: str = ""             # 과목 설명 (courses.json 개요, 예전 GET /roadmap과 같은 출처)
+    duties: list[CourseDutyOut] = []  # 이 과목과 연결된 직무 (이 직업의 직무 먼저, 그다음 관련도 높은 순)
 
 
 class RoadmapSemesterOut(BaseModel):

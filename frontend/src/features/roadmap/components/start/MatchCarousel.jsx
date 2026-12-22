@@ -68,6 +68,7 @@ export default function MatchCarousel({ cards, renderHead, onPick }) {
                   <span className="mc-head">{renderHead(c)}</span>
                   <ScoreBar score={c.score} />
                   <span className="mc-line" />
+                  <b className="mc-why">추천 이유</b>
                   <span className="mc-reason">{c.reason}</span>
                 </button>
               </li>
