@@ -23,7 +23,7 @@ CREATE TABLE tracks (
     id             SMALLINT UNSIGNED AUTO_INCREMENT PRIMARY KEY COMMENT '트랙 ID',
     department_id  SMALLINT UNSIGNED NOT NULL COMMENT '학과 ID',
     name           VARCHAR(50) NOT NULL COMMENT '트랙명',
-    kind           VARCHAR(10) NOT NULL DEFAULT '기타' COMMENT '트랙 / 학과 / 기타 (트랙 세트 추천은 트랙끼리만)'
+    kind           VARCHAR(10) NOT NULL DEFAULT '기타' COMMENT '트랙 / 학과 / 기타 (추천은 트랙 2개 또는 학과 1개)'
                    CHECK (kind IN ('트랙', '학과', '기타')),
     UNIQUE KEY uq_tracks_dept_name (department_id, name),
     CONSTRAINT fk_tracks_dept FOREIGN KEY (department_id) REFERENCES departments (id)
@@ -130,27 +130,29 @@ CREATE TABLE jobs (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='직업';
 
 CREATE TABLE job_track_matches (
+    id            INT UNSIGNED AUTO_INCREMENT PRIMARY KEY COMMENT '추천 ID',
     job_id        SMALLINT UNSIGNED NOT NULL COMMENT '직업 ID',
-    track1_id     SMALLINT UNSIGNED NOT NULL COMMENT '세트의 트랙 ID (작은 쪽, 제1트랙이라는 뜻 아님)',
-    track2_id     SMALLINT UNSIGNED NOT NULL COMMENT '세트의 트랙 ID (큰 쪽)',
-    track_score   DECIMAL(5,4) COMMENT '직업 선택 → 이 트랙 세트의 정확도 (0~1)' CHECK (track_score BETWEEN 0 AND 1),
-    job_score     DECIMAL(5,4) COMMENT '트랙 선택 → 이 직업의 정확도 (0~1)' CHECK (job_score BETWEEN 0 AND 1),
-    track_reason  TEXT COMMENT '직업 선택 → 이 트랙 세트를 추천한 이유',
-    job_reason    TEXT COMMENT '트랙 선택 → 이 직업을 추천한 이유',
+    track1_id     SMALLINT UNSIGNED NOT NULL COMMENT '트랙 2개면 작은 쪽 트랙 ID (제1트랙이라는 뜻 아님), 학과 1개면 학과 (tracks.kind = 학과)',
+    track2_id     SMALLINT UNSIGNED COMMENT '트랙 2개면 큰 쪽 트랙 ID, 학과 1개면 NULL',
+    track2_key    SMALLINT UNSIGNED AS (IFNULL(track2_id, 0)) VIRTUAL COMMENT '중복 방지용 (학과 1개는 0)',
+    track_score   DECIMAL(5,4) COMMENT '직업 선택 → 이 트랙 세트·학과의 정확도 (0~1)' CHECK (track_score BETWEEN 0 AND 1),
+    job_score     DECIMAL(5,4) COMMENT '트랙 세트·학과 선택 → 이 직업의 정확도 (0~1)' CHECK (job_score BETWEEN 0 AND 1),
+    track_reason  TEXT COMMENT '직업 선택 → 이 트랙 세트·학과를 추천한 이유',
+    job_reason    TEXT COMMENT '트랙 세트·학과 선택 → 이 직업을 추천한 이유',
     evidence      JSON NOT NULL COMMENT '근거 {courses: [{code, name, tracks, duty, weight}], missing_courses: [과목명]}',
-    job_rank      TINYINT UNSIGNED COMMENT '이 직업에서 세트 순위 (1~9), 순위 밖은 NULL' CHECK (job_rank BETWEEN 1 AND 9),
-    track_rank    TINYINT UNSIGNED COMMENT '이 세트에서 직업 순위 (1부터), 순위 밖은 NULL' CHECK (track_rank >= 1),
+    job_rank      SMALLINT UNSIGNED COMMENT '이 직업에서 추천 순위 (1부터, 개수 제한 없음), 순위 밖은 NULL' CHECK (job_rank >= 1),
+    track_rank    SMALLINT UNSIGNED COMMENT '이 트랙 세트·학과에서 직업 순위 (1부터), 순위 밖은 NULL' CHECK (track_rank >= 1),
     updated_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '계산일시',
-    PRIMARY KEY (job_id, track1_id, track2_id),
+    UNIQUE KEY uq_job_track_matches_set (job_id, track1_id, track2_key),
     UNIQUE KEY uq_job_track_matches_job_rank (job_id, job_rank),
-    UNIQUE KEY uq_job_track_matches_track_rank (track1_id, track2_id, track_rank),
+    UNIQUE KEY uq_job_track_matches_track_rank (track1_id, track2_key, track_rank),
     CONSTRAINT chk_job_track_matches_order CHECK (track1_id < track2_id),
     CONSTRAINT chk_job_track_matches_rank  CHECK (job_rank IS NOT NULL OR track_rank IS NOT NULL),
     CONSTRAINT chk_job_track_matches_score CHECK ((job_rank IS NULL OR track_score IS NOT NULL) AND (track_rank IS NULL OR job_score IS NOT NULL)),
     CONSTRAINT fk_job_track_matches_job    FOREIGN KEY (job_id)    REFERENCES jobs (id)   ON DELETE CASCADE,
     CONSTRAINT fk_job_track_matches_track1 FOREIGN KEY (track1_id) REFERENCES tracks (id) ON DELETE CASCADE,
     CONSTRAINT fk_job_track_matches_track2 FOREIGN KEY (track2_id) REFERENCES tracks (id) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='직업 ↔ 트랙 세트 추천';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='직업 ↔ 트랙 세트·학과 추천';
 
 CREATE TABLE ncs_duties (
     id           INT UNSIGNED AUTO_INCREMENT PRIMARY KEY COMMENT '직무 ID',
@@ -250,14 +252,14 @@ CREATE TABLE roadmaps (
     id          BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY COMMENT '로드맵 ID',
     user_id     BIGINT UNSIGNED COMMENT '사용자 ID, 직업 기본 로드맵은 NULL',
     job_id      SMALLINT UNSIGNED NOT NULL COMMENT '직업 ID',
-    job_rank    TINYINT UNSIGNED NOT NULL DEFAULT 1 COMMENT '추천 트랙 세트 순위 (job_track_matches.job_rank)' CHECK (job_rank BETWEEN 1 AND 9),
+    job_rank    SMALLINT UNSIGNED NOT NULL DEFAULT 1 COMMENT '추천 트랙 세트·학과 순위 (job_track_matches.job_rank)' CHECK (job_rank >= 1),
     owner_key   BIGINT UNSIGNED AS (IFNULL(user_id, 0)) VIRTUAL COMMENT '중복 방지용 (기본 로드맵은 0)',
     created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '생성일시',
     updated_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '수정일시',
     UNIQUE KEY uq_roadmaps_job_owner (job_id, owner_key, job_rank),
     CONSTRAINT fk_roadmaps_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
     CONSTRAINT fk_roadmaps_job  FOREIGN KEY (job_id)  REFERENCES jobs (id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='직업·추천 트랙 세트별 로드맵';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='직업·추천 트랙 세트(학과)별 로드맵';
 
 CREATE TABLE roadmap_courses (
     roadmap_id   BIGINT UNSIGNED NOT NULL COMMENT '로드맵 ID',
@@ -269,3 +271,43 @@ CREATE TABLE roadmap_courses (
     CONSTRAINT fk_roadmap_courses_roadmap FOREIGN KEY (roadmap_id) REFERENCES roadmaps (id) ON DELETE CASCADE,
     CONSTRAINT fk_roadmap_courses_course  FOREIGN KEY (course_id)  REFERENCES courses (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='로드맵에 담은 과목';
+
+-- 비교과
+
+CREATE TABLE programs (
+    id              INT UNSIGNED PRIMARY KEY COMMENT '비교과 포털 프로그램 번호 (자동 증가 아님)',
+    status_filter   VARCHAR(30) NOT NULL COMMENT '수집 시점의 상태 원문 (open/wait), 현재 모집 여부는 신청 기간으로 판단',
+    title           VARCHAR(200) NOT NULL COMMENT '프로그램명',
+    url             VARCHAR(255) NOT NULL COMMENT '상세 페이지 주소',
+    department      VARCHAR(100) NOT NULL COMMENT '운영 부서 (행정부서 포함, departments와 별개)',
+    department_sub  VARCHAR(100) COMMENT '세부 부서',
+    category        VARCHAR(50) NOT NULL COMMENT '분류 (학습역량강화 등)',
+    category_sub    VARCHAR(50) COMMENT '세부 분류 (특강·워크숍 등)',
+    contact_email   VARCHAR(255) COMMENT '문의 이메일',
+    contact_phone   VARCHAR(50) COMMENT '문의 전화',
+    place           VARCHAR(200) COMMENT '장소',
+    target          VARCHAR(200) COMMENT '모집 대상',
+    grade           VARCHAR(100) COMMENT '대상 학년/성별 원문',
+    apply_start     DATETIME NOT NULL COMMENT '신청 시작 (UTC, 한국 시간 -9시간)',
+    apply_end       DATETIME NOT NULL COMMENT '신청 마감 (UTC, 한국 시간 -9시간)',
+    run_start       DATETIME NOT NULL COMMENT '운영 시작 (UTC, 한국 시간 -9시간)',
+    run_end         DATETIME NOT NULL COMMENT '운영 종료 (UTC, 한국 시간 -9시간)',
+    point           SMALLINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '비교과 포인트 (역량 점수 합과 다를 수 있음)',
+    summary         TEXT COMMENT '요약',
+    detail_text     TEXT COMMENT '상세 내용',
+    created_at      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '등록일시',
+    updated_at      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '수정일시',
+    KEY idx_programs_apply_end (apply_end),
+    KEY idx_programs_category (category),
+    CONSTRAINT chk_programs_apply CHECK (apply_start <= apply_end),
+    CONSTRAINT chk_programs_run   CHECK (run_start <= run_end)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='비교과 프로그램';
+
+CREATE TABLE program_competencies (
+    program_id  INT UNSIGNED NOT NULL COMMENT '프로그램 ID',
+    competency  VARCHAR(30) NOT NULL COMMENT '핵심역량명 (창의력, 융합능력 등)',
+    score       DECIMAL(6,2) NOT NULL COMMENT '역량 점수 (0점도 저장)' CHECK (score >= 0),
+    PRIMARY KEY (program_id, competency),
+    KEY idx_program_competencies_score (competency, score),
+    CONSTRAINT fk_program_competencies_program FOREIGN KEY (program_id) REFERENCES programs (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='프로그램별 핵심역량 점수';
