@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
+import BackButton from './BackButton.jsx'
 
 const MAX = 2
 const squash = (s) => s.replace(/\s+/g, '').toLowerCase()
 
 // 트랙 2개 또는 학과 1개 선택 창(서버의 세트 규칙). 고른 것을 다시 누르면 취소되고, 규칙에 맞지 않는 것을 더 누르면 고르지 않고 안내만 띄운다.
-//   groups: 구분별 트랙 목록([{ name, tracks: [{ code, name, isDept }] }]). null이면 아직 불러오는 중, failed: 목록을 받지 못함
-export default function TrackPicker({ groups, failed = false, initial, onNext, onClose }) {
+//   groups: 구분별 트랙 목록([{ name, tracks: [{ code, name, isDept }] }]). null이면 아직 불러오는 중, failed: 목록을 받지 못함, onBack: 시작 모달 첫 화면으로 돌아가기
+export default function TrackPicker({ groups, failed = false, initial, onNext, onBack }) {
   const [picked, setPicked] = useState(initial)
   const [groupName, setGroupName] = useState(null) // 펼친 구분. 고르기 전에는 이미 고른 트랙이 있는 구분(없으면 첫 구분)
   const [query, setQuery] = useState('')
@@ -52,12 +53,8 @@ export default function TrackPicker({ groups, failed = false, initial, onNext, o
   return (
     <div className="jp">
       <div className="jp-top">
-        <h2 id="modal-title">트랙 2개 또는 학과 1개를 선택하세요.</h2>
-        <button className="jp-x" aria-label="닫기" onClick={onClose}>
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M5 5l14 14M19 5L5 19" />
-          </svg>
-        </button>
+        <h2 id="modal-title">트랙 또는 학과를 선택하세요.</h2>
+        <BackButton label="시작 방법 다시 선택하기" onClick={onBack} />
       </div>
 
       <label className="jp-search">

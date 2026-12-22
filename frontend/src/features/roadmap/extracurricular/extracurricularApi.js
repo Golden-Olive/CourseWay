@@ -27,15 +27,17 @@ export function getExtracurricular(job, studentId, fieldId) {
 
 const md = (iso) => (iso ? iso.slice(5, 10).replace('-', '.') : '')
 
-// 서버 응답 → 화면에서 쓰는 모양(날짜 글자 만들기)
+// 서버 응답 → 화면에서 쓰는 모양(날짜 글자 만들기). 이미 이수한 프로그램은 목록에서 빼고 개수(doneCount)만 센다
 export function toExtracurricular(res) {
+  const done = (res?.abilities ?? []).flatMap((a) => (a.programs ?? []).filter((p) => p.done).map((p) => p.id))
   return {
     total: res?.total ?? 0,
+    doneCount: new Set(done).size, // 한 프로그램이 여러 능력에 있어도 한 번만 센다
     goal: res?.goal ?? 0,
     abilities: (res?.abilities ?? []).map((a) => ({
       id: a.id,
       name: a.name,
-      programs: (a.programs ?? []).map((p) => ({
+      programs: (a.programs ?? []).filter((p) => !p.done).map((p) => ({
         ...p,
         applyText: p.applyEnd ? `~${md(p.applyEnd)}` : '',
         runText: p.runStart || p.runEnd ? `${md(p.runStart)} – ${md(p.runEnd)}` : '',
