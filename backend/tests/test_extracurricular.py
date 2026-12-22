@@ -11,7 +11,7 @@ from app.competency.matching import JobCompetencyScorer, ProgramMatcher
 from app.competency.models import Competency, CompetencyScore, Program
 from app.competency.recommender import pick_programs
 from app.competency.service import ExtracurricularService, StudentNotFound
-from app.competency.models import StudentPrograms
+from app.competency.models import DoneProgram, StudentPrograms
 from tests.auth_helpers import auth_header, patch_jwt_env
 from app.domain.models import Job
 
@@ -88,7 +88,8 @@ class FakeStudents:
     def get(self, student_id):
         if student_id != "1":
             return None
-        return StudentPrograms(done_ids=frozenset({3}), done_titles=frozenset({"수학클리닉"}), done_count=5, total=90, goal=800)
+        return StudentPrograms(done_ids=frozenset({3}), done_titles=frozenset({"수학클리닉"}), done_count=5, total=90, goal=800,
+                               done=(DoneProgram(3, "Claude 자격증 과정", 80), DoneProgram(None, "수학 클리닉", 10)))
 
 
 def make_service(llm=None, students=None):
@@ -206,11 +207,13 @@ class ApiTest(unittest.TestCase):
 
     def test_token_gives_own_record(self):
         guest = self.client.get("/extracurricular", params={"job": "인공지능 개발자"}).json()
-        self.assertEqual((guest["total"], guest["doneCount"]), (0, 0))
+        self.assertEqual((guest["total"], guest["doneCount"], guest["donePrograms"]), (0, 0, []))
         self.assertFalse(any(p["done"] for a in guest["abilities"] for p in a["programs"]))
         res = self.client.get("/extracurricular", params={"job": "인공지능 개발자"}, headers=auth_header("1"))
         self.assertEqual(res.status_code, 200)
         self.assertEqual((res.json()["total"], res.json()["doneCount"]), (90, 5))   # 개수는 목록 밖 이수까지
+        self.assertEqual(res.json()["donePrograms"], [{"id": 3, "title": "Claude 자격증 과정", "point": 80, "end": None},
+                                                      {"id": None, "title": "수학 클리닉", "point": 10, "end": None}])
         done = {p["id"] for a in res.json()["abilities"] for p in a["programs"] if p["done"]}
         self.assertEqual(done, {3})                                              # 화면 3칸에 나온 것 중 이수한 것
         other = self.client.get("/extracurricular", params={"job": "인공지능 개발자", "studentId": "1"}).json()

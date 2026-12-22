@@ -299,6 +299,7 @@
 - 로그인은 선택: 토큰이 있으면 그 학생, 없으면 손님. 학번은 주소로 받지 않는다 (프론트 `apiGet`이 토큰을 자동으로 붙임)
 - `total`: 이수 완료 프로그램 포인트 합 (DB `user_programs`, 손님이면 0), `goal`: 졸업 기준 800
 - `doneCount`: 이수 완료한 비교과 수. 추천 목록에 없는 것도 세서 `total`과 맞음 (손님이면 0). 목록 안의 `done`은 그중 화면에 나온 것 표시
+- `donePrograms`: 이수 완료한 비교과 목록 `[{id, title, point, end}]` (학생 기록 순서). `id`는 비교과 목록에 같은 이름이 없으면 `null`, `end`는 참여 종료일. 손님이면 빈 배열
 
 응답 예시: `GET /extracurricular?job=인공지능 개발자` (로그인 토큰 있음)
 
@@ -308,6 +309,7 @@
   "total": 40,
   "goal": 800,
   "doneCount": 2,
+  "donePrograms": [{ "id": 14019, "title": "D-School", "point": 20, "end": "2026-06-21" }],
   "abilities": [
     {
       "id": "0007",

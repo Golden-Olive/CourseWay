@@ -17,7 +17,7 @@ from app.competency.service import ExtracurricularService, StudentNotFound
 from app.repositories.roadmap_repository import RoadmapRepository
 
 from ..deps import get_extracurricular_service, get_optional_student_id, get_repository
-from ..schemas.extracurricular import AbilityOut, ExtracurricularResponse, ProgramOut
+from ..schemas.extracurricular import AbilityOut, DoneProgramOut, ExtracurricularResponse, ProgramOut
 
 router = APIRouter(tags=["extracurricular"])
 
@@ -44,6 +44,8 @@ def get_extracurricular(
         raise HTTPException(status_code=404, detail="학생 정보를 찾을 수 없습니다")
     return ExtracurricularResponse(
         job=result.job, total=result.total, goal=result.goal, doneCount=result.done_count,
+        donePrograms=[DoneProgramOut(id=d.id, title=d.title, point=d.point, end=d.end.isoformat() if d.end else None)
+                      for d in result.done_programs],
         abilities=[AbilityOut(
             id=a.area_code, name=a.area_name, score=round(a.score, 4), competency=a.competency, reason=a.reason,
             programs=[ProgramOut(

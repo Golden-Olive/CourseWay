@@ -6,7 +6,7 @@
 - AbilityPick     : 화면 한 칸 = 영역 하나 + 그 영역에서 고른 프로그램들
 """
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import date, datetime
 
 
 @dataclass(frozen=True)
@@ -50,9 +50,18 @@ class AbilityPick:
 
 
 @dataclass(frozen=True)
+class DoneProgram:
+    id: int | None                         # 비교과 프로그램 번호 (programs에 이름이 같은 게 없으면 None)
+    title: str                             # 프로그램 이름 (학생 기록 원문)
+    point: int                             # 받은 포인트
+    end: date | None = None                # 참여 종료일
+
+
+@dataclass(frozen=True)
 class StudentPrograms:
     done_ids: frozenset[int]               # 이수한 프로그램 번호 (user_programs.program_id, 이름이 같아 연결된 것)
     done_titles: frozenset[str]            # 이수한 프로그램 이름 (비교용으로 공백 빼고 소문자, 번호가 없을 때 대신 씀)
     done_count: int                        # 이수한 프로그램 수 (추천 목록에 없는 것도 포함)
     total: int                             # 이수한 프로그램 포인트 합
     goal: int                              # 졸업 기준 비교과 포인트
+    done: tuple[DoneProgram, ...] = ()     # 이수한 프로그램 목록 (학생 기록 순서)

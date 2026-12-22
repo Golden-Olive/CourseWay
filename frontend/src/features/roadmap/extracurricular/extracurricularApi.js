@@ -10,7 +10,8 @@ import { apiGet } from '../../../shared/api/client.js'
 //       programs: [{ id, title, point, done, type, summary, applyEnd, runStart, runEnd, url }] }] }
 //   (url: 프로그램 신청·상세 페이지. 말풍선의 '신청하러 가기' 버튼에서만 쓴다)
 //   (날짜는 'YYYY-MM-DDTHH:mm', type은 '학습역량강화' 같은 유형 이름)
-//   (서버가 더 주는 칸: doneCount = 이수한 비교과 수(추천 목록 밖 포함), abilities[].score·competency·reason, programs[].score)
+//   (서버가 더 주는 칸: doneCount = 이수한 비교과 수(추천 목록 밖 포함), donePrograms = 이수한 비교과 목록 [{ id, title, point, end }],
+//    abilities[].score·competency·reason, programs[].score)
 //
 // 처음 고른 직업은 서버가 AI로 직업공통능력을 계산하느라 수십 초 걸릴 수 있어서 기다리는 시간을 늘린다 (다음부터는 저장된 것)
 const EXTRA_TIMEOUT_MS = 90000
@@ -22,16 +23,18 @@ export function getExtracurricular(job) {
 
 const md = (iso) => (iso ? iso.slice(5, 10).replace('-', '.') : '')
 
-// 서버 응답 → 화면에서 쓰는 모양(날짜 글자 만들기)
+// 서버 응답 → 화면에서 쓰는 모양(날짜 글자 만들기). 이미 이수한 프로그램은 목록에서 빼고, 이수 개수는 서버 값(doneCount)을 쓴다
+//   (서버 doneCount는 추천 목록 밖의 이수까지 세서 취득 점수(total)와 맞음)
 export function toExtracurricular(res) {
   return {
     total: res?.total ?? 0,
-    goal: res?.goal ?? 0,
     doneCount: res?.doneCount ?? 0,
+    donePrograms: res?.donePrograms ?? [], // 이수한 비교과 목록 (손님이면 빈 배열)
+    goal: res?.goal ?? 0,
     abilities: (res?.abilities ?? []).map((a) => ({
       id: a.id,
       name: a.name,
-      programs: (a.programs ?? []).map((p) => ({
+      programs: (a.programs ?? []).filter((p) => !p.done).map((p) => ({
         ...p,
         applyText: p.applyEnd ? `~${md(p.applyEnd)}` : '',
         runText: p.runStart || p.runEnd ? `${md(p.runStart)} – ${md(p.runEnd)}` : '',

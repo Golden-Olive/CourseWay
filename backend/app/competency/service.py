@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 from app.domain.models import Job
 
 from .matching import JobCompetencyScorer, ProgramMatcher
-from .models import AbilityPick, CompetencyScore, StudentPrograms
+from .models import AbilityPick, CompetencyScore, DoneProgram, StudentPrograms
 from .recommender import pick_programs
 from .repository import DBCompetencyRepository
 from .students import DEFAULT_GOAL, DbStudentPrograms, normalize_title
@@ -29,6 +29,7 @@ class Extracurricular:
     goal: int
     done_count: int
     abilities: list[AbilityPick]
+    done_programs: list[DoneProgram] = field(default_factory=list)   # 이수한 프로그램 목록 (손님이면 빈 목록)
     done_ids: set[int] = field(default_factory=set)
 
 
@@ -88,7 +89,8 @@ class ExtracurricularService:
         return Extracurricular(job=job.name, total=student.total if student else 0,
                                goal=student.goal if student else DEFAULT_GOAL,
                                done_count=student.done_count if student else 0,
-                               abilities=abilities, done_ids=done_ids)
+                               abilities=abilities, done_ids=done_ids,
+                               done_programs=list(student.done) if student else [])
 
     def _student(self, student_id: str | None) -> StudentPrograms | None:
         if not student_id:
