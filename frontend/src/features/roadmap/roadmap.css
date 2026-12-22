@@ -676,7 +676,8 @@ button.course:hover .ck { border-color: var(--blue); }
 .jp-col li.on .n { color: #0f5be8; }
 .jp-col li.on .chev { stroke: #0f5be8; }
 .jp-col li.hover { background: #f6f8fc; }
-.jp-col li .cur { font-size: 1rem; font-weight: 700; color: #0f5be8; background: #e4edff; border-radius: 8.25rem; padding: 2px 0.6667rem; }
+.jp-col li .sel { flex: none; width: 1.6667rem; height: 1.6667rem; fill: #e4edff; }
+.jp-col li .sel path { fill: none; stroke: #0f5be8; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .jp-col.jobs li.on { background: #eef3ff; color: #0f5be8; font-weight: 700; }
 
 .jp-col .scroll { position: relative; }

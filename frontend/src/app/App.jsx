@@ -29,7 +29,7 @@ export default function App() {
   const [roadKey, setRoadKey] = useState(0)
   const [loginOpen, setLoginOpen] = useState(false)
   const [starting, setStarting] = useState(false) // 상상로드 시작 모달
-  const [picked, setPicked] = useState(null) // 시작 모달에서 고른 { jobId, tracks }. 바로 이어서 여는 로드맵에만 쓴다
+  const [picked, setPicked] = useState(null) // 시작 모달에서 고른 { jobId, set, data }. 바로 이어서 여는 로드맵에만 쓴다
   // 검색: 홈에서 넘어온 첫 질문(seed)과 최근 대화 목록(대화 단위). 헤더 '검색'을 누르면 시작 화면부터 다시 연다
   const [search, setSearch] = useState({ key: 0, seed: null })
   const [conversations, setConversations] = useState(SAMPLE_CONVERSATIONS)

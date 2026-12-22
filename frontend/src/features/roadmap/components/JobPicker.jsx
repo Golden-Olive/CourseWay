@@ -146,7 +146,12 @@ export default function JobPicker({ fields: rawFields, failed = false, warn = 0,
               {field?.jobs.map((j) => (
                 <li key={j.id} className={j.id === jobId ? 'on' : undefined} onClick={() => setJobId(j.id)} onDoubleClick={() => onPick(j.id)}>
                   {j.name}
-                  {j.id === currentJobId && <span className="cur">현재 직업</span>}
+                  {j.id === jobId && (
+                    <svg className="sel" viewBox="0 0 24 24" role="img" aria-label="선택됨">
+                      <circle cx="12" cy="12" r="12" />
+                      <path d="M7 12.4l3.4 3.4L17 9.2" />
+                    </svg>
+                  )}
                 </li>
               ))}
             </ul>

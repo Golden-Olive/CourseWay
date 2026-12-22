@@ -1,20 +1,16 @@
-// 시작 화면의 추천 결과 (추천 트랙 조합 / 추천 직업 목록).
-// 주의: 아래 두 API는 아직 백엔드에 없다. 응답 형식은 DB job_track_matches 표(backend/db/schema.sql)에 맞춘 제안이며,
-//       title(핵심 요약 제목)과 job.summary(주요 분야)는 그 표에도 없는 값이다.
-//   GET /recommendations/tracks?job=직업이름
-//     → [{ tracks: ['AI응용학과', '빅데이터트랙'], score: 0~1, title, reason }]           추천 순위 순
-//   GET /recommendations/jobs?track1=트랙이름&track2=트랙이름
-//     → [{ job: { code, name, summary }, score: 0~1, title, reason }]                      추천 순위 순
-import { apiGet } from '../../shared/api/client.js'
+// 시작 화면의 추천 카드 (추천 트랙 조합 / 추천 직업 목록). /sangsang 응답을 카드 모양으로 바꾼다.
+//   카드: { id, score: 0~10, reason, ... }. 서버의 score는 1위 대비 비율(1위 = 1.0)이다
+import { getJobSets, getTrackJobs } from './api.js'
 
 const MAX_CARDS = 9
-const MAX_REASON = 85 // 추천 이유는 공백 포함 75~85자. 넘으면 카드에서 넘치지 않게 자른다
 
-const clip = (s) => (s.length > MAX_REASON ? `${s.slice(0, MAX_REASON - 1)}…` : s)
-const toCard = (m) => ({ score: m.score * 10, title: m.title ?? '', reason: clip(m.reason ?? '') })
+// 직업 → 추천 트랙 세트. 분석 전 직업이면 끝날 때까지 기다린다(watch는 getJobSets 참고)
+export const getTrackMatches = async (job, watch) =>
+  (await getJobSets(job, watch))?.sets.slice(0, MAX_CARDS).map((s) => ({ id: s.set, tracks: s.tracks, kind: s.kind, score: s.score * 10, reason: s.reason }))
 
-export const getTrackMatches = async (job) =>
-  (await apiGet('/api/recommendations/tracks', { job })).slice(0, MAX_CARDS).map((m) => ({ ...toCard(m), id: m.tracks.join('+'), tracks: m.tracks }))
-
-export const getJobMatches = async ([track1, track2]) =>
-  (await apiGet('/api/recommendations/jobs', { track1, track2 })).slice(0, MAX_CARDS).map((m) => ({ ...toCard(m), id: m.job.code, job: m.job }))
+// 트랙 세트 → 추천 직업. 처음 고른 세트는 서버가 AI로 이유를 쓰므로, 같은 세트를 겹쳐 요청하지 않도록 요청을 기억한다
+const requests = new Map()
+export const getJobMatches = async (set) => {
+  if (!requests.has(set)) requests.set(set, getTrackJobs(set).catch((e) => (requests.delete(set), Promise.reject(e))))
+  return (await requests.get(set)).jobs.slice(0, MAX_CARDS).map((j) => ({ id: j.code, name: j.job, score: j.score * 10, reason: j.reason }))
+}

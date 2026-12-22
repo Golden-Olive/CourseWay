@@ -1,5 +1,5 @@
-// 이수구분 표시 규칙. 값은 서버(/roadmap 응답의 kinds, backend/input/courses.json 기준)에서 받는다.
-//   kind = { track: 0 | 1 | null, type: '전필' }  (track: 직업 추천 트랙 번호, 교양이거나 추천 트랙 밖이면 null)
+// 이수구분 표시 규칙. 값은 서버 응답(/sangsang/roadmap의 reason 등)에서 만든다(api.js toCatalog).
+//   kind = { track: 0 | 1 | null, type: '전필' }  (track: 고른 세트의 트랙 번호, 교양이거나 추천 트랙 밖이면 null)
 const FILLED = new Set(['전필', '전기'])
 export const isFilled = (type) => FILLED.has(type)
 const MAJOR = new Set(['전필', '전기', '전선'])
