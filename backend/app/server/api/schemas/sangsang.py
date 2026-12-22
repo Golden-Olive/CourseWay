@@ -23,9 +23,16 @@ class EvidenceOut(BaseModel):
 # ======================================================================
 # GET /sangsang/tracks  (트랙으로 시작: 고를 수 있는 것)
 # ======================================================================
+class TrackOptionOut(BaseModel):
+    """/tracks 전용 (다른 응답의 TrackRef는 그대로): 트랙·학과 + 소속"""
+    code: str                 # 트랙 코드 (세트를 고를 때 이 값을 보냄)
+    name: str                 # 트랙·학과 이름
+    group: str                # 소속 학부·단과대 (DB departments.name = input/hansung_depts_tracks.csv group), 모르면 "미분류"
+
+
 class TracksResponse(BaseModel):
-    tracks: list[TrackRef]        # 트랙 (2개를 고름)
-    departments: list[TrackRef]   # 학과 (1개만 고름, 트랙과 같이 못 고름)
+    tracks: list[TrackOptionOut]        # 트랙 (2개를 고름)
+    departments: list[TrackOptionOut]   # 학과 (1개만 고름, 트랙과 같이 못 고름)
 
 
 # ======================================================================

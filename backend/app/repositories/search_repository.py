@@ -30,6 +30,18 @@ class CourseRow:
 
 
 @dataclass(frozen=True)
+class SemesterPick:
+    """학기 일반 추천 후보 (직업·트랙 기준 없이): 교육과정에서 그 학기에 권장된 전공 과목"""
+    name: str
+    credits: int | None
+    semester_no: int                   # 권장 학기 (1~8)
+    department: str                    # 그 학기에 권장하는 학부 (curriculum_courses.department_id)
+    tracks: int                        # 이 과목이 들어 있는 전공 트랙·학과 수 (많을수록 여러 진로에 공통)
+    required: int                      # 그중 전공필수인 트랙 수
+    unlocks: int                       # 이 과목을 선수과목으로 두는 과목 수 (먼저 들어야 뒤가 열림)
+
+
+@dataclass(frozen=True)
 class CourseDetail:
     code: str
     name: str
@@ -74,6 +86,12 @@ class SearchRepository(Protocol):
 
     def track_courses(self, track_name: str) -> list[CourseRow]:
         """트랙 과목 (이수구분, 교육과정 학기)"""
+
+    def semester_picks(self, semester_nos: list[int]) -> list[SemesterPick]:
+        """학기 → 교육과정 권장 전공 과목 (학부별, 트랙 수·전공필수 수·뒤 과목 수 포함)"""
+
+    def jobs_with_roadmap(self, limit: int) -> list[str]:
+        """기본 로드맵이 이미 저장된 직업 이름 (예시 질문용: 바로 답할 수 있는 직업)"""
 
     def course_variants(self, course_name: str) -> list[CourseDetail]:
         """과목 이름으로 과목 정보 (학기, 트랙, 선수 과목) — 이름이 같아도 학수번호가 다르면 따로 (학수번호 순)"""

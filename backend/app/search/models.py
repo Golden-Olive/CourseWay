@@ -16,6 +16,7 @@ class Intent(str, Enum):
     JOB_FINDER = "job_finder"               # 하고 싶은 일 → 직업 추천
     JOB_INFO = "job_info"                   # 직업 정보 (하는 일, 직무, 추천 트랙, 핵심 과목)
     DUTY_INFO = "duty_info"                 # 직무(NCS 세분류) 정보 (능력단위, 관련 과목, 관련 직업)
+    EXTRACURRICULAR = "extracurricular"     # 비교과 프로그램 (직업 기준 추천, 신청 가능, 포인트순)
     KNOWLEDGE = "knowledge"                 # 개념·비교·진로 설명 (CRAG)
     SCHOOL_INFO = "school_info"             # 학교 제도 (웹 검색)
 
@@ -63,7 +64,7 @@ class SearchQuery:
 
 @dataclass
 class Card:
-    type: str                      # semester_courses, roadmap, track_courses, course_info, job_list, job_info, duty_info, choice
+    type: str                      # semester_courses, roadmap, roadmap_building, track_courses, course_info, job_list, job_info, duty_info, program_list, choice
     data: dict
 
 

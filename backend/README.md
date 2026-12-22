@@ -438,3 +438,9 @@ python -m tests.combo_viewer --db --job "SW 개발자" --reset   # 그 직업의
 - `--db`면 직업을 분석하거나 고를 때 직업공통능력 영역 3개 + 영역별 비교과도 같이 보인다 (비교과 API와 같은 계산, 처음이면 AI로 계산해서 저장)
 - 결과 파일: `output/roadmap/직업이름.json`, `output/roadmap/트랙_세트이름.json`
 - 처음 분석하는 직업·처음 만드는 로드맵은 AI 비용이 든다. 끝낼 때는 `Ctrl+C`
+
+### 그래프에서 분석되는 직업 확인
+
+```bash
+python -c "from app.repositories.graph_repository import get_graph, NodeType; g=get_graph(); print(sorted(n.name for n in g.nodes.values() if n.type==NodeType.JOB and (g.duties_of_job(n.name) or g.duties_of_required_units(n.name))))"
+```

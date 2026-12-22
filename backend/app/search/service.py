@@ -81,5 +81,6 @@ class SearchService:
 
     @staticmethod
     def cacheable(answer: SearchAnswer) -> bool:
-        """저장해 둘 만한 답인지 (못 찾은 답은 저장 안 함)"""
-        return answer.route is not Route.NONE
+        """저장해 둘 만한 답인지 (못 찾은 답, 로드맵 만드는 중 답은 저장 안 함)
+        - 만드는 중 답을 저장하면 다 만든 뒤 같은 질문을 다시 물어도 또 "만드는 중"이 나옴"""
+        return answer.route is not Route.NONE and not any(c.type == "roadmap_building" for c in answer.cards)

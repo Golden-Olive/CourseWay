@@ -77,6 +77,10 @@ class ExtracurricularService:
             return self._job_locks.setdefault(job_id, threading.Lock())
 
     # ---------------- 추천 ----------------
+    def list_programs(self) -> list:
+        """비교과 전체 (검색의 신청 가능·포인트순 목록용, AI 없음)"""
+        return self._repo.list_programs()
+
     def recommend(self, job: Job, student_id: str | None = None) -> Extracurricular:
         student = self._student(student_id)
         self.ensure_programs()

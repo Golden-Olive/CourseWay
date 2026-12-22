@@ -1,48 +1,33 @@
 {
-  "_comment": "검색(길부기에게 묻기) 데모용 하드코딩 데이터. conversations는 최근 대화 샘플(대화 하나 = 목록 한 줄, 제목은 첫 질문). answers[].question과 keywords를 고치면 답하는 질문이 바뀐다. keywords를 모두 포함하면 같은 질문으로 본다.",
+  "_comment": "검색(길부기에게 묻기) 데모용 하드코딩 데이터. conversations는 검색 시작 화면·왼쪽 목록에 보여 줄 추천 질문(suggested: 누르면 새 대화로 바로 물음, 제목은 첫 질문). answers[].question과 keywords를 고치면 답하는 질문이 바뀐다. keywords를 모두 포함하면 같은 질문으로 본다.",
   "conversations": [
     {
-      "id": "c1",
-      "group": "오늘",
+      "id": "s1",
+      "group": "추천 질문",
+      "suggested": true,
       "messages": [
         {
-          "question": "웹 개발자가 되고 싶은데, 2학년 때 어떤 과목을 들으면 좋을까?"
+          "question": "인공지능 개발자 로드맵 보여줘"
         }
       ]
     },
     {
-      "id": "c2",
-      "group": "오늘",
+      "id": "s2",
+      "group": "추천 질문",
+      "suggested": true,
       "messages": [
         {
-          "question": "데이터 분석가 로드맵 보여줘"
+          "question": "기계시스템설계 직무는 어떤거야?"
         }
       ]
     },
     {
-      "id": "c3",
-      "group": "지난 7일",
+      "id": "s3",
+      "group": "추천 질문",
+      "suggested": true,
       "messages": [
         {
-          "question": "웹공학 트랙 필수 과목은?"
-        }
-      ]
-    },
-    {
-      "id": "c4",
-      "group": "지난 7일",
-      "messages": [
-        {
-          "question": "캡스톤디자인은 언제 들어요?"
-        }
-      ]
-    },
-    {
-      "id": "c5",
-      "group": "지난 7일",
-      "messages": [
-        {
-          "question": "복수전공 하면 졸업 학점은?"
+          "question": "졸업하려면 몇 학점 들어야 돼?"
         }
       ]
     }

@@ -35,6 +35,7 @@ class IntentParser:
         "- job_finder: 하고 싶은 일·관심사에 맞는 직업 찾기 (예: 게임 만들고 싶어)\n"
         "- job_info: 특정 직업이 하는 일, 필요한 직무·역량 (예: 인공지능 개발자는 무슨 일 해?)\n"
         "- duty_info: NCS 직무(세분류)의 내용, 배우는 것, 관련 과목·직업 (예: 응용SW엔지니어링 직무는 뭐 배워?)\n"
+        "- extracurricular: 비교과 프로그램 추천·찾기 (예: 개발자 준비에 도움 되는 비교과, 지금 신청할 수 있는 비교과, 포인트 많이 주는 비교과)\n"
         "- school_info: 학교 제도·규정 (졸업 학점, 복수전공, 휴학, 장학금 등)\n"
         "- knowledge: 그 밖의 개념·비교·진로 설명 (예: 백엔드와 프론트엔드 차이)\n"
         "값:\n"
@@ -44,8 +45,7 @@ class IntentParser:
         "- 과목·직업 이름은 질문에 나온 그대로 쓸 것 (줄임말이면 줄임말 그대로, 예: 캡디, OS). 앞에 다른 말을 붙이거나 바꾸지 말 것\n"
         "- follow_up: 앞 질문 없이는 뜻이 안 통하는 이어지는 말이면 true (예: \"3학년은요?\", \"선수과목은?\", \"그럼 2학기는?\"). "
         "새 과목·직업·트랙 이름을 직접 말했으면 false\n"
-        "- 이어지는 말이면 intent는 이전 질문 종류를 따를 것\n\n"
-        "이전 질문 종류: {prev_intent}\n"
+        "- intent는 이번 질문만 보고 정할 것 (이전 질문 종류를 따르지 말 것)\n\n"
         "질문: {question}\n"
         '형식: {{"intent": "...", "job": null, "year": null, "term": null, "track": null, "course": null, "duty": null, "interest": null, "follow_up": false}}'
     )
@@ -55,7 +55,7 @@ class IntentParser:
 
     def parse(self, question: str, context: SearchContext) -> SearchQuery:
         try:
-            r = self._llm.chat_json(self.PROMPT.format(prev_intent=context.intent or "없음", question=question))
+            r = self._llm.chat_json(self.PROMPT.format(question=question))
         except Exception as e:
             logger.warning("    [검색] 질문 이해 실패 → knowledge로 처리 (%s)", e)
             r = {}

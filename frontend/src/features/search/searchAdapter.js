@@ -6,6 +6,9 @@
 //   - course    : 과목 정보 (이름이 같아도 학수번호마다 따로: variants)
 //   - jobs      : 직업 추천
 //   - profile   : 직업 정보, 직무 정보 (설명 + 이름표 줄 여러 개 + 과목 칸)
+//   - building  : 로드맵 만드는 중 (화면이 직업 분석 → 1위 세트 로드맵을 실제로 만들고, 다 되면 같은 질문을 다시 물음)
+//   - programs  : 비교과 목록 (직업 기준이면 직업공통능력 영역별 묶음, 아니면 묶음 하나)
+// job({ code, name })이 있는 카드는 '상상로드에서 전체 보기'를 누르면 그 직업을 고른 상태로 상상로드를 연다
 const ROADMAP_LINK = '상상로드에서 전체 보기'
 
 const course = (c) => ({ name: c.name, tag: c.tag || '' })
@@ -17,6 +20,7 @@ function toCard(card) {
       return {
         kind: 'semesters',
         title: d.title,
+        job: d.job,
         link: ROADMAP_LINK,
         semesters: d.semesters.map((s) => ({ term: s.term, courses: s.courses.map(course) })),
       }
@@ -24,9 +28,34 @@ function toCard(card) {
       return {
         kind: 'semesters',
         title: `${d.job.name} 로드맵 · 총 ${d.total_credits}학점`,
+        job: d.job,
         link: ROADMAP_LINK,
         wide: true,
         semesters: d.semesters.map((s) => ({ term: s.term, courses: s.courses.map(course) })),
+      }
+    case 'roadmap_building':
+      return {
+        kind: 'building',
+        title: `${d.job.name} 로드맵`,
+        job: d.job,
+        tracks: d.tracks ?? [],
+        link: ROADMAP_LINK,
+      }
+    case 'program_list':
+      return {
+        kind: 'programs',
+        title: d.title,
+        job: d.job ?? null,
+        link: d.job ? ROADMAP_LINK : '',
+        groups: d.groups.map((g) => ({
+          label: g.label,
+          programs: g.programs.map((p) => ({
+            id: p.id,
+            title: p.title,
+            url: p.url,
+            meta: [p.type, `${p.point}점`, p.applyEnd && `신청 마감 ${p.applyEnd}`].filter(Boolean).join(' · '),
+          })),
+        })),
       }
     case 'track_courses':
       return {
@@ -70,6 +99,7 @@ function toCard(card) {
           { label: '추천 트랙', items: d.tracks },
         ],
         courses: { label: '직업 관련 과목', items: d.courses.map((n) => ({ name: n, tag: '' })) },
+        job: { code: d.code, name: d.name },
         link: ROADMAP_LINK,
       }
     case 'duty_info':
