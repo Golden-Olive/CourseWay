@@ -17,16 +17,44 @@ export function animating(root) {
   })
 }
 
+// 요소의 사각형 (커졌다 작아지는 안내 모션 scale은 빼고 원래 크기 기준: 구멍이 같이 흔들리지 않게)
+const rectOf = (el) => {
+  const b = el.getBoundingClientRect()
+  const s = parseFloat(getComputedStyle(el).scale)
+  if (!s || s === 1 || !isFinite(s)) return b
+  const w = b.width / s, h = b.height / s
+  const l = b.left + (b.width - w) / 2, tp = b.top + (b.height - h) / 2
+  return { left: l, top: tp, right: l + w, bottom: tp + h, width: w, height: h }
+}
+
+// 요소가 화면에 실제로 보이는 부분: 스크롤·잘림(overflow) 조상의 경계와 교집합. 보이는 부분이 없으면 null
+const visibleRect = (el, strict = true) => {
+  const b = rectOf(el)
+  let l = b.left, t = b.top, r = b.right, bt = b.bottom
+  for (let p = el.parentElement; p && p !== document.documentElement; p = p.parentElement) {
+    const cs = getComputedStyle(p)
+    if (cs.overflowX === 'visible' && cs.overflowY === 'visible') continue
+    const q = p.getBoundingClientRect()
+    if (cs.overflowX !== 'visible') { l = Math.max(l, q.left); r = Math.min(r, q.right) }
+    if (cs.overflowY !== 'visible') { t = Math.max(t, q.top); bt = Math.min(bt, q.bottom) }
+  }
+  l = Math.max(l, 0); t = Math.max(t, 0); r = Math.min(r, innerWidth); bt = Math.min(bt, innerHeight)
+  if (r <= l || bt <= t) return null
+  // 잘려서 일부만 보이는 요소는 아예 잡지 않는다 (줄 높이·너비가 2px 넘게 잘리면 제외)
+  if (strict && b.width - (r - l) > 2 || b.height - (bt - t) > 2) return null
+  return { left: l, top: t, right: r, bottom: bt, width: r - l, height: bt - t }
+}
+
 // 비출 곳(CSS 선택자, 배열 가능)의 사각형 목록 [{x,y,w,h}] (정수 좌표).
 //   all: 선택자에 맞는 요소를 전부(기본은 첫 요소) / union: 모두를 하나의 사각형으로 합침 / clip: 이 요소 밖으로 나가지 않게 자른다(모달 안)
-export function measureShapes(sel, { all = false, union = false, clip = null } = {}) {
+export function measureShapes(sel, { all = false, union = false, clip = null, pad: padOpt, visible = false } = {}) {
   const rs = (Array.isArray(sel) ? sel : [sel])
     .flatMap((q) => (all ? [...document.querySelectorAll(q)] : [document.querySelector(q)]))
     .filter(Boolean)
-    .map((el) => el.getBoundingClientRect())
-    .filter((r) => r.width > 0 && r.height > 0)
+    .map((el) => (visible ? visibleRect(el, visible !== 'clip') : rectOf(el)))
+    .filter((r) => r && r.width > 0 && r.height > 0)
   if (!rs.length) return []
-  const pad = remPx() * 0.35
+  const pad = padOpt ?? remPx() * 0.5
   const c = clip ? document.querySelector(clip)?.getBoundingClientRect() : null
   const L = c ? c.left : 0, T = c ? c.top : 0, R = c ? c.right : innerWidth, B = c ? c.bottom : innerHeight
   const mk = (l, t, r, b) => {
@@ -85,13 +113,34 @@ export function measureRoad() {
   return [{ poly: pts.map(([x, y]) => [Math.round(Math.min(Math.max(x, 0), W)), Math.round(Math.min(Math.max(y, 0), H))]) }]
 }
 
+// 겹치는 직사각형들을 겹침 없는 직사각형들로 합친다. evenodd에서는 겹친 곳이 도로 어두워져서
+//   (이웃한 과목 줄끼리, 덧붙인 구멍끼리 여백이 겹치면 그 부분이 가려진다) 먼저 합집합으로 만든다.
+const mergeRects = (rects) => {
+  const rs = rects.filter((r) => r.w > 0 && r.h > 0)
+  if (rs.length < 2) return rs
+  const ys = [...new Set(rs.flatMap((r) => [r.y, r.y + r.h]))].sort((a, b) => a - b)
+  const bands = []
+  for (let k = 0; k < ys.length - 1; k++) {
+    const y0 = ys[k], y1 = ys[k + 1]
+    const iv = rs.filter((r) => r.y <= y0 && r.y + r.h >= y1).map((r) => [r.x, r.x + r.w]).sort((a, b) => a[0] - b[0])
+    const m = []
+    for (const [a, b] of iv) {
+      if (m.length && a <= m[m.length - 1][1]) m[m.length - 1][1] = Math.max(m[m.length - 1][1], b)
+      else m.push([a, b])
+    }
+    const key = m.map((q) => q.join(',')).join(';')
+    const last = bands[bands.length - 1]
+    if (last && last.key === key && last.y1 === y0) last.y1 = y1
+    else if (m.length) bands.push({ key, m, y0, y1 })
+  }
+  return bands.flatMap((b) => b.m.map(([a, c]) => ({ x: a, y: b.y0, w: c - a, h: b.y1 - b.y0 })))
+}
+
 // 화면 전체 사각형에서 구멍마다 직사각형 부분 경로를 빼는 clip-path (evenodd)
 const toPath = (list) => {
   let d = `M0 0H${innerWidth}V${innerHeight}H0Z`
-  for (const r of list) {
-    if (r.poly) d += `M${r.poly.map(([x, y]) => `${x} ${y}`).join('L')}Z`
-    else d += `M${r.x} ${r.y}H${r.x + r.w}V${r.y + r.h}H${r.x}Z`
-  }
+  for (const r of list.filter((q) => q.poly)) d += `M${r.poly.map(([x, y]) => `${x} ${y}`).join('L')}Z`
+  for (const r of mergeRects(list.filter((q) => !q.poly))) d += `M${r.x} ${r.y}H${r.x + r.w}V${r.y + r.h}H${r.x}Z`
   return `path(evenodd, '${d}')`
 }
 
@@ -121,8 +170,9 @@ export default function Spotlight({ measure, hold = false, onBox }) {
           last.current = str
           if (ob && !list.length) ob(null)
           else if (ob) {
-            const xs = list.flatMap((q) => (q.poly ? q.poly.map((p) => p[0]) : [q.x, q.x + q.w]))
-            const ys = list.flatMap((q) => (q.poly ? q.poly.map((p) => p[1]) : [q.y, q.y + q.h]))
+            const real = list.filter((q) => !q.ghost) // 덧붙인 구멍(ghost)은 안내 박스 자리 계산에서 뺀다
+            const xs = real.flatMap((q) => (q.poly ? q.poly.map((p) => p[0]) : [q.x, q.x + q.w]))
+            const ys = real.flatMap((q) => (q.poly ? q.poly.map((p) => p[1]) : [q.y, q.y + q.h]))
             const l = Math.min(...xs), t = Math.min(...ys), r = Math.max(...xs), b = Math.max(...ys)
             ob({ x: l, y: t, w: r - l, h: b - t })
           }
