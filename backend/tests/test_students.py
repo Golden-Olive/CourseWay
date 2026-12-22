@@ -1,4 +1,4 @@
-"""학생 API(POST /students/courses, POST /students/login) 테스트 (DB 없이, 임시 JSON 파일로)
+"""학생 API(POST /students/courses, POST /students/login, GET /students/me) 테스트 (DB 없이, 임시 JSON 파일과 가짜 계정 저장소로)
 
 실행 (backend 폴더에서):
     courseway-venv\\Scripts\\python.exe -m unittest tests.test_students -v
@@ -7,12 +7,14 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from fastapi.testclient import TestClient
 
 from app.main import app
 from app.repositories.student_repository import JsonStudentRepository
-from app.server.api.deps import get_student_repository
+from app.server.api.deps import get_account_repository, get_student_repository
+from tests.auth_helpers import FakeAccountRepository, auth_header, patch_jwt_env
 
 
 def _course(code, name, credits, status="이수", category="전공필수"):
@@ -94,6 +96,7 @@ class JsonStudentRepositoryTest(StudentTestBase):
 class StudentApiTest(StudentTestBase):
     def setUp(self):
         super().setUp()
+        patch_jwt_env(self)
         app.dependency_overrides[get_student_repository] = lambda: self.repo
         self.client = TestClient(app)
 
@@ -101,8 +104,10 @@ class StudentApiTest(StudentTestBase):
         app.dependency_overrides.clear()
         super().tearDown()
 
-    def _post(self, json=None):
-        return self.client.post("/students/courses", json=json)
+    def _post(self, json=None, as_student="2471001"):
+        sid = (json or {}).get("studentId") if as_student == "same" else as_student
+        headers = auth_header(sid) if isinstance(sid, str) and sid else {}
+        return self.client.post("/students/courses", json=json, headers=headers)
 
     def test_ok(self):
         r = self._post({"studentId": "2471001"})
@@ -115,13 +120,26 @@ class StudentApiTest(StudentTestBase):
                          {"code": "A1", "name": "과목1", "credits": 3, "category": "전공필수", "inProgress": False})
 
     def test_in_progress_flag(self):
-        body = self._post({"studentId": "2471002"}).json()
+        body = self._post({"studentId": "2471002"}, as_student="2471002").json()
         self.assertTrue(body["semesters"][0]["courses"][0]["inProgress"])
 
     def test_unknown_student_404(self):
-        r = self._post({"studentId": "9999999"})
+        r = self._post({"studentId": "9999999"}, as_student="9999999")
         self.assertEqual(r.status_code, 404)
         self.assertEqual(r.json()["detail"], "학생을 찾을 수 없습니다: 9999999")
+
+    def test_no_token_401(self):
+        r = self._post({"studentId": "2471001"}, as_student=None)
+        self.assertEqual(r.status_code, 401)
+        self.assertEqual(r.headers.get("www-authenticate"), "Bearer")
+
+    def test_bad_token_401(self):
+        r = self.client.post("/students/courses", json={"studentId": "2471001"},
+                             headers={"Authorization": "Bearer not-a-jwt"})
+        self.assertEqual(r.status_code, 401)
+
+    def test_other_student_403(self):
+        self.assertEqual(self._post({"studentId": "2471002"}, as_student="2471001").status_code, 403)
 
     def test_bad_body_422(self):
         self.assertEqual(self._post({}).status_code, 422)                      # studentId 없음
@@ -137,7 +155,10 @@ class StudentApiTest(StudentTestBase):
 class LoginApiTest(StudentTestBase):
     def setUp(self):
         super().setUp()
+        patch_jwt_env(self)
+        self.accounts = FakeAccountRepository(["2471001", "2471002", "2471003"])
         app.dependency_overrides[get_student_repository] = lambda: self.repo
+        app.dependency_overrides[get_account_repository] = lambda: self.accounts
         self.client = TestClient(app)
 
     def tearDown(self):
@@ -147,14 +168,32 @@ class LoginApiTest(StudentTestBase):
     def _login(self, student_id, password="test1234"):
         return self.client.post("/students/login", json={"studentId": student_id, "password": password})
 
+    PROFILE_2471003 = {
+        "studentId": "2471003", "name": "사아자", "department": "IT공과대학",
+        "grade": 4, "semester": 2, "finishedAll": True,
+        "tracks": {"first": "빅데이터트랙", "second": "웹공학트랙"},
+    }
+
     def test_ok(self):
         r = self._login("2471003")
         self.assertEqual(r.status_code, 200)
-        self.assertEqual(r.json(), {
-            "studentId": "2471003", "name": "사아자", "department": "IT공과대학",
-            "grade": 4, "semester": 2, "finishedAll": True,
-            "tracks": {"first": "빅데이터트랙", "second": "웹공학트랙"},
-        })
+        body = r.json()
+        token = body.pop("accessToken")
+        self.assertEqual(body, {**self.PROFILE_2471003, "tokenType": "bearer", "expiresIn": 7200})
+        self.assertEqual(self.accounts.logins, ["2471003"])
+
+        me = self.client.get("/students/me", headers={"Authorization": f"Bearer {token}"})
+        self.assertEqual(me.status_code, 200)
+        self.assertEqual(me.json(), self.PROFILE_2471003)
+
+    def test_token_unlocks_own_courses(self):
+        token = self._login("2471001").json()["accessToken"]
+        r = self.client.post("/students/courses", json={"studentId": "2471001"},
+                             headers={"Authorization": f"Bearer {token}"})
+        self.assertEqual(r.status_code, 200)
+
+    def test_me_without_token_401(self):
+        self.assertEqual(self.client.get("/students/me").status_code, 401)
 
     def test_department_student_has_no_tracks(self):
         body = self._login("2471002").json()
@@ -162,8 +201,14 @@ class LoginApiTest(StudentTestBase):
         self.assertEqual((body["grade"], body["semester"]), (1, 1))
 
     def test_wrong_password_or_unknown_401(self):
-        self.assertEqual(self._login("2471001", "wrong").status_code, 401)
-        self.assertEqual(self._login("9999999").status_code, 401)
+        wrong, unknown = self._login("2471001", "wrong"), self._login("9999999")
+        self.assertEqual((wrong.status_code, unknown.status_code), (401, 401))
+        self.assertEqual(wrong.json(), unknown.json())          # 어느 쪽이 틀렸는지 같은 메시지
+        self.assertEqual(self.accounts.logins, [])
+
+    def test_missing_jwt_secret_503(self):
+        with mock.patch("app.auth.tokens.load_env_value", return_value=""):   # .env에도 없다고 가정
+            self.assertEqual(self._login("2471001").status_code, 503)
 
     def test_bad_body_422(self):
         self.assertEqual(self.client.post("/students/login", json={"studentId": "2471001"}).status_code, 422)

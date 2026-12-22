@@ -135,6 +135,37 @@ python -m app.competency_import
 | `roadmap_ncs_competencies`   | 로드맵에 담은 능력 (`source` = `job` / `track_set`)         |
 | `roadmap_programs`           | 로드맵에 담은 비교과 (`competency_id` = 추천 근거 능력)     |
 
+### 가상 학생·직무분석 적재 (`app/user_import`)
+
+`input/students_fake.json`(학생 4명)과 `input/job_analysis_fake.json`(같은 학생의 직무분석)으로 사용자 표를 채운다. 학생 API(`/students/*`, `POST /roadmap`)는 이 표를 읽는다.
+
+먼저 `track_import`(전공 코드 → `tracks`), `course_import`(학수번호 → `courses`), `program_import`(비교과 이름 → `programs`)를 실행해 둔다. 전공 코드가 `tracks`에 없으면 적재가 멈춘다. 과목·비교과는 없으면 연결만 비워 둔다(`course_id`, `program_id` NULL).
+
+```bash
+python -m app.user_import
+```
+
+| 옵션                   | 설명                                                                  |
+| ---------------------- | --------------------------------------------------------------------- |
+| `--dry-run`            | DB에 연결하지 않고 개수와 검증 결과만 출력                            |
+| `--students 경로`      | 다른 학생 JSON 파일을 읽음                                            |
+| `--job-analysis 경로`  | 다른 직무분석 JSON 파일을 읽음                                        |
+| `--password-env 이름`  | 초기 비밀번호를 이 환경변수에서 읽음 (기본은 데모 비밀번호 `test1234`) |
+| `--reset-password`     | 이미 있는 사용자의 비밀번호도 초기 비밀번호로 바꿈                    |
+
+- 학번(`users.login_id`) 기준으로 갱신·추가하고, 그 학생의 자식 표는 지우고 다시 넣는다. 여러 번 실행해도 결과가 같다
+- 비밀번호는 scrypt 해시로만 저장한다. 이미 있는 사용자의 비밀번호는 `--reset-password` 없이는 건드리지 않는다
+- 졸업요건 현황(`graduation_requirements`)은 이수 과목에서 계산되는 값이라 저장하지 않는다
+
+| 테이블 (개인정보)                                                  | 내용                                       |
+| ------------------------------------------------------------------ | ------------------------------------------ |
+| `users`, `user_tracks`, `user_completed_courses`                   | 계정(비밀번호 해시)·전공·이수 과목·성적    |
+| `user_certificates`, `user_programs`                               | 자격증, 비교과 이수 이력                   |
+| `user_job_analyses`, `user_competencies`, `user_competency_courses` | 직무분석 요약, 직무 역량과 근거 과목       |
+| `user_common_competencies`                                         | 공통 역량                                  |
+| `user_company_matches`, `user_company_requirements`, `user_company_courses` | 추천 기업, 역량 요구 수준, 추천 과목 |
+| `companies`                                                        | 기업 공개 정보 (개인정보 아님)             |
+
 ## 지식 그래프 구축 (`app/graph`)
 
 ### 준비

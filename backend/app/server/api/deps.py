@@ -2,9 +2,11 @@
 
 - 저장소는 app/repositories/roadmap_repository.py의 create_roadmap_repository에서 받음
   (DB 저장소가 아직 없으면 로드맵 API는 503)
-- 학생 저장소(/students API)는 backend/input/students_fake.json을 읽음 (파일 문제면 503)
+- 학생·계정 저장소(/students API)는 DB(users, user_*)를 읽음 (DB 접속 정보가 없으면 503)
+  데이터는 python -m app.user_import 로 미리 적재
+- 로그인한 학생(get_current_student_id)은 Authorization: Bearer <JWT>로 확인 (없거나 틀리면 401, JWT_SECRET이 없으면 503)
 - 과목 이수구분·설명(로드맵 API)은 backend/input/courses.json을 읽음 (파일 문제면 503)
-- 직무분석 저장소(/students/job-analysis API)는 backend/input/job_analysis_fake.json을 읽음 (파일 문제면 503)
+- 직무분석 저장소(/students/job-analysis API)도 DB를 읽음 (DB 접속 정보가 없으면 503)
 - 직업별 필요한 직무 저장소(/roadmap/duties API)는 DB를 읽음 (배치가 미리 저장, 표가 없으면 빈 목록)
 - CRAG 파이프라인은 /crag API가 처음 호출될 때 만들어짐
   (그래서 OpenAI 키가 없어도 서버는 켜지고, 로드맵 API는 동작함)
@@ -15,14 +17,17 @@
 from functools import lru_cache
 
 from fastapi import Depends, HTTPException
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from ...crag.pipeline import CRAGPipeline
 from ...crag.run import build_pipeline
-from app.helpers.config import COURSES_JSON, JOB_ANALYSIS_JSON, STUDENTS_JSON
-from app.repositories.job_analysis_repository import JobAnalysisRepository, JsonJobAnalysisRepository
+from app.auth.tokens import AuthConfigError, InvalidTokenError, decode_access_token
+from app.helpers.config import COURSES_JSON
+from app.repositories.job_analysis_repository import DbJobAnalysisRepository, JobAnalysisRepository
 from app.repositories.roadmap_repository import RoadmapRepository, create_roadmap_repository
 from app.repositories.course_catalog import CourseCatalog, JsonCourseCatalog
-from app.repositories.student_repository import JsonStudentRepository, StudentRepository
+from app.repositories.student_repository import DbStudentRepository, StudentRepository
+from app.repositories.user_account_repository import DbUserAccountRepository, UserAccountRepository
 from ..services.build_service import RoadmapBuildService
 from app.search import CachedSearchService, build_search_service
 from app.search.crag_bridge import build_evidence_source
@@ -42,15 +47,59 @@ def get_repository() -> RoadmapRepository:
 
 
 @lru_cache
+def _db_engine():
+    from app.repositories.roadmap_repository import create_db_engine
+    return create_db_engine()
+
+
+@lru_cache
 def _student_repository() -> StudentRepository:
-    return JsonStudentRepository(STUDENTS_JSON)
+    return DbStudentRepository(_db_engine())
 
 
 def get_student_repository() -> StudentRepository:
     try:
         return _student_repository()
-    except (FileNotFoundError, ValueError, KeyError) as e:     # 파일이 없거나 JSON 형식이 틀림
-        raise HTTPException(status_code=503, detail=f"학생 데이터를 읽을 수 없습니다: {e}")
+    except RuntimeError as e:          # 예: backend/.env에 DB 접속 정보가 없음
+        raise HTTPException(status_code=503, detail=str(e))
+
+
+@lru_cache
+def _account_repository() -> UserAccountRepository:
+    return DbUserAccountRepository(_db_engine())
+
+
+def get_account_repository() -> UserAccountRepository:
+    try:
+        return _account_repository()
+    except RuntimeError as e:
+        raise HTTPException(status_code=503, detail=str(e))
+
+
+# ======================================================================
+# 로그인한 학생
+#   - Authorization: Bearer <토큰> 헤더의 JWT를 검증하고 학번을 돌려줌
+#   - 헤더가 없거나, 위조·만료된 토큰이면 401 (어느 쪽인지 자세히 알려 주지 않음)
+# ======================================================================
+_bearer = HTTPBearer(auto_error=False)
+_UNAUTHORIZED = {"WWW-Authenticate": "Bearer"}
+
+
+def get_current_student_id(credentials: HTTPAuthorizationCredentials | None = Depends(_bearer)) -> str:
+    if credentials is None or credentials.scheme.lower() != "bearer":
+        raise HTTPException(status_code=401, detail="로그인이 필요합니다", headers=_UNAUTHORIZED)
+    try:
+        return decode_access_token(credentials.credentials)
+    except InvalidTokenError:
+        raise HTTPException(status_code=401, detail="로그인이 만료되었거나 올바르지 않습니다", headers=_UNAUTHORIZED)
+    except AuthConfigError as e:
+        raise HTTPException(status_code=503, detail=str(e))
+
+
+def ensure_own(requested_id: str, current_id: str):
+    """본문으로 받은 학번이 로그인한 학생 본인이 아니면 403"""
+    if requested_id != current_id:
+        raise HTTPException(status_code=403, detail="본인 정보만 조회할 수 있습니다")
 
 
 @lru_cache
@@ -73,14 +122,14 @@ def get_service(
 
 @lru_cache
 def _job_analysis_repository() -> JobAnalysisRepository:
-    return JsonJobAnalysisRepository(JOB_ANALYSIS_JSON)
+    return DbJobAnalysisRepository(_db_engine())
 
 
 def get_job_analysis_repository() -> JobAnalysisRepository:
     try:
         return _job_analysis_repository()
-    except (FileNotFoundError, ValueError, KeyError) as e:     # 파일이 없거나 JSON 형식이 틀림
-        raise HTTPException(status_code=503, detail=f"직무분석 데이터를 읽을 수 없습니다: {e}")
+    except RuntimeError as e:          # 예: backend/.env에 DB 접속 정보가 없음
+        raise HTTPException(status_code=503, detail=str(e))
 
 
 @lru_cache

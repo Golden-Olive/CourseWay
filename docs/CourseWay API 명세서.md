@@ -283,7 +283,9 @@
 | `POST /students/job-analysis` 본문 `{"studentId"}`      | 200 역량·기업 분석     | 데이터 없음 404          |
 
 - 학번은 주소에 넣지 않고 본문으로 보낸다 (문자열만, 숫자·빈 문자열은 422)
-- 데이터: `input/students_fake.json` (DB 없이 동작)
+- 데이터: DB `users`, `user_*` 표 (`python -m app.user_import`로 `input/students_fake.json`, `input/job_analysis_fake.json`을 적재)
+- 가상 학생의 초기 비밀번호는 `test1234` (DB에는 해시로만 저장)
+- 아이디가 없는 경우와 비밀번호가 틀린 경우는 같은 401 메시지로 응답한다
 
 응답 예시: `POST /students/login`
 
