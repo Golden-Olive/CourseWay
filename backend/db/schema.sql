@@ -198,6 +198,71 @@ CREATE TABLE duty_courses (
     CONSTRAINT fk_duty_courses_course FOREIGN KEY (course_id) REFERENCES courses (id)    ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='직무별 관련 과목';
 
+-- 직무 공통 능력 (NCS 직업기초능력: 영역 → 하위능력 → 요소, 추천·연결은 하위능력 단위)
+
+CREATE TABLE ncs_competency_areas (
+    id    TINYINT UNSIGNED AUTO_INCREMENT PRIMARY KEY COMMENT '영역 ID',
+    code  CHAR(4) NOT NULL COMMENT '영역코드 (0001)',
+    name  VARCHAR(30) NOT NULL COMMENT '영역명 (의사소통능력)',
+    UNIQUE KEY uq_ncs_competency_areas_code (code),
+    UNIQUE KEY uq_ncs_competency_areas_name (name)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='직무 공통 능력 영역';
+
+CREATE TABLE ncs_competencies (
+    id           SMALLINT UNSIGNED AUTO_INCREMENT PRIMARY KEY COMMENT '하위능력 ID',
+    area_id      TINYINT UNSIGNED NOT NULL COMMENT '영역 ID',
+    code         CHAR(6) NOT NULL COMMENT '하위능력코드 (000101)',
+    name         VARCHAR(30) NOT NULL COMMENT '하위능력명 (문서소통능력)',
+    description  VARCHAR(300) NOT NULL COMMENT '하위능력 설명',
+    UNIQUE KEY uq_ncs_competencies_code (code),
+    UNIQUE KEY uq_ncs_competencies_name (name),
+    KEY idx_ncs_competencies_area (area_id),
+    CONSTRAINT fk_ncs_competencies_area FOREIGN KEY (area_id) REFERENCES ncs_competency_areas (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='직무 공통 능력 (하위능력, 추천·비교과 연결 단위)';
+
+CREATE TABLE ncs_competency_elements (
+    id             SMALLINT UNSIGNED AUTO_INCREMENT PRIMARY KEY COMMENT '요소 ID',
+    competency_id  SMALLINT UNSIGNED NOT NULL COMMENT '하위능력 ID',
+    code           VARCHAR(20) NOT NULL COMMENT '요소코드 원문 (00010101_26v1)',
+    name           VARCHAR(30) NOT NULL COMMENT '요소명 (문서이해능력)',
+    UNIQUE KEY uq_ncs_competency_elements_code (code),
+    UNIQUE KEY uq_ncs_competency_elements_name (competency_id, name),
+    CONSTRAINT fk_ncs_competency_elements_competency FOREIGN KEY (competency_id) REFERENCES ncs_competencies (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='직무 공통 능력 요소';
+
+CREATE TABLE job_ncs_competencies (
+    job_id           SMALLINT UNSIGNED NOT NULL COMMENT '직업 ID',
+    competency_id    SMALLINT UNSIGNED NOT NULL COMMENT '하위능력 ID',
+    score            DECIMAL(5,4) NOT NULL COMMENT '직업 선택 → 이 능력의 추천 점수 (0~1)' CHECK (score BETWEEN 0 AND 1),
+    competency_rank  SMALLINT UNSIGNED NOT NULL COMMENT '이 직업에서 능력 추천 순위 (1부터)' CHECK (competency_rank >= 1),
+    reason           TEXT COMMENT '추천 이유',
+    updated_at       DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '계산일시',
+    PRIMARY KEY (job_id, competency_id),
+    UNIQUE KEY uq_job_ncs_competencies_rank (job_id, competency_rank),
+    KEY idx_job_ncs_competencies_competency (competency_id),
+    CONSTRAINT fk_job_ncs_competencies_job        FOREIGN KEY (job_id)        REFERENCES jobs (id)             ON DELETE CASCADE,
+    CONSTRAINT fk_job_ncs_competencies_competency FOREIGN KEY (competency_id) REFERENCES ncs_competencies (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='직업 → 직무 공통 능력 추천 (직업을 먼저 고른 경우)';
+
+CREATE TABLE track_set_ncs_competencies (
+    id               INT UNSIGNED AUTO_INCREMENT PRIMARY KEY COMMENT '추천 ID',
+    track1_id        SMALLINT UNSIGNED NOT NULL COMMENT '트랙 2개면 작은 쪽 트랙 ID, 학과 1개면 학과 (tracks.kind = 학과)',
+    track2_id        SMALLINT UNSIGNED COMMENT '트랙 2개면 큰 쪽 트랙 ID, 학과 1개면 NULL',
+    track2_key       SMALLINT UNSIGNED AS (IFNULL(track2_id, 0)) VIRTUAL COMMENT '중복 방지용 (학과 1개는 0)',
+    competency_id    SMALLINT UNSIGNED NOT NULL COMMENT '하위능력 ID',
+    score            DECIMAL(5,4) NOT NULL COMMENT '트랙 세트·학과 선택 → 이 능력의 추천 점수 (0~1)' CHECK (score BETWEEN 0 AND 1),
+    competency_rank  SMALLINT UNSIGNED NOT NULL COMMENT '이 트랙 세트·학과에서 능력 추천 순위 (1부터)' CHECK (competency_rank >= 1),
+    reason           TEXT COMMENT '추천 이유',
+    updated_at       DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '계산일시',
+    UNIQUE KEY uq_track_set_ncs_competencies_set (track1_id, track2_key, competency_id),
+    UNIQUE KEY uq_track_set_ncs_competencies_rank (track1_id, track2_key, competency_rank),
+    KEY idx_track_set_ncs_competencies_competency (competency_id),
+    CONSTRAINT chk_track_set_ncs_competencies_order CHECK (track1_id < track2_id),
+    CONSTRAINT fk_track_set_ncs_competencies_track1     FOREIGN KEY (track1_id)     REFERENCES tracks (id)           ON DELETE CASCADE,
+    CONSTRAINT fk_track_set_ncs_competencies_track2     FOREIGN KEY (track2_id)     REFERENCES tracks (id)           ON DELETE CASCADE,
+    CONSTRAINT fk_track_set_ncs_competencies_competency FOREIGN KEY (competency_id) REFERENCES ncs_competencies (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='트랙 세트·학과 → 직무 공통 능력 추천 (트랙 세트·학과를 먼저 고른 경우)';
+
 -- 사용자
 
 CREATE TABLE users (
@@ -272,6 +337,18 @@ CREATE TABLE roadmap_courses (
     CONSTRAINT fk_roadmap_courses_course  FOREIGN KEY (course_id)  REFERENCES courses (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='로드맵에 담은 과목';
 
+CREATE TABLE roadmap_ncs_competencies (
+    roadmap_id     BIGINT UNSIGNED NOT NULL COMMENT '로드맵 ID',
+    competency_id  SMALLINT UNSIGNED NOT NULL COMMENT '하위능력 ID',
+    source         VARCHAR(10) NOT NULL COMMENT '추천 출처: 직업(job) / 트랙 세트·학과(track_set)' CHECK (source IN ('job', 'track_set')),
+    sort_order     SMALLINT NOT NULL DEFAULT 0 COMMENT '표시 순서',
+    added_at       DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '추가일시',
+    PRIMARY KEY (roadmap_id, competency_id),
+    KEY idx_roadmap_ncs_competencies_competency (competency_id),
+    CONSTRAINT fk_roadmap_ncs_competencies_roadmap    FOREIGN KEY (roadmap_id)    REFERENCES roadmaps (id) ON DELETE CASCADE,
+    CONSTRAINT fk_roadmap_ncs_competencies_competency FOREIGN KEY (competency_id) REFERENCES ncs_competencies (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='로드맵에 담은 직무 공통 능력';
+
 -- 비교과
 
 CREATE TABLE programs (
@@ -311,3 +388,28 @@ CREATE TABLE program_competencies (
     KEY idx_program_competencies_score (competency, score),
     CONSTRAINT fk_program_competencies_program FOREIGN KEY (program_id) REFERENCES programs (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='프로그램별 핵심역량 점수';
+
+CREATE TABLE program_ncs_competencies (
+    program_id     INT UNSIGNED NOT NULL COMMENT '프로그램 ID',
+    competency_id  SMALLINT UNSIGNED NOT NULL COMMENT '하위능력 ID',
+    score          DECIMAL(5,4) NOT NULL COMMENT '이 프로그램이 능력을 기르는 정도 (0~1)' CHECK (score BETWEEN 0 AND 1),
+    reason         TEXT COMMENT '연결 이유',
+    updated_at     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '계산일시',
+    PRIMARY KEY (program_id, competency_id),
+    KEY idx_program_ncs_competencies_score (competency_id, score),
+    CONSTRAINT fk_program_ncs_competencies_program    FOREIGN KEY (program_id)    REFERENCES programs (id)         ON DELETE CASCADE,
+    CONSTRAINT fk_program_ncs_competencies_competency FOREIGN KEY (competency_id) REFERENCES ncs_competencies (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='비교과 프로그램 ↔ 직무 공통 능력';
+
+CREATE TABLE roadmap_programs (
+    roadmap_id     BIGINT UNSIGNED NOT NULL COMMENT '로드맵 ID',
+    program_id     INT UNSIGNED NOT NULL COMMENT '프로그램 ID',
+    competency_id  SMALLINT UNSIGNED COMMENT '추천 근거 하위능력 ID, 직접 담았으면 NULL',
+    added_at       DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '추가일시',
+    PRIMARY KEY (roadmap_id, program_id),
+    KEY idx_roadmap_programs_program (program_id),
+    KEY idx_roadmap_programs_competency (competency_id),
+    CONSTRAINT fk_roadmap_programs_roadmap    FOREIGN KEY (roadmap_id)    REFERENCES roadmaps (id)         ON DELETE CASCADE,
+    CONSTRAINT fk_roadmap_programs_program    FOREIGN KEY (program_id)    REFERENCES programs (id)         ON DELETE CASCADE,
+    CONSTRAINT fk_roadmap_programs_competency FOREIGN KEY (competency_id) REFERENCES ncs_competencies (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='로드맵에 담은 비교과 프로그램';
