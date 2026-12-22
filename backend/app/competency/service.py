@@ -27,6 +27,7 @@ class Extracurricular:
     job: str
     total: int
     goal: int
+    done_count: int
     abilities: list[AbilityPick]
     done_ids: set[int] = field(default_factory=set)
 
@@ -86,6 +87,7 @@ class ExtracurricularService:
             done_ids = {p.id for p in programs if p.id in student.done_ids or normalize_title(p.title) in student.done_titles}
         return Extracurricular(job=job.name, total=student.total if student else 0,
                                goal=student.goal if student else DEFAULT_GOAL,
+                               done_count=student.done_count if student else 0,
                                abilities=abilities, done_ids=done_ids)
 
     def _student(self, student_id: str | None) -> StudentPrograms | None:

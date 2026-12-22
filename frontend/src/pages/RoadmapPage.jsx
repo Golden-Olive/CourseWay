@@ -199,7 +199,7 @@ export default function RoadmapPage({ user, picked }) {
     }
   }, [job?.id, guest, user?.studentId]) // eslint-disable-line react-hooks/exhaustive-deps
   const extraAbilities = extra?.abilities ?? []
-  const extraDone = new Set(extraAbilities.flatMap((a) => a.programs.filter((p) => p.done).map((p) => p.id))).size
+  const extraDone = extra?.doneCount ?? 0   // 이수한 비교과 수 (서버가 셈, 추천 목록에 없는 것도 포함 → 취득 점수와 맞음)
   const flashTimer = useRef(null)
   const goAbility = (id) => {
     const left = leftRef.current

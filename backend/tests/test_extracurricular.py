@@ -88,7 +88,7 @@ class FakeStudents:
     def get(self, student_id):
         if student_id != "1":
             return None
-        return StudentPrograms(done_ids=frozenset({3}), done_titles=frozenset({"수학클리닉"}), total=90, goal=800)
+        return StudentPrograms(done_ids=frozenset({3}), done_titles=frozenset({"수학클리닉"}), done_count=5, total=90, goal=800)
 
 
 def make_service(llm=None, students=None):
@@ -167,7 +167,7 @@ class ServiceTest(unittest.TestCase):
     def test_student_done_and_total(self):
         service, _, _ = make_service(students=FakeStudents())
         result = service.recommend(Job(id="NG1", name="인공지능 개발자"), "1")
-        self.assertEqual((result.total, result.goal), (90, 800))
+        self.assertEqual((result.total, result.goal, result.done_count), (90, 800, 5))
         self.assertEqual(result.done_ids, {3, 4})                               # 3: 번호로, 4(수학 클리닉): 이름으로
         with self.assertRaises(StudentNotFound):
             service.recommend(Job(id="NG1", name="인공지능 개발자"), "nobody")
@@ -206,11 +206,11 @@ class ApiTest(unittest.TestCase):
 
     def test_token_gives_own_record(self):
         guest = self.client.get("/extracurricular", params={"job": "인공지능 개발자"}).json()
-        self.assertEqual(guest["total"], 0)
+        self.assertEqual((guest["total"], guest["doneCount"]), (0, 0))
         self.assertFalse(any(p["done"] for a in guest["abilities"] for p in a["programs"]))
         res = self.client.get("/extracurricular", params={"job": "인공지능 개발자"}, headers=auth_header("1"))
         self.assertEqual(res.status_code, 200)
-        self.assertEqual(res.json()["total"], 90)
+        self.assertEqual((res.json()["total"], res.json()["doneCount"]), (90, 5))   # 개수는 목록 밖 이수까지
         done = {p["id"] for a in res.json()["abilities"] for p in a["programs"] if p["done"]}
         self.assertEqual(done, {3})                                              # 화면 3칸에 나온 것 중 이수한 것
         other = self.client.get("/extracurricular", params={"job": "인공지능 개발자", "studentId": "1"}).json()

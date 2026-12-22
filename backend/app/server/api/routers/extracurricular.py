@@ -43,7 +43,7 @@ def get_extracurricular(
     except StudentNotFound:
         raise HTTPException(status_code=404, detail="학생 정보를 찾을 수 없습니다")
     return ExtracurricularResponse(
-        job=result.job, total=result.total, goal=result.goal,
+        job=result.job, total=result.total, goal=result.goal, doneCount=result.done_count,
         abilities=[AbilityOut(
             id=a.area_code, name=a.area_name, score=round(a.score, 4), competency=a.competency, reason=a.reason,
             programs=[ProgramOut(

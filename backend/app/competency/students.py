@@ -3,6 +3,7 @@
 - 학생은 로그인 토큰의 학번(users.login_id)으로 찾음 (주소나 본문으로 학번을 받지 않음)
 - 이수 완료(done): user_programs.completed인 프로그램
   * program_id가 있으면 번호로, 없으면 이름(공백 빼고 소문자)으로 맞춤
+- 이수 개수(done_count): 이수 완료 프로그램 수 (추천 목록에 없는 것도 포함)
 - 취득 점수(total): 이수 완료 프로그램 포인트 합
 - 목표 점수(goal): 졸업 기준 비교과 포인트 800 (DB에 졸업요건을 저장하지 않아서 상수)
 """
@@ -36,6 +37,7 @@ class DbStudentPrograms:
         return StudentPrograms(
             done_ids=frozenset(r.program_id for r in rows if r.program_id is not None),
             done_titles=frozenset(normalize_title(r.name) for r in rows),
+            done_count=len(rows),
             total=sum(int(r.points or 0) for r in rows),
             goal=DEFAULT_GOAL,
         )

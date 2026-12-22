@@ -29,10 +29,11 @@ class ExtracurricularResponse(BaseModel):
     job: str
     total: int = Field(description="취득 비교과 점수 (이수 완료 포인트 합, 로그인 안 했으면 0)")
     goal: int = Field(description="목표 비교과 점수 (졸업 기준)")
+    doneCount: int = Field(description="이수 완료한 비교과 수 (추천 목록에 없는 것도 포함, 로그인 안 했으면 0)")
     abilities: list[AbilityOut]
 
     model_config = {"json_schema_extra": {"example": {
-        "job": "인공지능 개발자", "total": 40, "goal": 800,
+        "job": "인공지능 개발자", "total": 40, "goal": 800, "doneCount": 2,
         "abilities": [{"id": "0007", "name": "디지털능력", "score": 0.95, "competency": "디지털활용능력",
                        "reason": "AI 모델 개발과 데이터 처리에 디지털 도구를 늘 써요.",
                        "programs": [{"id": 14019, "title": "D-School", "point": 30, "done": False,

@@ -53,5 +53,6 @@ class AbilityPick:
 class StudentPrograms:
     done_ids: frozenset[int]               # 이수한 프로그램 번호 (user_programs.program_id, 이름이 같아 연결된 것)
     done_titles: frozenset[str]            # 이수한 프로그램 이름 (비교용으로 공백 빼고 소문자, 번호가 없을 때 대신 씀)
+    done_count: int                        # 이수한 프로그램 수 (추천 목록에 없는 것도 포함)
     total: int                             # 이수한 프로그램 포인트 합
     goal: int                              # 졸업 기준 비교과 포인트
