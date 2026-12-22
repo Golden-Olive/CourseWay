@@ -1,89 +1,253 @@
 # CourseWay API 명세서
-## 로드맵 API
 
-| 상태     | 요청                                                           | 응답                                                                       |
-| -------- | -------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| 비로그인 | `GET /roadmap?job=직업이름`                                    | 전 학기를 DB 기본 로드맵으로                                               |
-| 로그인   | `POST /roadmap` 본문 `{"studentId": "학번", "job": "직업이름"}` | 들은 학기는 `input/students_fake.json` 과목 그대로, 그 뒤 학기는 DB 로드맵 |
+- 서버: `http://localhost:8000` (`backend/`에서 `uvicorn app.main:app --reload --port 8000`), 전체 목록과 직접 호출은 `/docs`
+- 응답 예시의 값은 모양을 보여 주기 위한 것이다 (실제 값은 DB·분석 결과에 따라 다름)
 
-- 이미 들은 과목은 남은 학기에서 빼고, 지난 학기에 배치됐지만 듣지 않은 과목은 넣지 않는다
-- 학기의 `taken`으로 들은 학기인지 구분한다. 직무(`ncs_coverage`)와 추천 트랙(`tracks`)은 DB 값이다
-- 분석하지 않은 직업이면 둘 다 분석을 시작하고 202를 준다
+## 공통 규칙
 
-## 직업별 필요한 직무 API
+| 상태 | 뜻 |
+| --- | --- |
+| 200 | 정상 |
+| 202 | 직업 분석 중 `{"job", "status", "detail"}` — 뒤에서 분석을 시작했다 (약 45초). 상태 API가 `ready`면 같은 요청을 다시 보낸다 |
+| 400 | 잘못된 값 (예: 트랙 세트 규칙 위반) |
+| 401 | 로그인 실패 |
+| 404 | 없는 직업·학생 |
+| 422 | 필수 값 빠짐 (FastAPI 기본 검증 오류) |
+| 503 | 서버 준비 불가 (DB 접속 정보·OpenAI 키·그래프 파일이 없음). 서버는 켜지고 해당 API만 503 |
 
-| 상태         | 요청                                 | 응답                                                                              |
-| ------------ | ------------------------------------ | --------------------------------------------------------------------------------- |
-| 공통         | `GET /roadmap/duties?job=직업이름`   | `{"job": "직업이름", "duties": [{"code", "name", "title_count"}]}` 대표 직무 순서 |
-| 저장 전      | `GET /roadmap/duties?job=직업이름`   | 200, `duties`는 빈 목록 (표가 없거나 아직 저장하지 않음, 서버는 안 깨짐)           |
-| 없는 직업    | `GET /roadmap/duties?job=없는직업`   | 404 `{"detail": "직업을 찾을 수 없습니다: 없는직업"}`                             |
-| 직업 빠짐    | `GET /roadmap/duties`                | 422 FastAPI 기본 검증 오류                                                        |
-| DB 설정 없음 | `GET /roadmap/duties?job=직업이름`   | 503 `backend/.env`에 DB 접속 정보가 없음                                          |
+- 분석 상태 `status`: `ready`(끝남) / `processing`(분석 중) / `failed`(실패, 다시 요청하면 다시 시도) / `not_started`
+- 직업 분석은 직업마다 한 번만 한다. 미리 해 두면(`python -m app.data_pipeline --warm`) 202 없이 바로 온다
 
-응답 예시
+## API 목록
+
+| 화면 | 요청 | 하는 일 |
+| --- | --- | --- |
+| 상상로드: 직업으로 시작 | `GET /sangsang/job/sets?job=` | 직무 + 트랙 세트 추천 (+ 이유) |
+| 상상로드: 트랙으로 시작 | `GET /sangsang/tracks` | 고를 수 있는 트랙·학과 |
+| 상상로드: 트랙으로 시작 | `GET /sangsang/track/jobs?set=` | 직업 추천 (+ 이유) |
+| 상상로드: 공통 | `GET /sangsang/roadmap?job=&set=` | 고른 세트의 8학기 로드맵 |
+| 상상로드: 공통 | `GET /sangsang/job/status?job=` | 직업 분석 상태 |
+| 로드맵 (기본) | `GET /roadmap?job=` | 1위 트랙 세트 로드맵 + 직무 커버율 |
+| 로드맵 (로그인) | `POST /roadmap` | 들은 학기는 학생 기록, 남은 학기는 로드맵 |
+| 로드맵 | `GET /roadmap/status?job=` | 직업 분석 상태 |
+| 로드맵 | `GET /roadmap/semester?job=&semester=` | 한 학기 과목 + 과목별 관련 직무 |
+| 로드맵 | `GET /roadmap/duties?job=` | 직업에 필요한 직무 |
+| 직업 선택 | `GET /fields` | 직업 분야 + 분야별 직업 |
+| 학생 | `POST /students/login` | 로그인 |
+| 학생 | `POST /students/courses` | 들은 과목 (학기별) |
+| 학생 | `POST /students/job-analysis` | 직무 분석 (역량·기업) |
+| 검색 | `POST /search` | 질문 → 답변 + 카드 |
+| 개발용 | `GET /crag?question=` | CRAG 근거 확인 |
+| 개발용 | `GET /health` | 서버 확인 `{"status": "ok"}` |
+
+## 상상로드 API (`/sangsang`)
+
+직업으로 시작하거나 트랙으로 시작해서 로드맵을 받는다. 로드맵은 요청이 올 때 만들고 저장하며, 같은 요청은 저장한 것을 준다.
+
+| 요청 | 정상 | 그 밖 |
+| --- | --- | --- |
+| `GET /sangsang/job/sets?job=SW 개발자` | 200 직무 + 세트 전부 | 분석 전 202, 없는 직업 404 |
+| `GET /sangsang/tracks` | 200 트랙·학과 목록 | |
+| `GET /sangsang/track/jobs?set=V021,V022` | 200 추천 직업 전부 | 세트 규칙 위반 400 |
+| `GET /sangsang/roadmap?job=SW 개발자&set=V021,V022` | 200 로드맵 | 분석 전 202, 세트 규칙 위반 400, 없는 직업 404 |
+| `GET /sangsang/job/status?job=SW 개발자` | 200 `{"job", "status", "detail"}` | 없는 직업 404 |
+
+- `set`: 트랙 코드를 쉼표로 잇는다. 트랙 2개 또는 학과 1개만 된다 (예: `V021,V022`, 학과는 `Y050`). 순서는 상관없다
+- `set` 값은 `/job/sets`의 `sets[].set`, `/tracks`의 `code`를 그대로 쓴다. 로드맵 요청의 `job`은 `/track/jobs`의 `jobs[].job`을 그대로 쓴다
+- `score`: 1위 대비 비율 (1위 = 1.0). `reason`: 공백 포함 65~80자
+- 로드맵을 처음 만들 때는 빈 학기 채우기(웹 검색 + AI) 때문에 수십 초 걸릴 수 있다. `cached: true`면 저장돼 있던 것이다
+- 처음 고른 트랙 세트는 직업 추천 이유를 AI로 쓰느라 몇 초 걸리고, 두 번째부터는 저장한 것을 준다
+
+응답 예시: `GET /sangsang/job/sets?job=SW 개발자`
 
 ```json
 {
   "job": "SW 개발자",
-  "duties": [
-    {"code": "20010201", "name": "SW아키텍처", "title_count": 5},
-    {"code": "20010202", "name": "응용SW엔지니어링", "title_count": 5},
-    {"code": "20010208", "name": "시스템SW엔지니어링", "title_count": 4}
+  "code": "NG0166",
+  "duties": [{"code": "20010202", "name": "응용SW엔지니어링", "relevance": 100.0}],
+  "sets": [
+    {
+      "set": "V021,V022",
+      "rank": 1,
+      "kind": "트랙",
+      "tracks": [{"code": "V021", "name": "모바일소프트웨어트랙"}, {"code": "V022", "name": "빅데이터트랙"}],
+      "score": 1.0,
+      "reason": "65~80자 추천 이유",
+      "evidence": [{"track": "빅데이터트랙", "course_code": "V020038", "course_name": "기업연계 SW캡스톤디자인",
+                    "isu_type": "전필", "weight": 1.0, "duties": ["응용SW엔지니어링"]}],
+      "missing_courses": ["데이터베이스"],
+      "roadmap_saved": false
+    }
   ]
 }
 ```
 
-- 로그인 여부와 상관없이 같은 값이다. 진로로드맵 옆에 "이 직업에 필요한 직무"로 보여 준다
-- 로드맵 API(`GET /roadmap?job=`)와 같은 직업 이름을 그대로 넘기면 된다
-- 값은 배치가 미리 DB에 저장한 것을 읽기만 한다. 계산·AI 호출이 없다
-- 로드맵 API 코드(`routers/roadmap.py`)는 건드리지 않고 파일을 따로 두었다
+- `kind`: `트랙`(트랙 2개) / `학과`(학과 1개, `tracks`가 1개)
+- `missing_courses`: 직업 관련 과목 중 이 세트에 없는 과목. `roadmap_saved`: 누르면 바로 오는지
 
-### 데이터 출처
+응답 예시: `GET /sangsang/tracks`
 
-- `backend/input/ncs_job_titles_map.csv`: NCS 직책(원래직책명)마다 직업코드와 세분류(직무)를 이어 둔 표
-- 한 직업에 같은 직무의 직책이 여러 개 묶여 있으면 그 직무가 대표 직무다
-  - `title_count` = 그 직업으로 묶인 그 직무의 직책 수, 많은 순서로 정렬 (같으면 세분류 코드 순서)
-- AI를 부르지 않아서 비용이 없다
-- 현재 결과: 직업 181개, 직업-직무 연결 542개, 직업당 1~9개 (평균 3개), 직무가 1개뿐인 직업 25개
-
-### 저장 (backend 폴더에서)
-
-| 목적                     | 명령                                                     |
-| ------------------------ | -------------------------------------------------------- |
-| 확인용 파일만 만들기     | `python -m app.run_pipeline --only duties`               |
-| DB에도 저장              | `python -m app.run_pipeline --only duties --save-duties` |
-| 표 만들기 SQL(제안) 보기 | `python -m app.batch.job_duty_list --show-ddl`           |
-| 테스트                   | `python -m unittest tests.test_job_duty_list -v`         |
-
-- 전체 파이프라인 순서: graph → jobs → base → duties → index → batch
-- 확인용 파일: `backend/output/job_duties/job_duties.csv` (엑셀), `job_duties.json` (직업별로 묶음)
-- DB에 저장하려면 `jobs`(job_import)와 `ncs_duties`(base_data)가 먼저 들어 있어야 한다. 없는 건 건너뛰고 경고로 알려 준다
-- 직업마다 지우고 다시 넣어서 여러 번 실행해도 결과가 같다
-
-### DB 표 (제안, 팀원이 만들 예정)
-
-```sql
-CREATE TABLE job_required_duties (
-    job_id       SMALLINT UNSIGNED NOT NULL COMMENT '직업 ID',
-    duty_id      INT UNSIGNED NOT NULL COMMENT '직무 ID',
-    title_count  SMALLINT UNSIGNED NOT NULL DEFAULT 1 COMMENT '이 직업으로 묶인 NCS 직책 수 (많을수록 대표 직무)',
-    sort_order   SMALLINT NOT NULL DEFAULT 0 COMMENT '표시 순서',
-    PRIMARY KEY (job_id, duty_id),
-    KEY idx_job_required_duties_duty (duty_id),
-    CONSTRAINT fk_job_required_duties_job  FOREIGN KEY (job_id)  REFERENCES jobs (id)       ON DELETE CASCADE,
-    CONSTRAINT fk_job_required_duties_duty FOREIGN KEY (duty_id) REFERENCES ncs_duties (id) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='직업에 필요한 직무 (NCS 직책 매핑)';
+```json
+{
+  "tracks": [{"code": "V021", "name": "모바일소프트웨어트랙"}, {"code": "V022", "name": "빅데이터트랙"}],
+  "departments": [{"code": "Y050", "name": "미래모빌리티학과"}]
+}
 ```
 
-- 표 이름이 바뀌면 `job_required_duty_repository.py`의 `TABLE` 한 줄만 바꾸면 된다
-- 배치 분석 결과 표 `job_duties`와 섞지 않는다. 배치는 `job_duties`에 행이 있으면 "분석 끝난 직업"으로 보고 과목 연결·로드맵 만들기를 건너뛰기 때문이다
+응답 예시: `GET /sangsang/track/jobs?set=V036,V042`
 
-### 관련 파일
+```json
+{
+  "set": "V036,V042",
+  "tracks": [{"code": "V036", "name": "기계시스템디자인트랙"}, {"code": "V042", "name": "사물인터넷트랙"}],
+  "jobs": [{"rank": 1, "job": "기계설계 엔지니어", "code": "NG0046", "score": 1.0, "reason": "65~80자 추천 이유", "evidence": []}]
+}
+```
 
-| 단계   | 하는 일                                     | 파일                                                                        |
-| ------ | ------------------------------------------- | --------------------------------------------------------------------------- |
-| 읽기   | NCS 매핑 파일에서 직업별 직무를 모으고 정렬 | `backend/app/repositories/ncs_files.py` (`load_job_duties`)                 |
-| 배치   | 확인용 파일 만들기, `--save`면 DB 저장      | `backend/app/batch/job_duty_list.py`                                        |
-| DB     | 저장(`save_all`), 읽기(`list_for_job`)      | `backend/app/repositories/job_required_duty_repository.py`                  |
-| API    | `GET /roadmap/duties?job=직업이름`          | `backend/app/server/api/routers/job_duties.py`, `schemas/job_duties.py`     |
-| 테스트 | 목록·저장·읽기·파일·API (MySQL 없이 SQLite) | `backend/tests/test_job_duty_list.py`                                       |
+응답 예시: `GET /sangsang/roadmap?job=SW 개발자&set=V021,V022`
+
+```json
+{
+  "job": "SW 개발자",
+  "set": "V021,V022",
+  "tracks": [{"code": "V021", "name": "모바일소프트웨어트랙"}, {"code": "V022", "name": "빅데이터트랙"}],
+  "total_credits": 124,
+  "semesters": [
+    {"semester": "1-1", "credits": 14, "courses": [{"code": "REQ0312", "name": "영어커뮤니케이션 독해/작문 Ⅱ", "credit": 2, "reason": "교양필수"}]}
+  ],
+  "cached": false,
+  "stored": true
+}
+```
+
+- `semesters`: 1-1 ~ 4-2 8개 (빈 학기는 `courses`가 빈 배열)
+- 과목 `reason`: `직업 관련`, `교양필수`, `○○트랙 전필`, `○○트랙 전기`, `선수: 과목이름`, `○○트랙 전선`, `웹 보충`(빈 학기 채우기)
+- `stored: false`: 만들기만 하고 저장하지 못함 (세트를 DB에 붙이지 못한 경우)
+
+## 로드맵 API (`/roadmap`)
+
+| 요청 | 정상 | 그 밖 |
+| --- | --- | --- |
+| `GET /roadmap?job=SW 개발자` | 200 로드맵 | 분석 전 202, 없는 직업 404 |
+| `POST /roadmap` 본문 `{"studentId": "학번", "job": "SW 개발자"}` | 200 로드맵 (들은 학기는 학생 기록) | 분석 전 202, 없는 학생·직업 404 |
+| `GET /roadmap/status?job=SW 개발자` | 200 `{"job", "status", "detail"}` | 없는 직업 404 |
+| `GET /roadmap/semester?job=SW 개발자&semester=2-2` | 200 그 학기 과목 + 관련 직무 | 없는 직업 404, 학기 형식 틀림 422 |
+| `GET /roadmap/duties?job=SW 개발자` | 200 필요한 직무 (분석 전이면 빈 배열) | 없는 직업 404 |
+
+- 로드맵 = 1위 트랙 세트 로드맵이다. 미리 만들어 두지 않으므로 처음 요청이면 그 자리에서 만들고 저장한다 (처음 한 번은 수십 초)
+- 로그인 로드맵: 들은 학기는 학생 기록 그대로(`taken: true`), 남은 학기는 로드맵에서 이미 들은 과목을 뺀다
+
+응답 예시: `GET /roadmap?job=SW 개발자`
+
+```json
+{
+  "job": "SW 개발자",
+  "tracks": ["모바일소프트웨어트랙", "빅데이터트랙"],
+  "semesters": [
+    {"semester": "1-1", "credits": 14, "taken": false, "courses": [
+      {"id": "V020038", "name": "기업연계 SW캡스톤디자인", "credit": 3, "required": true, "relevance": "high",
+       "kinds": [{"track": 0, "type": "전필"}], "description": "과목 설명", "category": null, "in_progress": false}]}
+  ],
+  "ncs_coverage": {"covered": 2, "total": 3, "duties": ["응용SW엔지니어링", "SW아키텍처"], "missing": ["시스템SW엔지니어링"]}
+}
+```
+
+- `relevance`: 직업과의 관련도 `high` / `mid` / `low` / `none` (화면 강조용)
+- `kinds[].track`: 추천 트랙 번호 (0 = 1트랙, 1 = 2트랙, 교양·트랙 밖이면 null)
+
+응답 예시: `GET /roadmap/semester?job=SW 개발자&semester=2-2`
+
+```json
+{
+  "job": "SW 개발자",
+  "semester": "2-2",
+  "courses": [{"id": "V020001", "name": "자료구조", "credit": 3, "required": true, "ncs_units": ["자료구조 설계"],
+               "duties": [{"name": "응용SW엔지니어링", "selected": true, "ncs_unit": "자료구조 설계", "relevance": 0.8,
+                           "source": "graph", "status": "verified"}]}]
+}
+```
+
+응답 예시: `GET /roadmap/duties?job=SW 개발자`
+
+```json
+{"job": "SW 개발자", "duties": [{"code": "20010202", "name": "응용SW엔지니어링", "relevance": 100.0}]}
+```
+
+## 직업 분야 API (`/fields`)
+
+`GET /fields` → 200
+
+```json
+[{"id": 1, "slug": "20", "name": "정보통신", "description": null, "jobs": [{"code": "NG0166", "name": "SW 개발자"}]}]
+```
+
+- `slug`: NCS 대분류 코드 (프론트가 색·아이콘을 고를 때 씀)
+
+## 학생 API (`/students`)
+
+| 요청 | 정상 | 그 밖 |
+| --- | --- | --- |
+| `POST /students/login` 본문 `{"studentId", "password"}` | 200 학생 정보 | 아이디·비밀번호 틀림 401 |
+| `POST /students/courses` 본문 `{"studentId"}` | 200 들은 과목 (학기순) | 없는 학생 404 |
+| `POST /students/job-analysis` 본문 `{"studentId"}` | 200 역량·기업 분석 | 데이터 없음 404 |
+
+- 학번은 주소에 넣지 않고 본문으로 보낸다 (문자열만, 숫자·빈 문자열은 422)
+- 데이터: `input/students_fake.json` (DB 없이 동작)
+
+응답 예시: `POST /students/login`
+
+```json
+{"studentId": "2471256", "name": "홍길동", "department": "IT공과대학", "grade": 3, "semester": 1, "finishedAll": false,
+ "tracks": {"first": "모바일소프트웨어트랙", "second": "빅데이터트랙"}}
+```
+
+응답 예시: `POST /students/courses`
+
+```json
+{"studentId": "2471256", "name": "홍길동", "semesters": [
+  {"semester": "1-1", "courses": [{"code": "V020001", "name": "자료구조", "credits": 3, "category": "전공필수", "inProgress": false}]}]}
+```
+
+응답 예시: `POST /students/job-analysis` (주요 칸)
+
+```json
+{
+  "studentId": "2471256",
+  "profile": {"name": "홍길동", "status": "2학년 2학기까지 이수", "majors": ["모바일소프트웨어트랙"], "summary": "요약"},
+  "competencies": [{"id": "c1", "ncsCode": "20010202", "name": "응용SW엔지니어링", "level": 60, "grid": [0, 1], "evidenceCourses": ["V020001"]}],
+  "commonCompetencies": [{"id": "k1", "name": "문제해결능력", "level": 70, "evidence": ""}],
+  "ownedCertificates": [],
+  "companies": [{"id": "co1", "name": "회사", "role": "추천 직무", "industry": "IT", "website": "https://…", "description": "설명",
+                 "pick": true, "certificates": [], "advice": "조언", "requirements": [{"id": "c1", "required": 80}],
+                 "recommendedCourses": [{"code": "V020038", "name": "기업연계 SW캡스톤디자인", "semester": "4-1"}], "nextSteps": []}]
+}
+```
+
+## 검색 API (`/search`)
+
+`POST /search` 본문 `{"question": "웹 개발자 2학년 때 뭐 들어?", "context": null}` → 200 (DB·OpenAI 키가 없으면 503)
+
+```json
+{
+  "answer": "답변 문장",
+  "text": [{"t": "답변 ", "em": false}, {"t": "강조", "em": true}],
+  "highlights": ["강조"],
+  "cards": [{"type": "semester_courses", "data": {}}],
+  "follow_ups": ["3학년은요?"],
+  "sources": [{"kind": "db", "title": "웹 개발자 기본 로드맵", "url": ""}],
+  "route": "db",
+  "context": {"intent": "semester_courses", "job": "웹 개발자", "year": 2, "term": null, "track": null, "course": null, "duty": null},
+  "timings": {"total": 1200},
+  "inherited": {}
+}
+```
+
+- 이어 묻기: 응답의 `context`를 다음 요청에 그대로 넣는다 (예: "3학년은요?")
+- `cards[].type`: `semester_courses`, `roadmap`, `track_courses`, `course_info`, `job_list`, `job_info`, `duty_info`, `choice`
+- `route`: `db`, `graph`, `graph_web`, `web`, `llm`(AI 일반 지식), `none`
+- 직업 로드맵 질문인데 저장된 로드맵이 없으면 추천 트랙 세트 + 이유로 답한다 (검색은 로드맵을 만들지 않음)
+
+## 개발용
+
+- `GET /crag?question=백엔드 개발자` → `{"question", "action": "CORRECT|AMBIGUOUS|INCORRECT", "web_query", "documents": [{"source", "content", "url", "score"}], "answer"}` (OpenAI 키 필요)
+- `GET /health` → `{"status": "ok"}`

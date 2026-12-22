@@ -170,34 +170,25 @@ python -m app.graph.run_all --only assign_fields              # 파이프라인�
 - `work/`: `chunks.parquet`, `candidates*.parquet`, 임베딩과 judge·verify 캐시 등 중간 산출물
 - `viz/`: 개발용 그래프 뷰어가 읽는 `graph.json` (아래 `viz_export`로 생성)
 
-## 로드맵 배치 (`app/batch`)
+## 직업 분석 미리 하기 (warm, 선택) (`app/batch/build_links.py`)
 
-직업마다 직무 → 과목(CRAG) → 기본 로드맵을 만들어 DB에 저장하고, 결과를 JSON 파일로 남긴다.
-DB 만들기, 직업 적재, 지식 그래프 구축을 먼저 한 뒤 `backend/` 폴더에서 실행한다.
+직업마다 직무 → 과목(CRAG) → 트랙 세트 + 추천 이유를 미리 분석해 DB에 저장한다. 로드맵은 만들지 않는다 (요청 때 실시간).
+안 돌려도 화면·API에서 직업을 처음 고를 때 똑같이 분석한다 (직업 1개 약 45초, 한 번 분석하면 저장해서 다음부터 바로). 미리 해 두면 그 기다림이 없다.
 
 ```bash
-python -m app.batch.build_links --job "UI/UX 개발자"   # 테스트: 직업 1개
+python -m app.batch.build_links --job "UI/UX 개발자"   # 직업 1개
 python -m app.batch.build_links --graph-only          # 그래프에 있는 직업 전부
-python -m app.batch.build_links                       # DB의 직업 전부
+python -m app.batch.build_links                       # DB의 직업 전부 (181개면 약 2시간 15분, AI 비용 발생)
 ```
 
-- 이미 분석한 직업은 CRAG를 다시 돌리지 않고 로드맵만 다시 저장한다
-- 처음부터 다시 분석하려면 `mysql < db/schema.sql` → `python -m app.job_import --no-llm` 후 실행한다
+- 이미 분석한 직업·직무는 다시 돌리지 않는다
+- 처음부터 다시 분석하려면 `mysql < db/schema.sql` → 데이터 사전 준비(`python -m app.data_pipeline --from jobs`) 후 실행한다
 
 ### 결과
 
-- DB: `job_duties`, `duty_courses`, `roadmaps`, `roadmap_courses`, `job_tracks`
+- DB: `job_duties`(직무 찾자마자), `duty_courses`, `job_track_matches`(트랙 세트·학과 전부 + 이유 + 근거)
+- 로드맵(`roadmaps`, `roadmap_courses`)은 세트를 고르는 요청이 올 때만 저장된다
 - 파일: `output/roadmap/직업이름.json` (직업마다 1개, `/` 같은 글자는 `_`로 바뀜)
-  - 직무 → 과목, 추천 트랙, 학기별 로드맵, CRAG 근거(판정, 웹 검색어, 근거 목록)
-
-### 웹에서 보기
-
-```bash
-start tests/roadmap_viewer.html
-```
-
-- 브라우저가 열리면 "파일 선택" → `output/roadmap/직업이름.json` 선택 (여러 개 가능)
-- 서버·DB 없이 파일만 읽는다
 
 ## API 서버 (FastAPI, 8000)
 
@@ -215,7 +206,7 @@ uvicorn app.main:app --reload --port 8000
 - `--reload`는 코드를 고치면 서버를 자동으로 다시 켠다.
 - 서버는 이 터미널이 켜져 있는 동안만 돌아간다. 끌 때는 `Ctrl+C`.
 - 로그인(`POST /students/login`)은 `input/students_fake.json`만 읽으므로 DB 없이도 된다.
-- 로드맵·분야(`/roadmap`, `/fields`)는 DB가, CRAG(`/crag`)는 `.env`의 `OPENAI_API_KEY`가, 검색(`/search`)은 둘 다 필요하다. `.env`에 DB 접속 정보나 키가 없어도 서버는 켜지고, 해당 API만 503을 돌려준다.
+- 로드맵·분야(`/roadmap`, `/fields`)는 DB가, CRAG(`/crag`)는 `.env`의 `OPENAI_API_KEY`가, 검색(`/search`)·상상로드(`/sangsang`)는 둘 다 필요하다. API 목록과 응답은 `docs/CourseWay API 명세서.md`. `.env`에 DB 접속 정보나 키가 없어도 서버는 켜지고, 해당 API만 503을 돌려준다.
 - 프론트엔드(`frontend`)는 따로 `npm run dev`로 켠다 (5173)
 - 검색 기능은 `python -m app.search.index_build`로 검색 색인(`output/search_index`)을 먼저 만들어 두면 오타·줄임말 검색이 더 잘 된다 (없어도 동작)
 
@@ -246,32 +237,48 @@ python -m http.server 8100         # 정적 파일 서버 켜기
 | `index.html` | 개요. 왼쪽부터 트랙, 과목 / 통합 영역 / 능력단위, 세분류, 직업 순으로 고정 배치. 능력단위를 클릭하면 요소가 펼쳐지고, 다시 클릭하면 접힌다 |
 | `ego.html`   | 상세. 과목·직업·능력단위 하나를 중심으로 과목→요소 판정(점수·근거)까지 그린다. 개요의 상세 패널에서 "상세 그래프 열기"로 들어간다          |
 
-## 최종 전체 파이프라인 실행 (`app/run_pipeline.py`)
+## 데이터 사전 준비 파이프라인 (`app/data_pipeline.py`)
 
-지식그래프 만들기 → 직업 목록 넣기 → 로드맵 배치 순서로 실행.
-DB를 만든 뒤(명령어 위에) `backend/` 폴더에서 실행.
-`backend/` 폴더에서 실행한다. 결과는 DB와 `output/roadmap/직업이름.json`에 저장되고, `start tests/roadmap_viewer.html`로 볼 수 있다.
+지식그래프 → 직업 목록 → 기본 데이터 → 직무 목록 파일 → 검색 색인을 차례로 만든다. 로드맵은 여기서 만들지 않는다 (요청 때 실시간).
+DB를 만든 뒤(위 "DB 만들기") `backend/` 폴더에서 실행한다.
 
 ```bash
-python -m app.run_pipeline                                 # 전체: input 전체 그래프 → 직업 전부 → 로드맵 전부
-python -m app.run_pipeline --test                          # 테스트: 시험 그래프(과목 30개) → 그 그래프에 있는 직업만
-python -m app.run_pipeline --test --job "인공지능 개발자"   # 테스트: 직업 1개
-python -m app.run_pipeline --test --sample 5            # 테스트: 랜덤 직업 1개
-python -m app.run_pipeline --only batch --sample 5        # 지식그래프 생성 없이 로드맵 생성만
+python -m app.data_pipeline --warm              # 전부: 지식그래프 → 데이터 저장 → 직업 전부 미리 분석 (warm)
+python -m app.data_pipeline                     # warm 빼고: 지식그래프 → 데이터 저장
+python -m app.data_pipeline --from jobs --warm  # 지식그래프 빼고: 데이터 저장 → 직업 전부 미리 분석 (warm)
+python -m app.data_pipeline --from jobs         # 지식그래프·warm 빼고: 데이터 저장만
 ```
 
-| 옵션                                            | 설명                                                                  |
-| ----------------------------------------------- | --------------------------------------------------------------------- |
-| `--test`                                        | 테스트 모드: `run_all --test`, 배치는 `--job`이 없으면 `--graph-only` |
-| `--job`, `--graph-only`, `--finder`, `--linker` | 배치 단계에 그대로 넘김                                               |
-| `--from 단계`                                   | 이 단계부터 끝까지 (`graph`, `jobs`, `batch`)                         |
-| `--only 단계`                                   | 이 단계 하나만                                                        |
-| `--yes`                                         | 지식그래프 단계의 확인 질문(y/N)을 하지 않음                          |
-| `--dry-run`                                     | 실행할 명령만 보여 주고 끝                                            |
+| 옵션 | 설명 |
+| --- | --- |
+| `--warm` | 마지막에 직업 분석 미리 하기 (선택, AI 비용·시간이 큼) |
+| `--test` | 테스트 모드: 시험 그래프(과목 30개), base·index 건너뜀, warm은 그 그래프에 있는 직업만 |
+| `--job`, `--sample N`, `--seed`, `--graph-only`, `--finder`, `--linker` | warm 단계에 그대로 넘김 |
+| `--from 단계` | 이 단계부터 끝까지 (`graph`, `jobs`, `base`, `duties`, `index`, `warm`) |
+| `--only 단계` | 이 단계 하나만 (예: `--only warm --job "SW 개발자"`) |
+| `--yes` | 지식그래프 단계의 확인 질문(y/N)을 하지 않음 |
+| `--dry-run` | 실행할 명령만 보여 주고 끝 |
 
-- 단계: `app.graph.run_all` → `app.job_import --no-llm` → `app.batch.build_links`
+- 단계: `app.graph.run_all` → `app.job_import --no-llm` → `app.batch.base_data` → `app.batch.job_duty_list` → `app.search.index_build` → (선택) `app.batch.build_links`
 - 전체 그래프는 input의 모든 과목을 LLM으로 판단해서 비용·시간이 크다 (그래프 단계에서 비용을 보여 주고 y/N을 묻는다)
 - 한 단계가 실패하면 거기서 멈추고, 다시 시작할 `--from` 명령을 알려 준다
-- 이미 분석한 직업은 CRAG를 다시 돌리지 않고 로드맵만 다시 저장한다. 처음부터 다시 하려면 먼저 `mysql < db/schema.sql`
-- `--dry-run`을 붙이면 실행할 명령만 보여 준다
-  `--seed 42`를 붙이면 랜덤 5개가 매번 같다 (예: `--sample 5 --seed 42`)준다
+- warm을 안 해도 된다: 직업을 처음 고를 때 그 자리에서 분석하고(약 45초) 저장한다. warm을 해 뒀으면 저장된 것을 바로 쓴다
+
+## 로드맵 테스트 화면 (`tests/combo_viewer.py`, 개발용)
+
+직업으로 시작 / 트랙으로 시작 → 트랙 세트·직업 추천(+ 이유) → 로드맵까지 실제 코드(상상로드 서비스)로 돌려서 브라우저로 본다.
+데이터 사전 준비를 한 뒤 `backend/` 폴더에서 실행하면 브라우저가 열린다 (http://localhost:8300).
+
+```bash
+python -m tests.combo_viewer --db              # 실제 DB에 저장 (API 서버와 같은 데이터)
+python -m tests.combo_viewer --db --no-fill    # 빈 학기 채우기(웹 + AI) 없이 (빠르고 비용 적음)
+python -m tests.combo_viewer                   # DB 없이 그래프 + 테스트 폴더(output/track_combos_test)에만 저장
+python -m tests.combo_viewer --db --job "SW 개발자" --reset   # 그 직업의 세트·로드맵을 지우고 다시
+```
+
+- 처음에 "직업으로 시작" / "트랙으로 시작"을 고른다
+  - 직업으로 시작: 직업 → 직무·과목 → 트랙 세트 + 이유 → 세트를 누르면 로드맵
+  - 트랙으로 시작: 트랙 2개 또는 학과 1개 → 직업 추천 + 이유 → 직업을 누르면 로드맵
+- 단계마다 걸린 시간이 카드로 보이고, 로드맵이 저장된 것인지 방금 만든 것인지 표시된다
+- 결과 파일: `output/roadmap/직업이름.json`, `output/roadmap/트랙_세트이름.json`
+- 처음 분석하는 직업·처음 만드는 로드맵은 AI 비용이 든다. 끝낼 때는 `Ctrl+C`
