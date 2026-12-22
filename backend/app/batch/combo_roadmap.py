@@ -50,7 +50,7 @@ class ComboRoadmapBuilder:
                  composer: RoadmapComposer | None = None, planner: RoadmapPlanner | None = None,
                  filler: SemesterFillStrategy | None = None, base_data: BaseDataWriter | None = None):
         self._repo = repo
-        self._base_data = base_data                 # DB 저장소일 때만 (저장 직전에 빈 학기 채우기로 들어간 과목을 DB에 넣음)
+        self._base_data = base_data                 # DB 저장소일 때만 (저장 직전에 로드맵 과목의 요약·권장 학기 보충)
         self._cat = catalog
         self._store = store
         self._composer = composer or RoadmapComposer(catalog)

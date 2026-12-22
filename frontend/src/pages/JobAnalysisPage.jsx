@@ -65,7 +65,7 @@ export default function JobAnalysisPage({ user }) {
           ranked={ranked}
           selectedId={companyId}
           order={order}
-          onToggleOrder={() => setOrder((o) => (o === 'desc' ? 'asc' : 'desc'))}
+          onOrder={setOrder}
           onSelect={setCompanyId}
         />
       </section>

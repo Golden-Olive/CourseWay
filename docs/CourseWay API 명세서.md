@@ -37,6 +37,7 @@
 | 로드맵                  | `GET /roadmap/semester?job=&semester=` | 한 학기 과목 + 과목별 관련 직무           |
 | 로드맵                  | `GET /roadmap/duties?job=`             | 직업에 필요한 직무                        |
 | 직업 선택               | `GET /fields`                          | 직업 분야 + 분야별 직업                   |
+| 비교과                  | `GET /extracurricular?job=`            | 직업공통능력 영역 + 영역별 비교과 추천    |
 | 학생                    | `POST /students/login`                 | 로그인 (토큰 발급)                        |
 | 학생                    | `GET /students/me`                     | 로그인한 학생 정보                        |
 | 학생                    | `POST /students/courses`               | 들은 과목 (학기별)                        |
@@ -154,10 +155,14 @@
       "credits": 14,
       "courses": [
         {
-          "code": "REQ0312",
-          "name": "영어커뮤니케이션 독해/작문 Ⅱ",
-          "credit": 2,
-          "reason": "교양필수"
+          "code": "V020038",
+          "name": "기업연계 SW캡스톤디자인",
+          "credit": 3,
+          "reason": "직업 관련",
+          "description": "과목 설명",
+          "duties": [
+            { "code": "20010202", "name": "응용SW엔지니어링", "selected": true, "relevance": 0.59, "ncs_units": ["SW제품 명세 작성"] }
+          ]
         }
       ]
     }
@@ -169,6 +174,8 @@
 
 - `semesters`: 1-1 ~ 4-2 8개 (빈 학기는 `courses`가 빈 배열)
 - 과목 `reason`: `직업 관련`, `교양필수`, `○○트랙 전필`, `○○트랙 전기`, `선수: 과목이름`, `○○트랙 전선`, `웹 보충`(빈 학기 채우기)
+- 과목 `description`: 과목 설명 (`input/courses.json`, 예전 `/roadmap`과 같은 출처, 파일이 없으면 빈 글자)
+- 과목 `duties`: 이 과목과 연결된 직무 (이 직업의 직무 `selected: true`가 먼저, 그다음 `relevance` 높은 순). 분석된 직무와 이어진 적 없는 과목(교양·트랙 전선 등)은 빈 배열
 - `stored: false`: 만들기만 하고 저장하지 못함 (세트를 DB에 붙이지 못한 경우)
 
 ## 로드맵 API(예전) (`/roadmap`)
@@ -278,6 +285,50 @@
 ```
 
 - `slug`: NCS 대분류 코드 (프론트가 색·아이콘을 고를 때 씀)
+
+## 비교과 API (`/extracurricular`)
+
+| 요청                                                         | 정상                              | 그 밖                     |
+| ------------------------------------------------------------ | --------------------------------- | ------------------------- |
+| `GET /extracurricular?job=인공지능 개발자` (토큰 없음)       | 200 영역 + 비교과 (손님: 이수 표시 없음) | 없는 직업 404, DB 없음 503 |
+| `GET /extracurricular?job=인공지능 개발자` + `Authorization: Bearer <토큰>` | 200 + 그 학생의 이수 완료·취득 점수 | 토큰이 틀리거나 만료 401, 토큰의 학번이 DB에 없음 404 |
+
+- 직업에 필요한 직업공통능력 영역을 점수 높은 순으로 최대 3개, 영역마다 비교과를 최대 15개 (추천 점수 → 포인트 순)
+- 미리 저장(`python -m app.competency.build`)을 안 했으면 처음 요청 때 AI로 계산하고 저장한다 (처음 한 번만 몇 초~수십 초)
+- 날짜는 한국 시간 `YYYY-MM-DDTHH:mm`, `type`은 프로그램 유형 (학습역량강화 등)
+- 로그인은 선택: 토큰이 있으면 그 학생, 없으면 손님. 학번은 주소로 받지 않는다 (프론트 `apiGet`이 토큰을 자동으로 붙임)
+- `total`: 이수 완료 프로그램 포인트 합 (DB `user_programs`, 손님이면 0), `goal`: 졸업 기준 800
+- `doneCount`: 이수 완료한 비교과 수. 추천 목록에 없는 것도 세서 `total`과 맞음 (손님이면 0). 목록 안의 `done`은 그중 화면에 나온 것 표시
+- `donePrograms`: 이수 완료한 비교과 목록 `[{id, title, point, end}]` (학생 기록 순서). `id`는 비교과 목록에 같은 이름이 없으면 `null`, `end`는 참여 종료일. 손님이면 빈 배열
+
+응답 예시: `GET /extracurricular?job=인공지능 개발자` (로그인 토큰 있음)
+
+```json
+{
+  "job": "인공지능 개발자",
+  "total": 40,
+  "goal": 800,
+  "doneCount": 2,
+  "donePrograms": [{ "id": 14019, "title": "D-School", "point": 20, "end": "2026-06-21" }],
+  "abilities": [
+    {
+      "id": "0007",
+      "name": "디지털능력",
+      "score": 0.95,
+      "competency": "디지털활용능력",
+      "reason": "이 능력이 필요한 이유",
+      "programs": [
+        {"id": 14019, "title": "D-School", "point": 30, "done": false, "type": "학습역량강화", "summary": "요약",
+         "applyEnd": "2026-12-31T09:00", "runStart": "2026-08-31T09:00", "runEnd": "2026-12-31T09:00",
+         "url": "https://hsportal.hansung.ac.kr/ko/program/all/view/14019", "score": 0.855}
+      ]
+    }
+  ]
+}
+```
+
+- `abilities[].id`: 직업공통능력 영역 코드. `competency`·`reason`: 영역 점수를 정한 하위능력과 그 이유
+- `programs[].score`: 이 직업 기준 추천 점수 (직업의 하위능력 점수 × 프로그램의 그 하위능력 점수)
 
 ## 학생 API (`/students`)
 

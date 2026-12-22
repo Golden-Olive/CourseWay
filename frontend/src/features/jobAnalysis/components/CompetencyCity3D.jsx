@@ -40,6 +40,7 @@ export default function CompetencyCity3D({ competencies, states, selectedId, onS
     fitCamera()
 
     const city = createCityScene(competencies)
+    city.setGlassEnvironment(renderer)
     const raycaster = new THREE.Raycaster()
     const hitId = (ndc) => {
       raycaster.setFromCamera(ndc, camera)
@@ -58,7 +59,9 @@ export default function CompetencyCity3D({ competencies, states, selectedId, onS
     const labels = city.buildings.map((b) => {
       const el = document.createElement('div')
       el.className = 'ja-city-label'
-      el.textContent = b.name
+      const text = document.createElement('span')
+      text.textContent = b.name
+      el.appendChild(text)
       layer.appendChild(el)
       return { el, b, cls: '' }
     })
@@ -77,10 +80,13 @@ export default function CompetencyCity3D({ competencies, states, selectedId, onS
       const k = reduceMotion ? 1 : 0.12
       controls.update(reduceMotion ? 1 : 0.15)
       city.update(st, sel, k)
+      city.followCamera(camera)
       renderer.render(city.scene, camera)
       labels.forEach((l) => {
         v.set(l.b.root.position.x, l.b.labelY + 0.45, l.b.root.position.z).project(camera)
         l.el.style.transform = `translate(${((v.x + 1) / 2) * W()}px, ${((1 - v.y) / 2) * H()}px) translate(-50%, -100%)`
+        // 가까운 건물의 이름표가 위로 오게 (겹쳐도 앞쪽 글자는 온전히 보인다)
+        l.el.style.zIndex = String(Math.round((1 - v.z) * 1000))
         const state = st?.[l.b.id]?.state ?? 'base'
         const cls = `ja-city-label is-${state}${l.b.id === sel ? ' is-selected' : ''}`
         if (cls !== l.cls) {

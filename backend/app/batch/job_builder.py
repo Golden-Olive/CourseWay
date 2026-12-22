@@ -86,7 +86,7 @@ class JobRoadmapBuilder:
         self._planner = planner or RoadmapPlanner()
         self._recommender = recommender      # 없으면 기본 로드맵을 저장하지 않음
         self._composer = composer
-        self._base_data = base_data          # DB 저장소일 때만 (저장 직전에 필요한 직무·과목·트랙을 DB에 넣음)
+        self._base_data = base_data          # DB 저장소일 때만 (저장 직전에 직무·과목·트랙이 DB에 있는지 확인 + 과목 요약·권장 학기 보충)
         self._combo_finder = combo_finder    # 셋 다 있어야 트랙 조합을 만듦
         self._combo_explainer = combo_explainer
         self._combo_store = combo_store
