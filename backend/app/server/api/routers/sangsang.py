@@ -22,9 +22,10 @@ from app.batch.track_jobs import TrackSelectionError
 from app.repositories.roadmap_repository import RoadmapRepository
 from app.roadmap.service import JobAnalysisFailed, SangsangRoadService
 from ...services.build_service import RoadmapBuildService
-from ..deps import get_build_service, get_repository, get_sangsang_service
+from app.repositories.course_catalog import CourseCatalog
+from ..deps import get_build_service, get_course_catalog_or_none, get_repository, get_sangsang_service
 from ..schemas.roadmap import BuildStatusResponse
-from ..schemas.sangsang import (EvidenceOut, JobMatchOut, JobSetsResponse, DutyOut, RoadmapCourseOut,
+from ..schemas.sangsang import (CourseDutyOut, EvidenceOut, JobMatchOut, JobSetsResponse, DutyOut, RoadmapCourseOut,
                                 RoadmapSemesterOut, SetRoadmapResponse, TrackJobsResponse, TrackRef, TrackSetOut,
                                 TracksResponse)
 from .roadmap import STATUS_DETAIL
@@ -74,6 +75,33 @@ def _analyzing(job, background_tasks: BackgroundTasks, repo: RoadmapRepository,
 def _evidence(items) -> list[EvidenceOut]:
     return [EvidenceOut(track=e.track_name, course_code=e.course_code, course_name=e.course_name,
                         isu_type=e.isu_type, weight=e.weight, duties=list(e.duties)) for e in items]
+
+
+def _course_duties(repo: RoadmapRepository, job, course_codes: list[str]) -> dict[str, list[CourseDutyOut]]:
+    """과목 → 연결된 직무 (duty_courses, 예전 GET /roadmap/semester와 같은 출처)
+    - 직무마다 1개로 묶음 (관련도는 가장 높은 것, 능력단위는 모두)
+    - 이 직업의 직무(selected) 먼저, 그다음 관련도 높은 순
+    - 교양·트랙 전선처럼 분석된 직무와 이어진 적 없는 과목은 빈 목록"""
+    codes = set(course_codes)
+    links = [l for l in repo.list_links(course_ids=list(codes)) if l.course_id in codes]
+    if not links:
+        return {}
+    mine = {d.id for d in repo.list_job_duties(job.id)}
+    names = {d.id: d.name for d in repo.get_duties(list({l.duty_id for l in links}))}
+    best: dict[tuple[str, str], dict] = {}
+    for l in links:
+        item = best.setdefault((l.course_id, l.duty_id), {"relevance": 0.0, "units": []})
+        item["relevance"] = max(item["relevance"], l.weight)
+        if l.ncs_unit and l.ncs_unit not in item["units"]:
+            item["units"].append(l.ncs_unit)
+    out: dict[str, list[CourseDutyOut]] = {}
+    for (course, duty), item in best.items():
+        out.setdefault(course, []).append(CourseDutyOut(
+            code=duty, name=names.get(duty, duty), selected=duty in mine,
+            relevance=round(item["relevance"], 4), ncs_units=item["units"]))
+    for duties in out.values():
+        duties.sort(key=lambda d: (not d.selected, -d.relevance))
+    return out
 
 
 def _ratio(score: float, top: float) -> float:
@@ -173,6 +201,7 @@ def get_set_roadmap(
     service: SangsangRoadService = Depends(get_sangsang_service),
     repo: RoadmapRepository = Depends(get_repository),
     builds: RoadmapBuildService = Depends(get_build_service),
+    catalog: CourseCatalog | None = Depends(get_course_catalog_or_none),
 ):
     codes = _check_set(service, set)
     job_obj = _job(service, job)
@@ -184,12 +213,18 @@ def get_set_roadmap(
         _, roadmap = service.get_set_roadmap(job_obj, codes)
     except JobAnalysisFailed as e:
         raise HTTPException(status_code=409, detail=str(e))
+    duties = _course_duties(repo, job_obj, [c["code"] for s in roadmap.semesters for c in s["courses"]])
+
+    def course_out(c: dict) -> RoadmapCourseOut:
+        return RoadmapCourseOut(**c, description=catalog.description(c["code"]) if catalog else "",
+                                duties=duties.get(c["code"], []))
+
     return SetRoadmapResponse(
         job=job_obj.name, set=_set_value(codes),
         tracks=[TrackRef(code=c, name=n) for c, n in zip(codes, roadmap.track_names)],
         total_credits=sum(s["credits"] for s in roadmap.semesters),
         semesters=[RoadmapSemesterOut(semester=s["semester"], credits=s["credits"],
-                                      courses=[RoadmapCourseOut(**c) for c in s["courses"]])
+                                      courses=[course_out(c) for c in s["courses"]])
                    for s in roadmap.semesters],
         cached=cached, stored=roadmap.stored,
     )

@@ -90,10 +90,6 @@ class TrackJobFinder:
                     f", 1위 {matches[0].job_name}" if matches else "")
         return matches
 
-    def evidence_of(self, track_codes: list[str], job_id: str) -> list[JobEvidence]:
-        """저장한 추천을 읽을 때 근거만 다시 계산 (그래프라서 빠름, DB에 근거 칸을 따로 안 씀)"""
-        return next((m.evidence for m in self.find(track_codes) if m.job_id == job_id), [])
-
     def _course_name(self, code: str) -> str:
         c = self._cat.courses.get(code)
         return c.name if c else code

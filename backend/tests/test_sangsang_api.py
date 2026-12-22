@@ -1,6 +1,7 @@
 """상상로드 API 테스트 (OpenAI·DB 없이, 실제 서비스 + 작은 가짜 트랙 표·그래프·JSON 저장소)
 - /sangsang/tracks, /job/sets, /job/status, /track/jobs, /roadmap
 - 분석 안 된 직업 → 202, 잘못된 세트 → 400, 없는 직업 → 404, 저장된 로드맵 재사용
+- 로드맵 과목마다 설명(description)과 연결된 직무(duties)
 - 기존 GET /roadmap: 1위 세트 로드맵이 없으면 요청 때 만들기 (_ensure_top_roadmap)
 
 실행 (backend 폴더에서):
@@ -31,6 +32,12 @@ class Repo(FakeRepo):
 
     def find_job(self, name): return JOB if name == JOB.name else None
     def is_job_processed(self, job_id): return self.processed
+    def get_duties(self, duty_ids): return [d for d in self.duties if d.id in duty_ids]
+
+
+class Catalog:
+    """과목 설명 흉내 (courses.json 대신)"""
+    def description(self, code): return f"{code} 설명"
 
 
 class Jobs:
@@ -46,7 +53,8 @@ class Jobs:
 class SangsangApiTest(unittest.TestCase):
     def setUp(self):
         from app.main import app
-        from app.server.api.deps import get_build_service, get_repository, get_sangsang_service
+        from app.server.api.deps import (get_build_service, get_course_catalog_or_none, get_repository,
+                                         get_sangsang_service)
         self.tmp = tempfile.TemporaryDirectory()
         store = JsonTrackComboStore(Path(self.tmp.name))
         combos = TrackComboFinder(catalog()).find({"C1": 0.5, "C2": 0.4, "C3": 0.2, "C4": 0.1}, COURSE_DUTIES, [])
@@ -62,6 +70,7 @@ class SangsangApiTest(unittest.TestCase):
         app.dependency_overrides[get_repository] = lambda: self.repo
         app.dependency_overrides[get_sangsang_service] = lambda: self.service
         app.dependency_overrides[get_build_service] = lambda: self.builds
+        app.dependency_overrides[get_course_catalog_or_none] = lambda: Catalog()
         self.client = TestClient(app)
 
     def tearDown(self):
@@ -95,6 +104,15 @@ class SangsangApiTest(unittest.TestCase):
         self.assertTrue(again["cached"])
         sets = self.client.get("/sangsang/job/sets", params={"job": JOB.name}).json()["sets"]
         self.assertTrue(sets[0]["roadmap_saved"])
+
+    def test_roadmap_course_description_and_duties(self):
+        body = self.client.get("/sangsang/roadmap", params={"job": JOB.name, "set": "T1,T2"}).json()
+        courses = {c["code"]: c for s in body["semesters"] for c in s["courses"]}
+        self.assertEqual(courses["C1"]["description"], "C1 설명")
+        self.assertEqual(courses["C1"]["duties"], [{"code": "D1", "name": "응용SW엔지니어링", "selected": True,
+                                                    "relevance": 0.5, "ncs_units": []}])
+        linked = {"C1", "C2", "C3", "C4"}
+        self.assertTrue(all(c["duties"] == [] for code, c in courses.items() if code not in linked))
 
     def test_track_jobs(self):
         r = self.client.get("/sangsang/track/jobs", params={"set": "T2,T1"})

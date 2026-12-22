@@ -40,7 +40,7 @@ class TrackJobRecommender:
         self._finder = finder
         self._explainer = explainer
         self._store = store
-        self._base_data = base_data          # DB 저장소일 때만 (저장 직전에 세트 트랙을 DB tracks에 넣음)
+        self._base_data = base_data          # DB 저장소일 때만 (저장 직전에 세트 트랙이 DB tracks에 있는지 확인)
 
     def check(self, track_codes: list[str]) -> list[str]:
         """세트 규칙 확인 (트랙 2개 또는 학과 1개) → 정렬한 코드. 안 맞으면 TrackSelectionError"""

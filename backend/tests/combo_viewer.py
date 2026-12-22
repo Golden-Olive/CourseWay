@@ -16,12 +16,14 @@
          --db면 실제 DB (job_duties, job_track_matches 양쪽 칸, roadmaps job_rank = 세트 순위)
 - LLM·웹 검색 비용이 듦 (직업 분석 CRAG, 세트·직업 추천 이유, 빈 학기 채우기)
 - 걸린 시간: app이 단계별로 잰 값(report.timings, roadmap.timings) + 이번 요청 시간
+- 비교과 (--db일 때만): 직업을 분석하거나 고르면 직업공통능력 영역 + 영역별 비교과를 같이 보여 줌
+  (비교과 추천 API와 같은 서비스, 저장돼 있으면 읽고 없으면 그때 AI로 계산해서 저장)
 
 backend 폴더에서 실행 후 브라우저에서 http://localhost:8300 :
     python -m tests.combo_viewer                        # 그래프 + 메모리 저장소 (DB에 안 씀)
     python -m tests.combo_viewer --db                   # 실제 DB에 저장 (이미 분석·추천한 것은 재사용)
     python -m tests.combo_viewer --no-fill              # 빈 학기 채우기 없이 (LLM·웹 비용 줄이기)
-    python -m tests.combo_viewer --job "SW 개발자" --reset   # 그 직업의 저장한 세트·세트 로드맵을 지우고 시작
+    python -m tests.combo_viewer --job "SW 개발자" --reset   # 그 직업의 저장한 세트·세트 로드맵·직업공통능력을 지우고 시작
 """
 import argparse
 import json
@@ -54,7 +56,7 @@ def main() -> None:
     p.add_argument("--job", help="--reset할 직업 이름")
     p.add_argument("--db", action="store_true", help="실제 DB에 저장 (job_duties, job_track_matches, roadmaps)")
     p.add_argument("--no-fill", action="store_true", help="로드맵의 빈 학기 채우기를 하지 않음")
-    p.add_argument("--reset", action="store_true", help="--job 직업의 저장된 세트·세트 로드맵을 지우고 시작")
+    p.add_argument("--reset", action="store_true", help="--job 직업의 저장된 세트·세트 로드맵·직업공통능력을 지우고 시작")
     p.add_argument("--port", type=int, default=8300)
     args = p.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(message)s")
@@ -87,11 +89,20 @@ def main() -> None:
     service = build_service(repo, config, llm, graph, base_data=base_data, combo_store=store,
                             with_filler=not args.no_fill)
 
+    # 비교과 (DB에만 데이터가 있어서 --db일 때만, API와 같은 조립)
+    extra = comp_repo = None
+    if args.db:
+        from app.competency.factory import build_extracurricular_service
+        from app.competency.repository import DBCompetencyRepository
+        extra = build_extracurricular_service(repo._engine, llm=llm)
+        comp_repo = DBCompetencyRepository(repo._engine)
+
     mode = "db" if args.db else "graph"
     courses = {c.id: c for c in repo.list_courses()}
     lock = threading.Lock()                  # 결과 파일 쓰기 (같은 직업 동시 분석 막기는 service가 함)
     job_data: dict[str, dict] = {}           # 직업 이름 → 직업으로 시작 결과 (파일과 같은 내용)
     set_data: dict[str, dict] = {}           # 세트 키 → 트랙으로 시작 결과
+    extra_data: dict[str, dict] = {}         # 직업 이름 → 비교과 결과 (분석과 동시에 오므로 먼저 끝나면 여기 두었다가 파일에 붙임)
 
     def write(name: str, data: dict) -> str:
         out = DEFAULT_RESULT_DIR / f"{_file_name(name)}.json"
@@ -107,6 +118,8 @@ def main() -> None:
         report = service.analyze_job(job)
         data = {**_job_result(repo, job, report, courses), "analysis_sec": round(time.perf_counter() - start, 1),
                 "combo_roadmaps": {}, "mode": mode}
+        if job.name in extra_data:
+            data["extracurricular"] = extra_data[job.name]
         for c in report.combos:                           # 전에 만들어 둔 세트 로드맵이 있으면 같이
             saved = service.saved_set_roadmap(job, c.key)
             if saved:
@@ -153,13 +166,48 @@ def main() -> None:
             write("트랙_" + "+".join(set_data[key]["tracks"]), set_data[key])
         return result
 
+    # ---------------- 비교과 (두 흐름이 같이 씀) ----------------
+    def extracurricular(body: dict) -> dict:
+        job = service.find_job(body.get("job", ""))
+        if extra is None:
+            return {"available": False, "job": job.name, "detail": "비교과는 --db로 켰을 때만 볼 수 있어요 (데이터가 DB에만 있음)"}
+        job_cached = bool(comp_repo.job_scores(job.id))
+        t0 = time.perf_counter()
+        new_programs = extra.ensure_programs()
+        t1 = time.perf_counter()
+        scores = extra.ensure_job(job)
+        t2 = time.perf_counter()
+        result = extra.recommend(job)                  # 위에서 다 저장됨 → 여기서는 AI 안 부름
+        t3 = time.perf_counter()
+        comps = {c.code: c for c in comp_repo.list_competencies()}
+        data = {
+            "available": True, "job": job.name, "job_cached": job_cached, "new_programs": new_programs,
+            "programs_total": len(comp_repo.list_programs()), "matched_programs": len(comp_repo.matched_program_ids()),
+            "timings": {"programs": round(t1 - t0, 2) if new_programs else None,
+                        "job": None if job_cached else round(t2 - t1, 2), "pick": round(t3 - t2, 2), "total": round(t3 - t0, 2)},
+            "competencies": [{"code": s.code, "name": comps[s.code].name if s.code in comps else s.code,
+                              "area": comps[s.code].area_name if s.code in comps else "", "score": s.score, "reason": s.reason}
+                             for s in scores],
+            "abilities": [{"id": a.area_code, "name": a.area_name, "score": a.score, "competency": a.competency,
+                           "reason": a.reason,
+                           "programs": [{"id": p.id, "title": p.title, "point": p.point, "type": p.category, "url": p.url,
+                                         "score": sc, "apply_end": p.apply_end.isoformat() if p.apply_end else None}
+                                        for p, sc in a.programs]} for a in result.abilities],
+        }
+        extra_data[job.name] = data
+        if job.name in job_data:
+            job_data[job.name]["extracurricular"] = data
+            write(job.name, job_data[job.name])
+        return data
+
     def options() -> dict:
         tracks = [{"code": c, "name": t.name, "kind": track_kind(t.name)} for c, t in catalog.tracks.items()
                   if catalog.is_major(c) and track_kind(t.name) in (TRACK, DEPARTMENT)]
         return {"mode": mode, "jobs": [{"code": j.id, "name": j.name} for j in repo.list_jobs()],
                 "tracks": sorted(tracks, key=lambda t: (t["kind"], t["name"]))}
 
-    routes = {"/job": analyze_job, "/combo": combo_roadmap, "/tracks": recommend_jobs, "/track_job": track_job_roadmap}
+    routes = {"/job": analyze_job, "/combo": combo_roadmap, "/tracks": recommend_jobs, "/track_job": track_job_roadmap,
+              "/extra": extracurricular}
 
     class Handler(BaseHTTPRequestHandler):
         def _send(self, code: int, body: bytes, kind: str) -> None:
@@ -205,7 +253,7 @@ def main() -> None:
 
 
 def _reset(repo, job_id: str, db: bool) -> None:
-    """저장한 트랙 세트·세트 로드맵 지우기 (DB면 직업 선택 쪽 job_track_matches + 기본·세트 로드맵 → 다음 실행 때 다시 분석)"""
+    """저장한 트랙 세트·세트 로드맵 지우기 (DB면 직업 선택 쪽 job_track_matches + 기본·세트 로드맵 + 직업공통능력 → 다음 실행 때 다시 분석)"""
     if not db:
         path = TEST_STORE_DIR / f"{job_id}.json"
         if path.exists():
@@ -219,7 +267,8 @@ def _reset(repo, job_id: str, db: bool) -> None:
             conn.execute(text("UPDATE job_track_matches SET job_rank = NULL, track_score = NULL, track_reason = NULL "
                               "WHERE job_id = :j"), {"j": job.id})
             conn.execute(text("DELETE FROM roadmaps WHERE job_id = :j AND user_id IS NULL"), {"j": job.id})
-    print(f"[초기화] {job_id}: job_track_matches(직업 선택 쪽), 기본·세트 로드맵 지움")
+            conn.execute(text("DELETE FROM job_ncs_competencies WHERE job_id = :j"), {"j": job.id})
+    print(f"[초기화] {job_id}: job_track_matches(직업 선택 쪽), 기본·세트 로드맵, 직업공통능력(job_ncs_competencies) 지움")
 
 
 if __name__ == "__main__":
