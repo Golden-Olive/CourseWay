@@ -43,7 +43,14 @@ export default function JobAnalysisPage({ user }) {
 
   return (
     <main className="ja-page">
-      <section className="ja-card ja-left" aria-label="나의 역량">
+      <section className="ja-left" aria-label="나의 역량">
+        <header className="ja-title-row">
+          <img className="ja-title-bugi" src="/bugi-guide.png" alt="" />
+          <div>
+            <h2 className="ja-title">{user ? `${user.name}의` : '나의'} 직무분석</h2>
+            <p className="ja-title-sub">내 역량과 기업이 원하는 역량을 비교해 봐요</p>
+          </div>
+        </header>
         <ul className="ja-legend">
           <li><i className="is-met" />충족</li>
           <li><i className="is-short" />부족</li>
@@ -56,7 +63,7 @@ export default function JobAnalysisPage({ user }) {
         <StatBar summary={summary} comparison={comparison} />
       </section>
 
-      <section className="ja-right" aria-label="기업별 요구 역량">
+      <section className="ja-card ja-right" aria-label="기업별 요구 역량">
         <CompanyHeader company={company} certificates={certificates} />
         <RadarChart key={company?.id ?? 'empty'} items={comparison?.items ?? null} />
         <FulfillmentBar comparison={comparison} />

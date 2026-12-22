@@ -22,9 +22,13 @@
 .ja-skel { display: block; height: 0.9rem; border-radius: 99rem; background: linear-gradient(90deg, #e8edf6 0%, #f3f6fb 50%, #e8edf6 100%); background-size: 200% 100%; animation: ja-shimmer 1.6s linear infinite; }
 @keyframes ja-shimmer { to { background-position: -200% 0; } }
 
-/* ---------- 왼쪽 카드: 3D 도시 ---------- */
+/* ---------- 왼쪽: 3D 도시 (배경 카드 없음) / 흰 카드는 오른쪽 기업 비교에 쓴다 ---------- */
 .ja-card { background: #fff; border-radius: 1.1667rem; box-shadow: 0 0 0 0.0625rem #e6ebf3; }
 .ja-left { position: relative; display: flex; flex-direction: column; min-height: 0; padding: 1.5rem 2rem 1rem; }
+.ja-title-row { display: flex; align-items: center; gap: 1rem; margin: -1rem 0 0 -2.5rem; }
+.ja-title-bugi { width: auto; height: 5rem; flex: none; object-fit: contain; }
+.ja-title { font-size: 2.5rem; font-weight: 800; line-height: 1.2; color: var(--ink); letter-spacing: -0.01em; }
+.ja-title-sub { font-size: 1.05rem; color: var(--ja-sub); }
 .ja-legend { position: absolute; top: 1.6rem; right: 2rem; z-index: 2; display: flex; gap: 1.5rem; list-style: none; font-size: 1rem; color: var(--gray); }
 .ja-legend li { display: flex; align-items: center; gap: 0.5rem; }
 .ja-legend i { width: 0.75rem; height: 0.75rem; border-radius: 50%; }
@@ -68,7 +72,7 @@
 /* 지표 3칸 */
 /* 지표 3칸: 옅은 회색 타일 + 색 칩 아이콘 */
 .ja-stats { display: grid; grid-template-columns: 1fr 1.1fr 1.6fr; gap: 0.75rem; margin-top: 0.75rem; }
-.ja-stat { display: flex; align-items: center; gap: 0.9rem; min-width: 0; padding: 0.85rem 1.1rem; border-radius: 0.9rem; background: #f6f8fc; box-shadow: inset 0 0 0 0.0625rem #edf0f6; }
+.ja-stat { display: flex; align-items: center; gap: 0.9rem; min-width: 0; padding: 0.85rem 1.1rem; border-radius: 0.9rem; background: #fff; box-shadow: inset 0 0 0 0.0625rem #e6ebf3; }
 .ja-stat > div { min-width: 0; }
 .ja-stat-ico { --c: var(--ja-base); width: 2.6rem; height: 2.6rem; flex: none; padding: 0.6rem; border-radius: 0.75rem; color: var(--c); background: color-mix(in srgb, var(--c) 11%, #fff); stroke-width: 2; }
 .ja-stat-ico.is-ok { --c: var(--ja-met); }
@@ -82,7 +86,7 @@
 .ja-stat-value em { margin-left: 0.3rem; padding: 0.1rem 0.45rem; border-radius: 0.4rem; font-style: normal; font-size: 0.95rem; font-weight: 800; color: var(--ja-short); background: color-mix(in srgb, var(--ja-short) 10%, #fff); vertical-align: 0.1rem; }
 
 /* ---------- 오른쪽: 기업 비교 ---------- */
-.ja-right { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+.ja-right { display: flex; flex-direction: column; min-height: 0; overflow: hidden; padding: 1.25rem 2rem 0.5rem; }
 .ja-right > * { flex: none; }
 .ja-head-row { display: flex; align-items: center; gap: 1.1rem; }
 .ja-logo { --tone: var(--blue); position: relative; width: 3.6rem; height: 3.6rem; flex: none; display: grid; place-items: center; border-radius: 1.05rem; background: color-mix(in srgb, var(--tone) 12%, #fff); box-shadow: inset 0 0 0 0.0625rem color-mix(in srgb, var(--tone) 16%, #fff); color: var(--tone); }
