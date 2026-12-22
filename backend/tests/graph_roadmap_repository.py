@@ -34,7 +34,7 @@ class GraphRoadmapRepository:
         self._links: list[DutyCourseLink] = []
         self._processed_jobs: set[str] = set()
         self._processed_duties: set[str] = set()
-        self._roadmaps: dict[str, dict[str, int]] = {}   # 직업 → {과목: semester_no}
+        self._roadmaps: dict[tuple[str, int], dict[str, int]] = {}   # (직업, 트랙 세트 순위) → {과목: semester_no}
         self._job_tracks: dict[str, list[str]] = {}       # 직업 → 추천 트랙 이름
 
     # ---------------- 읽기 ----------------
@@ -85,11 +85,14 @@ class GraphRoadmapRepository:
             for cid, w in weights.items() if cid in courses
         ]
 
-    def save_job_roadmap(self, job_id: str, placements: dict[str, int]) -> None:
-        self._roadmaps[job_id] = dict(placements)
+    def save_job_roadmap(self, job_id: str, placements: dict[str, int], job_rank: int = 1) -> None:
+        self._roadmaps[(job_id, job_rank)] = dict(placements)
 
-    def get_job_roadmap(self, job_id: str) -> dict[str, int]:
-        return dict(self._roadmaps.get(job_id, {}))
+    def get_job_roadmap(self, job_id: str, job_rank: int = 1) -> dict[str, int]:
+        return dict(self._roadmaps.get((job_id, job_rank), {}))
+
+    def has_job_roadmap(self, job_id: str, job_rank: int = 1) -> bool:
+        return (job_id, job_rank) in self._roadmaps
 
     def save_job_tracks(self, job_id: str, track_names: list[str]) -> None:
         self._job_tracks[job_id] = list(track_names)

@@ -1,9 +1,9 @@
 """검색용 DB 저장소 (MySQL, SearchRepository 구현)
 
 읽는 표 (db/schema.sql)
-- jobs, job_fields, job_tracks, job_duties, ncs_duties, duty_courses
+- jobs, job_fields, job_track_matches(1위 트랙 세트 = 추천 트랙), job_duties, ncs_duties, duty_courses
 - tracks, courses, course_tracks, curriculum_courses, course_prerequisites
-- roadmaps + roadmap_courses (직업 기본 로드맵: user_id가 NULL)
+- roadmaps + roadmap_courses (직업 기본 로드맵: user_id가 NULL, job_rank 1)
 """
 from sqlalchemy import bindparam, text
 from sqlalchemy.engine import Engine
@@ -47,15 +47,24 @@ class DBSearchRepository:
 
     def job_tracks(self, job_code: str) -> list[str]:
         rows = self._all(
-            "SELECT t.name FROM job_tracks jt JOIN jobs j ON j.id = jt.job_id "
-            "JOIN tracks t ON t.id = jt.track_id WHERE j.code = :job ORDER BY t.name",
-            job=job_code,
+            "SELECT DISTINCT t.name FROM job_track_matches m JOIN jobs j ON j.id = m.job_id "
+            "JOIN tracks t ON t.id IN (m.track1_id, m.track2_id) "
+            "WHERE j.code = :job AND m.job_rank = 1 ORDER BY t.name",
+            job=job_code,                                   # 학과 세트는 track2가 NULL → 1개
         )
         return [r.name for r in rows]
 
+    def job_top_set_reason(self, job_code: str) -> str:
+        rows = self._all(
+            "SELECT m.track_reason FROM job_track_matches m JOIN jobs j ON j.id = m.job_id "
+            "WHERE j.code = :job AND m.job_rank = 1",
+            job=job_code,
+        )
+        return (rows[0].track_reason or "") if rows else ""
+
     # ------------------------------------------------------------------
     # 직업 기본 로드맵
-    #   - 이수구분: 직업 추천 트랙(job_tracks)에서의 이수구분을 먼저, 없으면 아무 트랙 (CATEGORY_ORDER 순)
+    #   - 이수구분: 직업 추천 트랙(1위 트랙 세트)에서의 이수구분을 먼저, 없으면 아무 트랙 (CATEGORY_ORDER 순)
     #   - 직업 관련: 직업의 직무(job_duties) → 과목(duty_courses)에 있는 과목
     # ------------------------------------------------------------------
     def job_roadmap(self, job_code: str) -> list[CourseRow]:
@@ -63,16 +72,17 @@ class DBSearchRepository:
             "SELECT c.id, c.code, c.name, c.credits, rc.semester_no "
             "FROM roadmaps r JOIN jobs j ON j.id = r.job_id "
             "JOIN roadmap_courses rc ON rc.roadmap_id = r.id JOIN courses c ON c.id = rc.course_id "
-            "WHERE j.code = :job AND r.user_id IS NULL ORDER BY rc.semester_no, c.name",
+            "WHERE j.code = :job AND r.user_id IS NULL AND r.job_rank = 1 ORDER BY rc.semester_no, c.name",
             job=job_code,
         )
         if not rows:
             return []
         ids = [r.id for r in rows]
         cats = self._all(
-            "SELECT ct.course_id, ct.category, (jt.track_id IS NOT NULL) AS in_job "
+            "SELECT ct.course_id, ct.category, (m.job_id IS NOT NULL) AS in_job "
             "FROM course_tracks ct JOIN jobs j ON j.code = :job "
-            "LEFT JOIN job_tracks jt ON jt.job_id = j.id AND jt.track_id = ct.track_id "
+            "LEFT JOIN job_track_matches m ON m.job_id = j.id AND m.job_rank = 1 "
+            "AND ct.track_id IN (m.track1_id, m.track2_id) "
             "WHERE ct.course_id IN :ids",
             expanding=("ids",), job=job_code, ids=ids,
         )

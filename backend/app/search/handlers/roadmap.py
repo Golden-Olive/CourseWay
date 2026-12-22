@@ -1,4 +1,8 @@
-"""직업 로드맵: 학년(학기) 추천 과목, 전체 로드맵 (DB)"""
+"""직업 로드맵: 학년(학기) 추천 과목, 전체 로드맵 (DB)
+
+- 로드맵(과목·학기)은 상상로드에서 세트를 골랐을 때만 만들어 저장됨 (검색은 로드맵을 만들지 않음: 느리고 AI 비용)
+- 1위 세트 로드맵이 아직 없으면 → 추천 트랙 세트 + 이유로 답하고, 상상로드에서 로드맵을 만들라고 안내
+"""
 import logging
 
 from ..models import SEMESTER_NAMES, Card, HandlerResult, Route, SearchQuery, SourceRef
@@ -27,8 +31,7 @@ class SemesterCoursesHandler(JobHandlerBase):
             return early
         rows = self._src.repo.job_roadmap(job.code)
         if not rows:
-            logger.info("    [검색] %s: 저장된 로드맵 없음 → 다음 단계로", job.name)
-            return None
+            return self._roadmap.no_roadmap(job)
         nos = [(year - 1) * 2 + term] if term else [(year - 1) * 2 + 1, (year - 1) * 2 + 2]
         semesters = [semester_out(no, rows) for no in nos]
         tracks = self._src.repo.job_tracks(job.code)
@@ -68,8 +71,7 @@ class RoadmapHandler(JobHandlerBase):
             return early
         rows = self._src.repo.job_roadmap(job.code)
         if not rows:
-            logger.info("    [검색] %s: 저장된 로드맵 없음 → 다음 단계로", job.name)
-            return None
+            return self.no_roadmap(job)
         tracks = self._src.repo.job_tracks(job.code)
         semesters = [semester_out(no, rows) for no in range(1, 9)]
         total = sum(c.credits or 0 for c in rows)
@@ -87,5 +89,32 @@ class RoadmapHandler(JobHandlerBase):
             fallback_answer=f"{job.name} 기본 로드맵은 총 {total}학점, {len(rows)}과목이에요."
                             + (f" 직업과 바로 이어지는 과목은 {', '.join(related[:3])} 등이에요." if related else ""),
             follow_ups=[f"{job.name} 1학년 때 들을 과목", f"{job.name} 4학년 때 들을 과목"],
+            resolved={"job": job.name},
+        )
+
+    # ------------------------------------------------------------------
+    # 저장된 로드맵이 없을 때: 추천 트랙 세트(분석 때 저장됨) + 이유로 답함, 세트도 없으면 다음 단계로
+    # ------------------------------------------------------------------
+    def no_roadmap(self, job) -> HandlerResult | None:
+        tracks = self._src.repo.job_tracks(job.code)
+        if not tracks:
+            logger.info("    [검색] %s: 저장된 로드맵·트랙 세트 없음 → 다음 단계로", job.name)
+            return None
+        get_reason = getattr(self._src.repo, "job_top_set_reason", None)
+        reason = get_reason(job.code) if get_reason else ""
+        logger.info("    [검색] %s: 저장된 로드맵 없음 → 추천 트랙 세트로 답함", job.name)
+        facts = [f"직업: {job.name}", f"추천 트랙 세트(1위): {', '.join(tracks)}",
+                 "로드맵(학기별 과목)은 아직 만들지 않음 (상상로드에서 트랙 세트를 고르면 만들어짐)"]
+        if reason:
+            facts.append(f"추천 이유: {reason}")
+        return HandlerResult(
+            route=Route.DB,
+            facts="\n".join(facts),
+            allowed_names={job.name, *tracks},
+            sources=[SourceRef("db", f"{job.name} 추천 트랙 세트")],
+            fallback_answer=(f"{job.name}에는 {' + '.join(tracks)} 세트를 가장 추천해요."
+                             + (f" {reason}" if reason else "")
+                             + " 학기별 로드맵은 상상로드에서 트랙 세트를 고르면 만들어져요."),
+            follow_ups=[f"{job.name}에 필요한 직무", f"{tracks[0]} 과목 알려줘"],
             resolved={"job": job.name},
         )

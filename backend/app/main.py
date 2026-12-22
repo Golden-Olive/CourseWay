@@ -8,6 +8,7 @@ from .server.api.routers.job_duties import router as job_duties_router
 from .server.api.routers.fields import router as fields_router
 from .server.api.routers.students import router as students_router
 from .server.api.routers.job_analysis import router as job_analysis_router
+from .server.api.routers.sangsang import router as sangsang_router
 from .server.core.logging import setup_logging
 
 setup_logging()
@@ -34,3 +35,4 @@ app.include_router(students_router)
 app.include_router(job_analysis_router)
 app.include_router(crag_router)
 app.include_router(search_router)
+app.include_router(sangsang_router)

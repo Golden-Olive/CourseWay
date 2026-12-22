@@ -2,9 +2,10 @@
 
 DB 표 (db/schema.sql)
 - 읽기: jobs, courses, curriculum_courses(학기), course_tracks(필수 여부), ncs_duties, job_duties, duty_courses,
-        roadmaps + roadmap_courses, job_tracks + tracks(추천 트랙)
+        roadmaps + roadmap_courses, job_track_matches + tracks(추천 트랙 세트)
 - 쓰기: job_duties(직업 → 직무), duty_courses(직무 → 과목),
-        roadmaps + roadmap_courses(직업 기본 로드맵: 과목 + 학기)
+        roadmaps + roadmap_courses(직업 로드맵: 과목 + 학기, 트랙 세트 순위 job_rank마다 1개, 기본 = 1위)
+* job_track_matches(트랙 세트 + 이유 + 근거)는 트랙 세트 저장소(DBTrackComboStore)가 씀
 
 코드 ↔ DB 연결 (그래프 키 = DB code 칼럼)
 - Job.id    = jobs.code        (그래프 job_id, 예: NJ1904)
@@ -13,7 +14,9 @@ DB 표 (db/schema.sql)
 DB 안의 정수 id는 이 파일 안에서만 씀 (바깥 코드는 모름)
 
 분석했나? 판단 (칼럼 추가 없이 조회로)
-- 직업: job_duties에 행이 있으면 분석 끝남 (배치가 모든 직무를 끝낸 뒤에만 저장함)
+- 직업: 트랙 조합(job_track_matches의 직업 쪽 행, job_rank 있음)이 있으면 분석 끝남
+  (job_duties는 직무를 찾자마자 저장하므로 '끝남' 표시로 못 씀, 조합은 모든 직무를 끝낸 뒤에만 저장함)
+  * 로드맵은 요청 때 만들어서 분석 끝남 표시로 못 씀. 예전 조립(조합 없음)용으로 기본 로드맵이 있어도 끝남
 - 직무: duty_courses에 행이 있으면 분석 끝남 (관련 과목 0개면 다음에 다시 분석)
 """
 import logging
@@ -127,7 +130,9 @@ class DBRoadmapRepository:
     # ---------------- 분석 기록 ----------------
     def is_job_processed(self, job_id: str) -> bool:
         return self._one(
-            "SELECT 1 AS ok FROM job_duties jd JOIN jobs j ON j.id = jd.job_id WHERE j.code = :code LIMIT 1",
+            "SELECT 1 AS ok FROM jobs j WHERE j.code = :code AND ("
+            "EXISTS (SELECT 1 FROM job_track_matches m WHERE m.job_id = j.id AND m.job_rank IS NOT NULL) OR "
+            "EXISTS (SELECT 1 FROM roadmaps r WHERE r.job_id = j.id AND r.user_id IS NULL AND r.job_rank = 1))",
             code=job_id,
         ) is not None
 
@@ -139,6 +144,7 @@ class DBRoadmapRepository:
 
     # ------------------------------------------------------------------
     # 직업 → 직무 저장 (job_duties, 기존 것은 지우고 새로)
+    #   - [A] 직무 찾기가 끝나자마자 저장 → 화면의 '이 직업에 필요한 직무'(GET /roadmap/duties)도 여기서 읽음
     #   - relevance_score: 그래프에서 계산한 연관 점수 (0~100, 없으면 NULL)
     #   - required_count : DB 기본값 1
     #   - sort_order     : 찾은 순서
@@ -209,24 +215,29 @@ class DBRoadmapRepository:
         return [RoadmapCourse(course_id=r.code, credit=None, semester_no=None, weight=float(r.weight)) for r in rows]
 
     # ------------------------------------------------------------------
-    # 직업 기본 로드맵 저장 (roadmaps + roadmap_courses, 기존 것은 지우고 새로)
-    #   - roadmaps       : 직업마다 1행, user_id = NULL (기본 로드맵)
+    # 직업 로드맵 저장 (roadmaps + roadmap_courses, 기존 것은 지우고 새로)
+    #   - roadmaps       : 직업 × 트랙 세트 순위(job_rank)마다 1행, user_id = NULL
+    #                      job_rank 1 = 기본 로드맵 (1위 트랙 세트), 2부터 = 그 순위 트랙 세트를 골랐을 때
     #   - roadmap_courses: 배치(RoadmapPlanner)가 정한 {과목: semester_no}
     # ------------------------------------------------------------------
-    def save_job_roadmap(self, job_id: str, placements: dict[str, int]) -> None:
+    def save_job_roadmap(self, job_id: str, placements: dict[str, int], job_rank: int = 1) -> None:
         with self._engine.begin() as conn:
             job_pk = self._pk(conn, "jobs", job_id)
             if job_pk is None:
                 logger.warning("    [DB] jobs에 없는 직업이라서 로드맵 저장 안 함: %s", job_id)
                 return
             row = conn.execute(
-                text("SELECT id FROM roadmaps WHERE job_id = :job AND user_id IS NULL"), {"job": job_pk}
+                text("SELECT id FROM roadmaps WHERE job_id = :job AND user_id IS NULL AND job_rank = :rank"),
+                {"job": job_pk, "rank": job_rank},
             ).first()
             if row:
                 roadmap_pk = row.id
                 conn.execute(text("UPDATE roadmaps SET updated_at = CURRENT_TIMESTAMP WHERE id = :id"), {"id": roadmap_pk})
             else:
-                result = conn.execute(text("INSERT INTO roadmaps (user_id, job_id) VALUES (NULL, :job)"), {"job": job_pk})
+                result = conn.execute(
+                    text("INSERT INTO roadmaps (user_id, job_id, job_rank) VALUES (NULL, :job, :rank)"),
+                    {"job": job_pk, "rank": job_rank},
+                )
                 roadmap_pk = result.lastrowid
             conn.execute(text("DELETE FROM roadmap_courses WHERE roadmap_id = :rid"), {"rid": roadmap_pk})
             course_pks = self._pks(conn, "courses", list(placements))
@@ -240,51 +251,46 @@ class DBRoadmapRepository:
                     {"rid": roadmap_pk, "course": course_pks[code], "sem": semester_no},
                 )
                 saved += 1
-        logger.info("    [DB] roadmaps 저장: 직업 %s 기본 로드맵 → 과목 %d개", job_id, saved)
+        logger.info("    [DB] roadmaps 저장: 직업 %s 로드맵(세트 %d위) → 과목 %d개", job_id, job_rank, saved)
 
-    def get_job_roadmap(self, job_id: str) -> dict[str, int]:
+    def get_job_roadmap(self, job_id: str, job_rank: int = 1) -> dict[str, int]:
         rows = self._all(
             "SELECT c.code, rc.semester_no FROM roadmap_courses rc "
             "JOIN roadmaps r ON r.id = rc.roadmap_id JOIN jobs j ON j.id = r.job_id "
             "JOIN courses c ON c.id = rc.course_id "
-            "WHERE j.code = :code AND r.user_id IS NULL",
-            code=job_id,
+            "WHERE j.code = :code AND r.user_id IS NULL AND r.job_rank = :rank",
+            code=job_id, rank=job_rank,
         )
         return {r.code: r.semester_no for r in rows}
 
-    # ------------------------------------------------------------------
-    # 직업 추천 트랙 저장 (job_tracks, 기존 것은 지우고 새로)
-    #   - 트랙은 tracks 표에서 이름으로 찾음 (없는 트랙은 경고하고 건너뜀)
-    # ------------------------------------------------------------------
-    def save_job_tracks(self, job_id: str, track_names: list[str]) -> None:
-        with self._engine.begin() as conn:
-            job_pk = self._pk(conn, "jobs", job_id)
-            if job_pk is None:
-                logger.warning("    [DB] jobs에 없는 직업이라서 추천 트랙 저장 안 함: %s", job_id)
-                return
-            conn.execute(text("DELETE FROM job_tracks WHERE job_id = :job"), {"job": job_pk})
-            for name in track_names:
-                row = conn.execute(text("SELECT id FROM tracks WHERE name = :name ORDER BY id LIMIT 1"), {"name": name}).first()
-                if row is None:
-                    logger.warning("    [DB] tracks에 없는 트랙이라서 건너뜀: %s", name)
-                    continue
-                conn.execute(text("INSERT INTO job_tracks (job_id, track_id) VALUES (:job, :track)"), {"job": job_pk, "track": row.id})
-        logger.info("    [DB] job_tracks 저장: 직업 %s → %s", job_id, track_names)
+    def has_job_roadmap(self, job_id: str, job_rank: int = 1) -> bool:
+        """이 순위 트랙 세트의 로드맵을 저장한 적 있는지 (과목 0개여도 행이 있으면 True)"""
+        return self._one(
+            "SELECT 1 AS ok FROM roadmaps r JOIN jobs j ON j.id = r.job_id "
+            "WHERE j.code = :code AND r.user_id IS NULL AND r.job_rank = :rank LIMIT 1",
+            code=job_id, rank=job_rank,
+        ) is not None
 
     # ------------------------------------------------------------------
-    # 직업 추천 트랙 이름 (job_tracks에 추천 순위 칼럼이 없어서 트랙 id 순)
+    # 직업 추천 트랙 (예전 job_tracks 표 → 지금은 job_track_matches)
+    #   - 저장: 트랙 세트 저장소(DBTrackComboStore)가 세트 전부를 job_track_matches에 저장하므로 여기서는 안 씀
+    #   - 읽기: 1위 세트(job_rank = 1)의 트랙 이름 (학과면 1개)
     # ------------------------------------------------------------------
+    def save_job_tracks(self, job_id: str, track_names: list[str]) -> None:
+        logger.info("    [DB] 추천 트랙 %s → job_track_matches는 트랙 세트 저장소가 저장 (여기서는 안 씀)", track_names)
+
     def list_job_tracks(self, job_id: str) -> list[str]:
         rows = self._all(
-            "SELECT t.name FROM job_tracks jt JOIN jobs j ON j.id = jt.job_id "
-            "JOIN tracks t ON t.id = jt.track_id WHERE j.code = :code ORDER BY t.id",
-            code=job_id,
+            "SELECT DISTINCT t.id, t.name FROM job_track_matches m JOIN jobs j ON j.id = m.job_id "
+            "JOIN tracks t ON t.id IN (m.track1_id, m.track2_id) "
+            "WHERE j.code = :code AND m.job_rank = 1 ORDER BY t.id",
+            code=job_id,                                    # 학과 세트는 track2가 NULL → 1개
         )
         return [r.name for r in rows]
 
     def mark_job_processed(self, job_id: str) -> None:
-        # job_duties에 행이 있으면 분석 끝남으로 보기 때문에 따로 쓸 것 없음
-        logger.info("    [DB] 직업 %s 분석 끝남 (job_duties 저장으로 표시됨)", job_id)
+        # 트랙 조합(job_track_matches)이 있으면 분석 끝남으로 보기 때문에 따로 쓸 것 없음
+        logger.info("    [DB] 직업 %s 분석 끝남 (트랙 조합 저장으로 표시됨)", job_id)
 
     # ---------------- 내부 도우미 ----------------
     def _all(self, sql: str, **params):

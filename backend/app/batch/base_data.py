@@ -1,6 +1,6 @@
 """배치 기본 데이터 적재
 
-배치 결과(duty_courses, roadmap_courses, job_tracks)는 DB 번호(id)로 직무·과목·트랙을 가리킴
+배치 결과(duty_courses, roadmap_courses, job_track_matches)는 DB 번호(id)로 직무·과목·트랙을 가리킴
 → 저장하기 전에 그 직무·과목·트랙 행이 DB에 있어야 함
 
 1. BaseDataWriter (배치가 씀, 기본)
@@ -9,7 +9,7 @@
    - 과목의 권장 학기(curriculum_courses)와 선수 과목(course_prerequisites)도 같이 넣음 (검색의 과목 정보·트랙 카드용)
      * 선수 과목은 두 과목이 모두 DB에 있을 때만 들어감 (나중에 선수 과목이 들어오면 그때 연결)
 2. load_base_data (전체 적재)
-   - run_pipeline 전체 실행에서 배치 전에 한 번 실행 (검색이 모든 직무·과목·트랙을 DB에서 찾을 수 있게)
+   - data_pipeline(데이터 사전 준비) 전체 실행에서 한 번 실행 (검색이 모든 직무·과목·트랙을 DB에서 찾을 수 있게)
    - 아래 표 전부를 파일 전체로 채움 (선수 과목 포함)
 
 input·그래프 파일 → DB (그래프 파일은 .parquet 우선, 없으면 .jsonl)
@@ -20,8 +20,8 @@ input·그래프 파일 → DB (그래프 파일은 .parquet 우선, 없으면 .
                       * 설명은 넣기 직전에 짧게 요약해서 넣음 (course_summarizer.py, 그래프 파일 원문은 그대로)
                       * input에 과목 파일(courses.json)이 없어서 그래프 생성 결과를 씀
 - departments       ← 임시 학과 1개 ("임시학과")
-- tracks            ← output/nodes/track + liberal_area + external_program (이름, 임시학과 소속) → 배치가 job_tracks에 추천 트랙 저장할 때 씀
-                      * DB에는 교양 구분·외부 과정도 tracks 행으로 넣음 (course_tracks의 교양필수 표시에 필요)
+- tracks            ← output/nodes/track + liberal_area + external_program (이름, 임시학과 소속, kind 트랙/학과/기타) → 배치가 job_track_matches에 트랙 세트 저장할 때 씀
+                      * DB에는 교양 구분·외부 과정도 tracks 행으로 넣음 (course_tracks의 교양필수 표시에 필요, kind는 기타라 세트 추천에는 안 쓰임)
 - course_tracks     ← output/edges/course_track + course_liberal + course_external (과목 ↔ 묶음 + 이수구분) → 서버가 필수 과목 표시에 씀
                       * 이수구분 → category: 전필 → 전공필수, 교필 → 교양필수,
                         전선·전기·MD전선·복전선 → 전공선택, 선필교·일교 → 교양선택, 그 외 → 일반선택
@@ -46,6 +46,7 @@ from app.helpers.config import DATA_DIR, GRAPH_DIR
 from app.repositories.graph_files import read_course_groups, read_rows
 from app.repositories.ncs_files import NCS_FILES, read_csv   # NCS 파일 읽기 (검색과 같이 씀)
 from app.repositories.roadmap_repository import create_db_engine
+from app.repositories.track_catalog import track_kind
 
 logger = logging.getLogger(__name__)
 
@@ -215,8 +216,9 @@ def seed(conn, summarizer=None) -> None:
 
     track_names = sorted({g["name"].strip() for g in load_groups()[0] if g["name"]})
     conn.execute(
-        text("INSERT IGNORE INTO tracks (department_id, name) VALUES (:dept, :name)"),
-        [{"dept": dept_id, "name": n} for n in track_names],
+        text("INSERT INTO tracks (department_id, name, kind) VALUES (:dept, :name, :kind) "
+             "ON DUPLICATE KEY UPDATE kind = VALUES(kind)"),          # kind: 트랙 / 학과 / 기타 (트랙 세트 추천에 씀)
+        [{"dept": dept_id, "name": n, "kind": track_kind(n)} for n in track_names],
     )
     logger.info("tracks: %d개", len(track_names))
 
@@ -334,8 +336,9 @@ class BaseDataWriter:
                 ).scalar_one()
             if tracks:
                 conn.execute(
-                    text("INSERT IGNORE INTO tracks (department_id, name) VALUES (:dept, :name)"),
-                    [{"dept": dept_id, "name": n} for n in tracks],
+                    text("INSERT INTO tracks (department_id, name, kind) VALUES (:dept, :name, :kind) "
+                         "ON DUPLICATE KEY UPDATE kind = VALUES(kind)"),
+                    [{"dept": dept_id, "name": n, "kind": track_kind(n)} for n in tracks],
                 )
             if memberships:
                 course_ids = {

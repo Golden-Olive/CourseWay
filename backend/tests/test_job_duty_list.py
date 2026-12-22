@@ -1,5 +1,7 @@
-"""직업 → 필요한 직무 목록 테스트 (MySQL 없이, 메모리 SQLite와 임시 CSV로)
-- 목록 만들기, DB 저장·읽기, 확인용 파일, API(GET /roadmap/duties)
+"""직업 → 필요한 직무 목록 테스트 (MySQL 없이)
+- NCS 매핑 파일 목록 만들기, 확인용 파일
+- 배치가 [A] 직무 찾기 직후 job_duties에 저장 (직무 분석이 실패해도 목록은 남음)
+- API(GET /roadmap/duties): job_duties를 로드맵 저장소로 읽음
 
 실행 (backend 폴더에서):
     courseway-venv\\Scripts\\python.exe -m unittest tests.test_job_duty_list -v
@@ -9,11 +11,10 @@ import unittest
 from pathlib import Path
 
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, text
-from sqlalchemy.pool import StaticPool
 
+from app.batch.job_builder import JobRoadmapBuilder
 from app.batch.job_duty_list import write_files
-from app.repositories.job_required_duty_repository import TABLE, JobRequiredDutyRepository, RequiredDuty
+from app.domain.models import Duty, Job
 from app.repositories.ncs_files import load_job_duties
 
 MAP_CSV = """세분류코드,세분류명,직책번호,직책수준,원래직책명,직업코드,정제직책명,처리
@@ -31,17 +32,30 @@ def _map_file(folder: Path) -> Path:
     return path
 
 
-def _engine():
-    engine = create_engine("sqlite://", poolclass=StaticPool,           # 메모리 DB를 여러 스레드(API)에서 같이 씀
-                           connect_args={"check_same_thread": False})
-    with engine.begin() as c:
-        c.execute(text("CREATE TABLE jobs (id INTEGER PRIMARY KEY, code TEXT, name TEXT)"))
-        c.execute(text("CREATE TABLE ncs_duties (id INTEGER PRIMARY KEY, code TEXT, name TEXT)"))
-        c.execute(text(f"CREATE TABLE {TABLE} (job_id INT, duty_id INT, title_count INT, sort_order INT, "
-                       "PRIMARY KEY (job_id, duty_id))"))
-        c.execute(text("INSERT INTO jobs VALUES (1, 'J1', 'SW 개발자'), (2, 'J2', '저장 전 직업')"))
-        c.execute(text("INSERT INTO ncs_duties VALUES (10, 'D1', '응용SW엔지니어링'), (20, 'D2', 'DB엔지니어링')"))
-    return engine
+class FakeRepo:
+    """로드맵 저장소 흉내 (job_duties만)"""
+    def __init__(self):
+        self.jobs = [Job("J1", "SW 개발자"), Job("J2", "분석 전 직업")]
+        self.job_duties: dict[str, list[Duty]] = {}
+        self.links_saved: list[str] = []
+
+    def find_job(self, name): return next((j for j in self.jobs if j.name == name), None)
+    def list_job_duties(self, job_id): return list(self.job_duties.get(job_id, []))
+    def save_job_duties(self, job_id, duties): self.job_duties[job_id] = list(duties)
+    def is_job_processed(self, job_id): return False
+    def is_duty_processed(self, duty_id): return False
+    def save_duty_links(self, duty_id, links): self.links_saved.append(duty_id)
+
+
+class FakeFinder:
+    def find_duties(self, job): return [Duty("D1", "응용SW엔지니어링", 80.0), Duty("D2", "DB엔지니어링", 40.0)]
+
+
+class FailingLinker:
+    def link_with_evidence(self, duty):
+        if duty.id == "D2":
+            raise RuntimeError("LLM 오류")
+        return [], None
 
 
 class JobDutyListTest(unittest.TestCase):
@@ -59,28 +73,6 @@ class JobDutyListTest(unittest.TestCase):
         self.assertEqual(rows[0].title_count, 2)
         self.assertEqual(rows[0].levels, (5, 6))
 
-    def test_save_skips_missing_and_is_repeatable(self):
-        engine = _engine()
-        repo = JobRequiredDutyRepository(engine)
-        report = repo.save_all(self.job_duties)
-        self.assertEqual(report.missing_jobs, ["J9"])
-        self.assertEqual(report.missing_duties, [("J1", "D3")])
-        repo.save_all(self.job_duties)                                        # 두 번 저장해도 같은 결과
-        with engine.connect() as c:
-            rows = c.execute(text(f"SELECT duty_id, title_count, sort_order FROM {TABLE} ORDER BY sort_order")).all()
-        self.assertEqual([tuple(r) for r in rows], [(10, 2, 0), (20, 1, 1)])
-
-    def test_read_after_save(self):
-        repo = JobRequiredDutyRepository(_engine())
-        repo.save_all(self.job_duties)
-        self.assertEqual(repo.list_for_job("J1"),
-                         [RequiredDuty("D1", "응용SW엔지니어링", 2), RequiredDuty("D2", "DB엔지니어링", 1)])
-        self.assertEqual(repo.list_for_job("없는직업"), [])
-
-    def test_read_without_table_returns_empty(self):
-        engine = create_engine("sqlite://")                                   # 표가 아직 없는 DB
-        self.assertEqual(JobRequiredDutyRepository(engine).list_for_job("J1"), [])
-
     def test_files_for_review(self):
         csv_path, json_path = write_files(self.job_duties, {"J1": "SW 개발자"}, self.folder / "out")
         lines = csv_path.read_text(encoding="utf-8-sig").splitlines()
@@ -89,30 +81,36 @@ class JobDutyListTest(unittest.TestCase):
         self.assertIn('"name": "SW 개발자"', json_path.read_text(encoding="utf-8"))
 
 
+class SaveAtFindTest(unittest.TestCase):
+    def test_duties_saved_right_after_finding_even_if_a_duty_fails(self):
+        repo = FakeRepo()
+        report = JobRoadmapBuilder(repo, FakeFinder(), FailingLinker()).ensure(repo.jobs[0])
+        self.assertEqual(report.failed, ["DB엔지니어링"])                      # 직무 분석은 일부 실패
+        self.assertEqual([d.id for d in repo.list_job_duties("J1")], ["D1", "D2"])   # 직무 목록은 이미 저장됨
+
+
 class JobDutiesApiTest(unittest.TestCase):
     def setUp(self):
         from app.main import app
-        from app.server.api.deps import get_job_required_duty_repository
-        self.tmp = tempfile.TemporaryDirectory()
-        repo = JobRequiredDutyRepository(_engine())
-        repo.save_all(load_job_duties(_map_file(Path(self.tmp.name))))
-        self.app, self.dep = app, get_job_required_duty_repository
-        app.dependency_overrides[get_job_required_duty_repository] = lambda: repo
+        from app.server.api.deps import get_repository
+        repo = FakeRepo()
+        repo.save_job_duties("J1", FakeFinder().find_duties(repo.jobs[0]))
+        self.app, self.dep = app, get_repository
+        app.dependency_overrides[get_repository] = lambda: repo
         self.client = TestClient(app)
 
     def tearDown(self):
         self.app.dependency_overrides.pop(self.dep, None)
-        self.tmp.cleanup()
 
     def test_duties_of_job(self):
         r = self.client.get("/roadmap/duties", params={"job": "SW 개발자"})
         self.assertEqual(r.status_code, 200)
         self.assertEqual(r.json(), {"job": "SW 개발자", "duties": [
-            {"code": "D1", "name": "응용SW엔지니어링", "title_count": 2},
-            {"code": "D2", "name": "DB엔지니어링", "title_count": 1}]})
+            {"code": "D1", "name": "응용SW엔지니어링", "relevance": 80.0},
+            {"code": "D2", "name": "DB엔지니어링", "relevance": 40.0}]})
 
     def test_job_without_saved_duties_is_empty(self):
-        r = self.client.get("/roadmap/duties", params={"job": "저장 전 직업"})
+        r = self.client.get("/roadmap/duties", params={"job": "분석 전 직업"})
         self.assertEqual((r.status_code, r.json()["duties"]), (200, []))
 
     def test_unknown_job_is_404(self):
