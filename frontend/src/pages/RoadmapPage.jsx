@@ -350,7 +350,7 @@ export default function RoadmapPage({ user, picked, starting = false, onNeedStar
   // 트랙 없이 학과에 소속된 학생(department가 '…학과/학부')은 '내 학과'로 보여 준다
   const myDept = /(학과|학부)$/.test(user?.department ?? '') ? user.department : null
   const myLabel = !myTracks.length && myDept ? '내 학과' : '내 트랙'
-  const myLine = myTracks.length ? myTracks.join(', ') : myDept ?? (user ? '아직 없어요' : '로그인하면 표시돼요')
+  const myLine = guest ? null : myTracks.length ? myTracks.join(', ') : myDept ?? '아직 없어요' // 비로그인이면 줄을 보여 주지 않는다(PDF도 같음)
 
   function saveImage() {
     saveRoadmapPdf({
@@ -360,7 +360,7 @@ export default function RoadmapPage({ user, picked, starting = false, onNeedStar
       field,
       tracks,
       myLabel,
-      myLine: user ? myLine : null, // 로그인 없이 만든 이미지에는 내 트랙 줄을 넣지 않는다
+      myLine,
       semesters: LABELS.map((label, s) => ({
         label,
         past: s < current,
@@ -526,7 +526,7 @@ export default function RoadmapPage({ user, picked, starting = false, onNeedStar
               ) : (
                 <p className="muted">{notice === 'noTracks' ? '이 직업에 맞는 트랙을 찾지 못했어요' : '준비 중'}</p>
               )}
-              <p className="my-tracks"><em>{myLabel}</em>{myLine}</p>
+              {myLine && <p className="my-tracks"><em>{myLabel}</em>{myLine}</p>}
             </section>
             <section className="credit-sec">
               <div className="credit-pair">
@@ -551,7 +551,6 @@ export default function RoadmapPage({ user, picked, starting = false, onNeedStar
                   </p>
                 </div>
               </div>
-              {guest && <p className="sub">로그인하면 이수한 학점과 비교과가 반영돼요</p>}
             </section>
             <section className="unit-sec swap-sec">
               <div className={`swap-view${onEc ? ' off' : ''}`} aria-hidden={onEc}>
