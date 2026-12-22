@@ -2,8 +2,9 @@ import { CursorIcon } from './icons.jsx'
 
 const R = 50 // SVG 안 레이더 반지름 (viewBox -60~60)
 const RINGS = [0.2, 0.4, 0.6, 0.8, 1]
-const LABEL_X = 11.5 // 라벨이 놓이는 거리 (rem)
-const LABEL_Y = 8.6
+const LABEL_X = 10.2 // 라벨이 놓이는 거리 (rem). 육각형(반지름 약 6.9rem) 바로 바깥
+const LABEL_Y = 9.4
+const LEAD = 1.14 // 꼭짓점에서 이름표 쪽으로 뻗는 선의 끝 (반지름 배수)
 
 const angleOf = (i, n) => -Math.PI / 2 + (i * 2 * Math.PI) / n
 const point = (i, n, ratio) => [Math.cos(angleOf(i, n)) * R * ratio, Math.sin(angleOf(i, n)) * R * ratio]
@@ -22,12 +23,19 @@ function labelStyle(i, n) {
 function Grid({ n }) {
   return (
     <>
-      {RINGS.map((r) => (
-        <polygon key={r} className="ja-radar-ring" points={polygon(Array(n).fill(r * 100), n)} />
+      {[...RINGS].reverse().map((r) => ( // 바깥 고리(옅은 바탕)를 먼저 그려 안쪽 고리를 덮지 않게
+        <polygon key={r} className={r === 1 ? 'ja-radar-ring is-outer' : 'ja-radar-ring'} points={polygon(Array(n).fill(r * 100), n)} />
       ))}
       {Array.from({ length: n }, (_, i) => {
         const [x, y] = point(i, n, 1)
-        return <line key={i} className="ja-radar-axis" x1="0" y1="0" x2={x} y2={y} />
+        const [lx, ly] = point(i, n, LEAD)
+        return (
+          <g key={i}>
+            <line className="ja-radar-axis" x1="0" y1="0" x2={x} y2={y} />
+            <line className="ja-radar-lead" x1={x} y1={y} x2={lx} y2={ly} />
+            <circle className="ja-radar-tip" cx={lx} cy={ly} r="0.8" />
+          </g>
+        )
       })}
     </>
   )
@@ -73,11 +81,11 @@ export default function RadarChart({ items }) {
         <polygon className="ja-radar-mine" points={polygon(items.map((i) => i.mine), n)} />
         {items.map((it, i) => {
           const [x, y] = point(i, n, it.required / 100)
-          return <circle key={`r${it.id}`} className="ja-radar-dot is-req" cx={x} cy={y} r="1.8" />
+          return <circle key={`r${it.id}`} className="ja-radar-dot is-req" cx={x} cy={y} r="1.1" />
         })}
         {items.map((it, i) => {
           const [x, y] = point(i, n, it.mine / 100)
-          return <circle key={`m${it.id}`} className="ja-radar-dot is-mine" cx={x} cy={y} r="2" />
+          return <circle key={`m${it.id}`} className="ja-radar-dot is-mine" cx={x} cy={y} r="1.4" />
         })}
       </svg>
       {items.map((it, i) => {
@@ -89,7 +97,7 @@ export default function RadarChart({ items }) {
               {it.common && <span className="ja-badge-common">공통</span>}
             </div>
             <div className="ja-radar-val">
-              나 <b>{it.mine}%</b> <span>/</span> 요구 <b>{it.required}%</b>
+              나 <b>{it.mine}%</b> <span>/</span> <b className="is-req">{it.required}%</b>
             </div>
           </div>
         )

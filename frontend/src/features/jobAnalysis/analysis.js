@@ -36,11 +36,13 @@ export function summarize(model) {
 }
 
 // 추천 기업 목록: 충족률을 붙이고 정렬 (order: 'desc' | 'asc')
+// order: 'desc' 충족률 높은 순 / 'asc' 낮은 순 / 'name' 가나다 순
 export function rankCompanies(model, order = 'desc') {
   const dir = order === 'asc' ? 1 : -1
+  const byName = (a, b) => a.company.name.localeCompare(b.company.name, 'ko')
   return model.companies
     .map((c) => ({ company: c, fulfillment: compareCompany(model, c).fulfillment }))
-    .sort((a, b) => dir * (a.fulfillment - b.fulfillment) || a.company.name.localeCompare(b.company.name, 'ko'))
+    .sort((a, b) => (order === 'name' ? byName(a, b) : dir * (a.fulfillment - b.fulfillment) || byName(a, b)))
 }
 
 // 요구 자격증 + 내가 가졌는지
