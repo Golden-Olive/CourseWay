@@ -36,7 +36,7 @@ function loadImage(src) {
   })
 }
 
-export async function saveRoadmapPdf({ siteName, title = '나의 상상로드', jobName, field, tracks, myLine = null, semesters, totalCredits, graduation, ncs, ncsGot, ncsNeed }) {
+export async function saveRoadmapPdf({ siteName, title = '나의 상상로드', jobName, field, tracks, myLabel = '내 트랙', myLine = null, semesters, totalCredits, graduation, ncs, ncsGot, ncsNeed }) {
   if (document.fonts?.ready) await document.fonts.ready
   const logo = await loadImage('/logo-full.png')
 
@@ -179,7 +179,7 @@ export async function saveRoadmapPdf({ siteName, title = '나의 상상로드', 
   })
   if (myLine) {
     const yy = sumTop + 253 + tracks.length * 44
-    const lw = text(ctx, '내 트랙', colR, yy, { size: 20, weight: 600, color: '#8a95aa' })
+    const lw = text(ctx, myLabel, colR, yy, { size: 20, weight: 600, color: '#8a95aa' })
     text(ctx, myLine, colR + lw + 14, yy, { size: 22, weight: 600, color: INK })
   }
 
