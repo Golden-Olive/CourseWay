@@ -56,7 +56,7 @@
 /* 기다리는 화면 */
 .match-list { animation: flow-in 220ms cubic-bezier(0.16, 1, 0.3, 1) both; }
 .flow-loading { display: flex; flex-direction: column; align-items: center; animation: flow-in 220ms ease 120ms both; }
-.flow-loading canvas { display: block; width: 58.3333rem; aspect-ratio: 560 / 240; }
+.flow-loading img { display: block; width: 58.3333rem; aspect-ratio: 1160 / 620; }
 .flow-loading p { margin-top: 1.6667rem; font-size: 1.5rem; font-weight: 700; color: #111827; animation: flow-label 1.2s ease-in-out infinite alternate; }
 .flow-loading small { margin-top: 0.6667rem; font-size: 1.0833rem; color: #6b7280; }
 @keyframes flow-label { from { opacity: .6; } }

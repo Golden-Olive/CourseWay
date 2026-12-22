@@ -54,7 +54,7 @@ export default function MatchStep({ target, title, desc, load, renderHead, onPic
         </div>
       ) : (
         <div className="match-empty">
-          <Loading text="분석 중..." note={analyzing} />
+          <Loading text="분석 중..." note={analyzing} scene="thinking" />
         </div>
       )}
     </div>

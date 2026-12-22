@@ -4,6 +4,7 @@ import { loadPlan, savePlan } from '../features/roadmap/planStore.js'
 import RoadBar from '../features/roadmap/components/RoadBar.jsx'
 import SemesterDetail from '../features/roadmap/components/SemesterDetail.jsx'
 import ChangeSidebar from '../features/roadmap/components/ChangeSidebar.jsx'
+import Loading from '../features/roadmap/components/start/Loading.jsx'
 import { byName } from '../shared/sort.js'
 import ExtracurricularSection from '../features/roadmap/extracurricular/ExtracurricularSection.jsx'
 import { getExtracurricular, toExtracurricular } from '../features/roadmap/extracurricular/extracurricularApi.js'
@@ -107,6 +108,7 @@ export default function RoadmapPage({ user, picked, starting = false, onNeedStar
   const [view, setView] = useState('sem') // 왼쪽에서 지금 보이는 영역: 'sem'(학기별 로드맵) | 'ec'(나의 비교과). 사이드바가 이에 맞춰 바뀐다
   const [focusType, setFocusType] = useState(null) // 범례에서 고른 비교과 유형. 그 유형의 프로그램만 또렷하게
   const [changing, setChanging] = useState(false) // 왼쪽 '로드맵 변경' 사이드바가 열려 있는가
+  const [rebuilding, setRebuilding] = useState(false) // 사이드바로 바꿔서 로드맵을 다시 만드는 중인가
   const startClose = () => setClosing(true)
   const openDetail = (s) => {
     leftRef.current?.scrollTo({ top: 0 })
@@ -231,6 +233,10 @@ export default function RoadmapPage({ user, picked, starting = false, onNeedStar
   const onEc = view === 'ec' && detail === null
   usePageScroll(leftRef, !!job && detail === null && !starting && !changing) // 휠·방향키로 한 화면씩
   useEffect(() => setFocusType(null), [job?.id])
+  // 다 만들었거나 실패하면 '다시 만드는 중' 화면을 걷는다
+  useEffect(() => {
+    if (api || (notice && !WAITING.has(notice))) setRebuilding(false)
+  }, [api, notice])
   useEffect(() => {
     if (!focusType) return
     const onKey = (e) => e.key === 'Escape' && setFocusType(null)
@@ -688,6 +694,11 @@ export default function RoadmapPage({ user, picked, starting = false, onNeedStar
       )}
 
       {!job && <div className="rm-empty" />}
+      {rebuilding && (
+        <div className="cs-wait">
+          <Loading scene="change" text="로드맵을 다시 만드는 중..." note="기다리게 해서 미안해요. 조금만 기다려 주세요" />
+        </div>
+      )}
       {job && (
         <ChangeSidebar
           open={changing}
@@ -699,6 +710,7 @@ export default function RoadmapPage({ user, picked, starting = false, onNeedStar
           setName={tracks.join(' · ')}
           sets={api?.jobSets?.sets ?? null}
           onApply={(next) => {
+            setRebuilding(true)
             update({ ...plan, ...next, selected: [], custom: false })
             setChanging(false)
           }}
