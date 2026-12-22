@@ -6,6 +6,7 @@ import numpy as np
 
 from app.helpers.config import CHUNKS_PATH, EDGES_DIR, NODES_DIR, candidates_path, embed_dir
 from app.helpers.env import require_embed_model
+from app.repositories.graph_files import read_course_groups
 from .io_utils import check_rows, read_jsonl, read_rows, write_rows
 
 TOP_K_PER_CHUNK = 30      # 과목 조각 하나당 뽑는 요소 조각 수
@@ -38,9 +39,10 @@ def load_vectors(model):
 
 def pick_test_courses(n=TEST_COURSES, seed=TEST_SEED, available=None):
     """전공/교양을 섞어 고정 시드로 시험용 과목코드를 무작위로 뽑는다."""
-    cats = {t["track_code"]: t["category"] for t in read_rows(NODES_DIR / "track.parquet")}
+    groups, memberships = read_course_groups(NODES_DIR, EDGES_DIR)
+    cats = {g["code"]: g["category"] for g in groups}
     course_cat = {}
-    for e in read_rows(EDGES_DIR / "course_track.parquet"):
+    for e in memberships:
         course_cat.setdefault(e["src"], cats.get(e["dst"], ""))
     codes = sorted(c for c in course_cat if available is None or c in available)
     rng = random.Random(seed)

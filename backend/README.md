@@ -131,7 +131,7 @@ python -m app.graph.run         # 뼈대(nodes, edges)는 이미 있다고 보�
 | `--only 단계명`   | 이 단계 하나만 실행                                                                                    |
 | `--yes`           | assign_fields, judge, verify 전 비용 확인 질문 생략                                                    |
 
-단계 순서: `build_ncs` → `build_courses` → `make_chunks` → `build_fields` → `assign_fields` → `embed` → `retrieve` → `judge` → `verify` → `aggregate` → `export`
+단계 순서: `build_ncs` → `build_courses` → `build_departments` → `make_chunks` → `build_fields` → `assign_fields` → `embed` → `retrieve` → `judge` → `verify` → `aggregate` → `export`
 (`run`은 `assign_fields`부터. `build_fields`는 `input/fields/field_top.csv`가 없으면 건너뛰고, `assign_fields`는 field 노드가 없으면 건너뛴다)
 
 - `assign_fields`(과목 분야 판단), `judge`(1단계 판단)와 `verify`(2단계 점검: 근거가 약한 2점 이상 엣지를 낮춤)는 OpenAI 호출 비용이 든다. 각 명령에 `--dry-run`을 붙이면 호출 수와 토큰 규모만 보여 준다. 옵션 없이 `run`을 실행하면 이 단계들 직전마다 같은 규모를 보여 주고 계속할지 묻는다(`--yes`로 생략).
@@ -146,9 +146,27 @@ python -m app.graph.run         # 뼈대(nodes, edges)는 이미 있다고 보�
 python -m app.graph.run --courses V021005 W080026 Y030018
 ```
 
-- 뼈대(`build_ncs`, `build_courses`, `make_chunks`)가 새 입력으로 만들어져 있어야 한다. 처음이면 `run_all --courses …`를 쓴다.
+- 뼈대(`build_ncs`, `build_courses`, `build_departments`, `make_chunks`)가 새 입력으로 만들어져 있어야 한다. 처음이면 `run_all --courses …`를 쓴다.
 - judge와 verify 직전에 호출 수·토큰 규모를 보여 주고 y/N을 묻는다. 시험 모드의 판단 결과는 `work/judge_cache_test.jsonl`, `work/verify_cache_test.jsonl`에 쌓이며, 같은 과목은 다시 돌려도 새 호출이 없다.
 - `--test`만 쓰면 코드에 정해진 규칙(전공/기타에서 시드 42로 30과목)으로 고른다. 과목 수는 `--sample-size N`으로 바꾼다(예: `run --sample-size 10`). 같은 시드라서 N을 늘려도 앞서 고른 과목이 그대로 들어간다(N이 30보다 크면 전공/기타 30개 뒤에 다른 구분의 과목이 더해진다). `--courses`를 함께 쓰면 `--courses`가 우선이고 `--sample-size`는 무시된다.
+
+### 트랙·교양·외부·학부 (`build_courses`, `build_departments`)
+
+`courses.json`의 `belongs[].track` 값에 따라 과목의 소속을 세 종류로 나눈다. 목록에 없는 값이 있거나, 같은 `major_code`가 서로 다른 이름·구분으로 나오면 저장하지 않고 오류로 멈춘다.
+
+| `belongs[].track` | 노드               | 엣지(과목 →)      |
+| ----------------- | ------------------ | ----------------- |
+| `전공/기타`       | `track`            | `course_track`    |
+| `교양`            | `liberal_area`     | `course_liberal`  |
+| `외부/학점인정`   | `external_program` | `course_external` |
+
+`build_departments`는 `input/hansung_depts_tracks.csv`(열 `group`, `name`, `kind`, `track_code`, `note`)로 `department` 노드와 `dept_track` 엣지(학부 → 트랙)를 만든다.
+
+- `group` 이름이 `…학부`면 `kind`는 `학부`, `…대학`이면 `학부묶음`이다.
+- `kind=구분` 행(교양·외부)은 건너뛴다. `group=미분류` 트랙은 학부에 연결하지 않는다(소속을 확인하면 `group`만 고치면 된다).
+- 표의 `track_code`가 `track` 노드에 없으면 오류로 멈춘다.
+
+DB 적재(`app.batch.base_data`)는 이전처럼 교양 구분·외부 과정도 `tracks`·`course_tracks`에 넣는다. 학부는 DB에 넣지 않는다.
 
 ### 과목 분야 연결 (`build_fields`, `assign_fields`)
 

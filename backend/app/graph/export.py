@@ -7,11 +7,16 @@ from app.helpers.config import EDGES_DIR, EDGE_SCHEMAS, GRAPH_DIR, NODES_DIR, NO
 from .io_utils import read_jsonl, read_rows, write_rows
 
 EXPORT_DIR = GRAPH_DIR / "export"
-NODE_TYPES = ["course", "track", "job", "segment", "unit", "element", "field"]
-OPTIONAL_NODE_TYPES = {"field"}   # build_fields를 안 돌렸으면(분야 CSV 없음) 파일이 없어도 건너뜀
+NODE_TYPES = ["course", "track", "liberal_area", "external_program", "department",
+              "job", "segment", "unit", "element", "field"]
+# 파일이 없으면 건너뜀: field는 build_fields를 안 돌렸을 때, 나머지 셋은 build_courses·build_departments를 다시 돌리기 전
+OPTIONAL_NODE_TYPES = {"field", "liberal_area", "external_program", "department"}
 # 엣지 종류별 (시작 노드 종류, 끝 노드 종류)
 EDGE_ENDS = {
     "course_track": ("course", "track"),
+    "course_liberal": ("course", "liberal_area"),
+    "course_external": ("course", "external_program"),
+    "dept_track": ("department", "track"),
     "job_segment": ("job", "segment"),
     "job_unit": ("job", "unit"),
     "segment_unit": ("segment", "unit"),
@@ -73,7 +78,7 @@ def pick_test_courses(ce_edges):
 
 
 def subset_for_test(edges):
-    """시험 과목에서 출발해 닿는 요소·능력단위·세분류·직업·트랙과 그 사이 엣지만 남긴 일관된 하위 그래프를 만든다."""
+    """시험 과목에서 출발해 닿는 요소·능력단위·세분류·직업·트랙·교양·외부·학부와 그 사이 엣지만 남긴 일관된 하위 그래프를 만든다."""
     ce = edges["course_element"] or []
     courses = pick_test_courses(ce)
     ce = [e for e in ce if e["source"] in courses]
@@ -82,6 +87,9 @@ def subset_for_test(edges):
     keep = {"course": courses, "element": elems, "unit": units}
     keep["field"] = {e["target"] for e in edges["course_field_primary"] if e["source"] in courses}
     keep["track"] = {e["target"] for e in edges["course_track"] if e["source"] in courses}
+    keep["liberal_area"] = {e["target"] for e in edges["course_liberal"] if e["source"] in courses}
+    keep["external_program"] = {e["target"] for e in edges["course_external"] if e["source"] in courses}
+    keep["department"] = {e["source"] for e in edges["dept_track"] if e["target"] in keep["track"]}
     keep["segment"] = {e["source"] for e in edges["segment_unit"] if e["target"] in units}
     keep["job"] = {e["source"] for e in edges["job_unit"] if e["target"] in units}
     sub = {"course_element": ce}

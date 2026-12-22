@@ -25,6 +25,9 @@ FIELD_TOP_CSV = FIELDS_DIR / "field_top.csv"             # field_id, 이름, 정
 FIELD_OVERRIDE_CSV = FIELDS_DIR / "field_override.csv"   # 사람이 확정한 과목 분야(LLM 결과보다 우선)
 FIELD_DRAFT_CSV = FIELDS_DIR / "course_field_draft.csv"  # (선택) 정확도 비교용 초안
 
+# 학부(department)-트랙 매핑표. 열: group, name, kind, track_code, note (kind=구분 행은 교양/외부 분류 행)
+DEPTS_TRACKS_CSV = DATA_DIR / "hansung_depts_tracks.csv"
+
 
 
 def test_suffix(test):
@@ -105,6 +108,21 @@ NODE_SCHEMAS = {
         fields=["track_code", "name", "category"], lists=[],
         types=dict(track_code="str", name="str", category="str"),
     ),
+    "liberal_area": dict(      # 교양 4개(교양필수, 선택필수교양, 일반교양, 일반선택). 학부 트랙이 아니라 교양 구분
+        file="liberal_area.parquet", key=["area_code"],
+        fields=["area_code", "name"], lists=[],
+        types=dict(area_code="str", name="str"),
+    ),
+    "external_program": dict(  # 외부/학점인정 4개(C&C School, SAP 비즈니스 아카데미 등)
+        file="external_program.parquet", key=["program_code"],
+        fields=["program_code", "name"], lists=[],
+        types=dict(program_code="str", name="str"),
+    ),
+    "department": dict(        # 학부 단위. dept_id는 표의 group 이름 그대로. kind는 학부 / 학부묶음(이름이 …대학인 묶음)
+        file="department.parquet", key=["dept_id"],
+        fields=["dept_id", "name", "kind"], lists=[],
+        types=dict(dept_id="str", name="str", kind="str"),
+    ),
     "field": dict(
         file="field.parquet", key=["field_id"],
         fields=["field_id", "name", "level", "parent_id", "description", "aliases", "source"],
@@ -148,6 +166,21 @@ EDGE_SCHEMAS = {
         file="course_track.parquet", key=["src", "dst", "semester"],
         fields=["src", "dst", "isu_type", "semester"], lists=[],
         types=dict(src="str", dst="str", isu_type="str", semester="str"),
+    ),
+    "course_liberal": dict(    # 과목 → 교양 구분. 열은 course_track과 같다
+        file="course_liberal.parquet", key=["src", "dst", "semester"],
+        fields=["src", "dst", "isu_type", "semester"], lists=[],
+        types=dict(src="str", dst="str", isu_type="str", semester="str"),
+    ),
+    "course_external": dict(   # 과목 → 외부/학점인정 과정. 열은 course_track과 같다
+        file="course_external.parquet", key=["src", "dst", "semester"],
+        fields=["src", "dst", "isu_type", "semester"], lists=[],
+        types=dict(src="str", dst="str", isu_type="str", semester="str"),
+    ),
+    "dept_track": dict(        # 학부 → 트랙. src=dept_id, dst=track_code, note는 표의 비고(없으면 빈 문자열)
+        file="dept_track.parquet", key=["src", "dst"],
+        fields=["src", "dst", "note"], lists=[],
+        types=dict(src="str", dst="str", note="str"),
     ),
     "job_segment": dict(
         file="job_segment.parquet", key=["src", "dst"],
