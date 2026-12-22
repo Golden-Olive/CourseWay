@@ -6,6 +6,10 @@ import RoadBar from '../features/roadmap/components/RoadBar.jsx'
 import SemesterDetail from '../features/roadmap/components/SemesterDetail.jsx'
 import ModalContainer from '../shared/components/ModalContainer.jsx'
 import { byName } from '../shared/sort.js'
+import ExtracurricularSection from '../features/roadmap/extracurricular/ExtracurricularSection.jsx'
+import { getExtracurricular, toExtracurricular } from '../features/roadmap/extracurricular/extracurricularApi.js'
+import usePageScroll from '../features/roadmap/extracurricular/usePageScroll.js'
+import { PROGRAM_TYPES } from '../features/roadmap/extracurricular/programTypes.js'
 import { SITE } from '../shared/config/site.js'
 import { saveRoadmapPdf } from '../features/roadmap/exportImage.js'
 import { isFilled, isMajor, KIND_RANK, kindsFromCategory } from '../features/roadmap/kinds.js'
@@ -97,8 +101,15 @@ export default function RoadmapPage({ user, picked }) {
   const [api, setApi] = useState(null) // 서버 응답 { road: 세트 로드맵, jobSets: 직업의 직무와 세트 목록 }. 없으면 과목을 비워 둔다
   const [notice, setNotice] = useState(null) // 로드맵 자리의 안내(NOTICE의 키). 없으면 null
   const semRefs = useRef([])
+  const leftRef = useRef(null) // 왼쪽 영역(학기 카드 + 나의 비교과). 이 안에서 스크롤한다
+  const [extra, setExtra] = useState(null) // 비교과 { total, goal, abilities }
+  const [extraStatus, setExtraStatus] = useState('loading') // 'loading' | 'failed' | 'ready'
+  const [flashId, setFlashId] = useState(null) // 사이드바에서 고른 능력 칸을 잠깐 강조
+  const [view, setView] = useState('sem') // 왼쪽에서 지금 보이는 영역: 'sem'(학기별 로드맵) | 'ec'(나의 비교과). 사이드바가 이에 맞춰 바뀐다
+  const [focusType, setFocusType] = useState(null) // 범례에서 고른 비교과 유형. 그 유형의 프로그램만 또렷하게
   const startClose = () => setClosing(true)
   const openDetail = (s) => {
+    leftRef.current?.scrollTo({ top: 0 })
     setFocusKind(null)
     setFocusUnit(null)
     setClosing(false)
@@ -167,9 +178,70 @@ export default function RoadmapPage({ user, picked }) {
     if (fields && !fields.failed && plan.jobId && !found) setPicking(true)
   }, [fields]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // 직업이 정해지면 서버에서 그 직업의 세트 목록(직무, 과목별 근거)과 고른 세트의 로드맵을 받아 온다.
-  // 고른 세트가 없으면(직업 바꾸기, 예전 저장값) 1위 세트를 쓴다. 받지 못하면 과목을 비워 두고 안내 문구를 띄운다.
-  //   시작 모달에서 막 넘어왔으면 모달이 받아 둔 응답(picked.data)을 그대로 쓴다.
+  // 직업이 정해지면 비교과(나의 비교과 영역·사이드바)를 받아 온다. 아직 서버가 없어 목 데이터를 쓴다(extracurricularApi.js).
+  useEffect(() => {
+    if (!job) return
+    let alive = true
+    setExtra(null)
+    setExtraStatus('loading')
+    getExtracurricular(job, guest ? null : user.studentId, field?.art)
+      .then((res) => {
+        if (!alive) return
+        setExtra(toExtracurricular(res))
+        setExtraStatus('ready')
+      })
+      .catch((e) => {
+        console.info('[api] 비교과를 불러오지 못함:', e.message)
+        if (alive) setExtraStatus('failed')
+      })
+    return () => {
+      alive = false
+    }
+  }, [job?.id, guest, user?.studentId]) // eslint-disable-line react-hooks/exhaustive-deps
+  const extraAbilities = extra?.abilities ?? []
+  const extraDone = new Set(extraAbilities.flatMap((a) => a.programs.filter((p) => p.done).map((p) => p.id))).size
+  const flashTimer = useRef(null)
+  const goAbility = (id) => {
+    const left = leftRef.current
+    const sec = left?.querySelector('.ec')
+    if (!sec) return
+    left.scrollTo({ top: sec.offsetTop, behavior: 'smooth' })
+    setFlashId(id)
+    clearTimeout(flashTimer.current)
+    flashTimer.current = setTimeout(() => setFlashId(null), 1400)
+  }
+  const goTop = () => leftRef.current?.scrollTo({ top: 0, behavior: 'smooth' })
+  const goDown = () => {
+    const left = leftRef.current
+    const sec = left?.querySelector('.ec')
+    if (sec) left.scrollTo({ top: sec.offsetTop, behavior: 'smooth' })
+  }
+  useEffect(() => {
+    const el = leftRef.current
+    if (!el) return
+    // 비교과 영역이 화면의 절반 이상 올라오면 'ec'
+    const check = () => {
+      const ec = el.querySelector('.ec')
+      setView(ec && el.scrollTop > ec.offsetTop / 2 ? 'ec' : 'sem')
+    }
+    check()
+    el.addEventListener('scroll', check, { passive: true })
+    return () => el.removeEventListener('scroll', check)
+  }, [job?.id, detail])
+  const onEc = view === 'ec' && detail === null
+  usePageScroll(leftRef, !!job && detail === null && !picking) // 휠·방향키로 한 화면씩
+  useEffect(() => setFocusType(null), [job?.id])
+  useEffect(() => {
+    if (!focusType) return
+    const onKey = (e) => e.key === 'Escape' && setFocusType(null)
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [focusType])
+
+  // 직업이 정해지면 서버(비로그인 GET /roadmap?job=직업이름, 로그인 POST /roadmap {studentId, job})에서 학기별 과목을 받아 온다.
+  // 아직 분석하지 않은 직업이면 서버가 202를 주고 분석을 시작하므로, 끝날 때까지 상태를 3초마다 확인한다(최대 5분).
+  // 서버가 꺼져 있으면 과목을 비워 두고 안내 문구를 띄운다.
+
   useEffect(() => {
     if (!job) return
     if (picked?.data && plan.jobId === picked.jobId && plan.set === picked.set) {
@@ -284,7 +356,10 @@ export default function RoadmapPage({ user, picked }) {
 
   // 내가 이미 가진 트랙(2학년 이상). 직업의 추천 트랙과 겹치면 "내 트랙"으로 표시한다.
   const myTracks = [user?.tracks?.first, user?.tracks?.second].filter(Boolean).map((t) => t.replace(/트랙$/, ''))
-  const myLine = myTracks.length ? myTracks.join(', ') : user ? '아직 없어요' : '로그인하면 표시돼요'
+  // 트랙 없이 학과에 소속된 학생(department가 '…학과/학부')은 '내 학과'로 보여 준다
+  const myDept = /(학과|학부)$/.test(user?.department ?? '') ? user.department : null
+  const myLabel = !myTracks.length && myDept ? '내 학과' : '내 트랙'
+  const myLine = myTracks.length ? myTracks.join(', ') : myDept ?? (user ? '아직 없어요' : '로그인하면 표시돼요')
 
   function saveImage() {
     saveRoadmapPdf({
@@ -293,6 +368,7 @@ export default function RoadmapPage({ user, picked }) {
       jobName: job.name,
       field,
       tracks,
+      myLabel,
       myLine: user ? myLine : null, // 로그인 없이 만든 이미지에는 내 트랙 줄을 넣지 않는다
       semesters: LABELS.map((label, s) => ({
         label,
@@ -324,7 +400,8 @@ export default function RoadmapPage({ user, picked }) {
 
       {job && (
         <div className="rm-body" key={'b-' + job.id}>
-          <div className={`rm-left${detail !== null && !closing ? ' open' : ''}`} style={{ '--field': found.field.color, '--field-ink': found.field.ink }}>
+          <div ref={leftRef} className={`rm-left${detail !== null && !closing ? ' open' : ''}${detail === null ? ' ec-scroll' : ''}`} style={{ '--field': found.field.color, '--field-ink': found.field.ink }}>
+          <div className="rm-sempage">
           <div className="rm-hellorow">
             <h2 className="rm-hello" key={'h-' + job.id}>{guest ? '나의' : `${user.name} 님의`} 상상로드</h2>
             {(
@@ -429,6 +506,13 @@ export default function RoadmapPage({ user, picked }) {
             />
           )}
           </div>
+          {detail === null && (
+            <button type="button" className="ec-down" onClick={goDown}>
+              ↓ 나의 비교과
+            </button>
+          )}
+          </div>
+          {detail === null && <ExtracurricularSection abilities={extraAbilities} status={extraStatus} flashId={flashId} focusType={focusType} onToTop={goTop} />}
           </div>
 
           <aside className="panel" style={{ '--field': found.field.color, '--field-ink': found.field.ink }}>
@@ -457,92 +541,173 @@ export default function RoadmapPage({ user, picked }) {
               ) : (
                 <p className="muted">{notice === 'noTracks' ? '이 직업에 맞는 트랙을 찾지 못했어요' : '준비 중'}</p>
               )}
-              <p className="my-tracks"><em>내 트랙</em>{myLine}</p>
+              <p className="my-tracks"><em>{myLabel}</em>{myLine}</p>
             </section>
             <section className="credit-sec">
-              <h3>취득 예정 학점</h3>
-              <p className="big">
-                {shownCredits}
-                <span> / {GRADUATION}</span>
-              </p>
-              <p className="sub">
-                이수 <b>{completed.reduce((a, c) => a + c.credits, 0)}학점</b>
-                {guest && ' · 로그인하면 반영돼요'}
-              </p>
-            </section>
-            <section className="unit-sec">
-              <div className="unit-head">
-                <h3>직무역량 · NCS</h3>
-                <small>채울 수 있는 과목</small>
+              <div className="credit-pair">
+                <div>
+                  <h3>취득학점</h3>
+                  <p className="big">
+                    {shownCredits}
+                    <span> / {GRADUATION}</span>
+                  </p>
+                  <p className="sub">
+                    이수 <b>{completed.reduce((a, c) => a + c.credits, 0)}학점</b>
+                  </p>
+                </div>
+                <div>
+                  <h3>취득 비교과 점수</h3>
+                  <p className="big">
+                    {extra?.total ?? 0}
+                    <span> / {extra?.goal || 800}</span>
+                  </p>
+                  <p className="sub">
+                    이수 <b>{extraDone}개</b> 프로그램
+                  </p>
+                </div>
               </div>
-              {ncs ? (
-                <ul className="units">
-                  {ncs.map((u) => {
-                    const n = unitCourses.get(u.name)?.size ?? 0
-                    const on = focusUnit === u.name
-                    return (
-                      <li key={u.name} className={[on ? 'on' : '', detail !== null && hoverUnits?.includes(u.name) ? 'hl' : ''].join(' ').trim() || undefined}>
-                        <span className="un">{u.name}</span>
-                        <button
-                          type="button"
-                          className="cnt"
-                          aria-pressed={on}
-                          title={`${u.name}을(를) 채우는 과목 강조`}
-                          disabled={!n || detail !== null}
-                          onClick={() => {
-                            setFocusKind(null)
-                            setFocusUnit((v) => (v === u.name ? null : u.name))
-                          }}
-                        >
-                          <b>{n}</b>과목
+              {guest && <p className="sub">로그인하면 이수한 학점과 비교과가 반영돼요</p>}
+            </section>
+            <section className="unit-sec swap-sec">
+              <div className={`swap-view${onEc ? ' off' : ''}`} aria-hidden={onEc}>
+                <div className="unit-head">
+                  <h3>직무역량 · NCS</h3>
+                  <small>채울 수 있는 과목</small>
+                </div>
+                {ncs ? (
+                  <ul className="units">
+                    {ncs.map((u) => {
+                      const n = unitCourses.get(u.name)?.size ?? 0
+                      const on = focusUnit === u.name
+                      return (
+                        <li key={u.name} className={[on ? 'on' : '', detail !== null && hoverUnits?.includes(u.name) ? 'hl' : ''].join(' ').trim() || undefined}>
+                          <span className="un">{u.name}</span>
+                          <button
+                            type="button"
+                            className="cnt"
+                            aria-pressed={on}
+                            title={`${u.name}을(를) 채우는 과목 강조`}
+                            disabled={!n || detail !== null}
+                            onClick={() => {
+                              setFocusKind(null)
+                              setFocusUnit((v) => (v === u.name ? null : u.name))
+                            }}
+                          >
+                            <b>{n}</b>과목
+                          </button>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                ) : (
+                  <p className="muted">이 직업의 직무역량 데이터는 준비 중</p>
+                )}
+              </div>
+              <div className={`swap-view${onEc ? '' : ' off'}`} aria-hidden={!onEc}>
+                <div className="unit-head">
+                  <h3>직업공통능력 · 비교과</h3>
+                  <small>채울 수 있는 프로그램</small>
+                </div>
+                {extraAbilities.length ? (
+                  <ul className="ec-units">
+                    {extraAbilities.map((a) => (
+                      <li key={a.id}>
+                        <button type="button" disabled={!onEc} title={`${a.name} 비교과 보기`} onClick={() => goAbility(a.id)}>
+                          <span className="un">{a.name}</span>
+                          <span className="cnt">
+                            {a.programs.length}
+                            <small>개</small>
+                          </span>
                         </button>
                       </li>
-                    )
-                  })}
-                </ul>
-              ) : (
-                <p className="muted">이 직업의 직무역량 데이터는 준비 중</p>
-              )}
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="muted">{extraStatus === 'loading' ? '불러오는 중' : extraStatus === 'failed' ? '비교과를 불러오지 못했어요' : '이 직업과 연결된 능력이 아직 없어요'}</p>
+                )}
+              </div>
             </section>
-            <section className={`legend${legendOpen ? ' open' : ''}`}>
-              <button type="button" className="legend-toggle" aria-expanded={legendOpen} onClick={() => setLegendOpen((v) => !v)}>
-                <h3>이수구분 보는 법</h3>
-                <svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1.5 1.5 6 6l4.5-4.5" /></svg>
-              </button>
-              {legendOpen && (
-                <dl>
-                  {[
-                    [LEGEND.slice(0, 2), '전공필수'], [LEGEND.slice(2, 3), '교양필수'],
-                    [LEGEND.slice(3, 5), '전공선택'], [LEGEND.slice(5, 6), '일반선택'],
-                  ].map(([items, label]) => (
-                    <Fragment key={label}>
-                      <dt>
-                        {items.map(([key, text, desc]) => {
-                          const cls = key === 'gp' || key === 'il' ? key : `${key.slice(0, 2)} ${key[2]}`
-                          const off = key[1] === '2' && tracks.length < 2 // 2트랙이 없는 직업
-                          return (
-                            <button
-                              key={key}
-                              type="button"
-                              className={`tg ${cls}${focusKind === key ? ' sel' : ''}`}
-                              aria-pressed={focusKind === key}
-                              title={`${desc} 과목 강조`}
-                              disabled={off || detail !== null}
-                              onClick={() => {
-                                setFocusUnit(null)
-                                setFocusKind((v) => (v === key ? null : key))
-                              }}
-                            >
-                              {text}
-                            </button>
-                          )
-                        })}
-                      </dt>
-                      <dd>{label}</dd>
-                    </Fragment>
-                  ))}
-                </dl>
-              )}
+            <section className={`legend swap-sec${legendOpen ? ' open' : ''}`}>
+              <div className={`swap-view${onEc ? ' off' : ''}`} aria-hidden={onEc}>
+                <button type="button" className="legend-toggle" aria-expanded={legendOpen} onClick={() => setLegendOpen((v) => !v)}>
+                  <h3>이수구분 보는 법</h3>
+                  <svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1.5 1.5 6 6l4.5-4.5" /></svg>
+                </button>
+                {legendOpen && (
+                  <dl>
+                    {[
+                      [LEGEND.slice(0, 2), '전공필수'], [LEGEND.slice(2, 3), '교양필수'],
+                      [LEGEND.slice(3, 5), '전공선택'], [LEGEND.slice(5, 6), '일반선택'],
+                    ].map(([items, label]) => (
+                      <Fragment key={label}>
+                        <dt>
+                          {items.map(([key, text, desc]) => {
+                            const cls = key === 'gp' || key === 'il' ? key : `${key.slice(0, 2)} ${key[2]}`
+                            const off = key[1] === '2' && tracks.length < 2 // 2트랙이 없는 직업
+                            return (
+                              <button
+                                key={key}
+                                type="button"
+                                className={`tg ${cls}${focusKind === key ? ' sel' : ''}`}
+                                aria-pressed={focusKind === key}
+                                title={`${desc} 과목 강조`}
+                                disabled={off || detail !== null}
+                                onClick={() => {
+                                  setFocusUnit(null)
+                                  setFocusKind((v) => (v === key ? null : key))
+                                }}
+                              >
+                                {text}
+                              </button>
+                            )
+                          })}
+                        </dt>
+                        <dd>{label}</dd>
+                      </Fragment>
+                    ))}
+                  </dl>
+                )}
+              </div>
+              <div className={`swap-view ec-legend${onEc ? '' : ' off'}`} aria-hidden={!onEc}>
+                <button type="button" className="legend-toggle" aria-expanded={legendOpen} onClick={() => setLegendOpen((v) => !v)}>
+                  <h3>비교과 유형 보는 법</h3>
+                  <svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1.5 1.5 6 6l4.5-4.5" /></svg>
+                </button>
+                {legendOpen && (
+                  <dl>
+                    {PROGRAM_TYPES.map((t) => (
+                      <Fragment key={t.key}>
+                        <dt>
+                          <button
+                            type="button"
+                            className={`ec-type ${t.key}${focusType === t.type ? ' sel' : ''}`}
+                            aria-pressed={focusType === t.type}
+                            title={`${t.type} 프로그램만 강조`}
+                            disabled={!onEc}
+                            onClick={() => setFocusType((v) => (v === t.type ? null : t.type))}
+                          >
+                            {t.tag}
+                          </button>
+                        </dt>
+                        <dd>{t.type}</dd>
+                      </Fragment>
+                    ))}
+                    <dt>
+                      <span className="sym">
+                        <svg className="ec-check" viewBox="0 0 20 20" aria-hidden="true">
+                          <circle cx="10" cy="10" r="10" />
+                          <path d="m5.8 10.4 2.9 2.9 5.5-6" />
+                        </svg>
+                      </span>
+                    </dt>
+                    <dd>이수 완료</dd>
+                    <dt>
+                      <span className="sym">+80</span>
+                    </dt>
+                    <dd>획득 점수</dd>
+                  </dl>
+                )}
+              </div>
             </section>
           </aside>
         </div>
