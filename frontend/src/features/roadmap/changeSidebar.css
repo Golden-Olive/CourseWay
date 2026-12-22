@@ -14,15 +14,15 @@
 
 /* 제목과 두 쪽 탭을 한 줄에 둔다 (닫기는 오른쪽 손잡이가 겸한다) */
 .cs-top { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 0.8333rem; padding: 1.5rem 1.6667rem 0; }
-.cs-top h2 { font-size: 1.3333rem; font-weight: 700; color: #111827; }
+.cs-top h2 { font-size: 1.6667rem; line-height: 3rem; font-weight: 700; color: #111827; }
 .cs-x { width: 2.3333rem; height: 2.3333rem; display: grid; place-items: center; border-radius: 50%; color: #475569; }
 .cs-x:hover { background: #eef1f7; }
 .cs-x svg { width: 1.3333rem; height: 1.3333rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
 
 /* 두 쪽 탭 */
-.cs-seg { flex: none; width: 16.6667rem; display: grid; grid-template-columns: 1fr 1fr; gap: 0.1667rem; padding: 0.1667rem; border: 1px solid #e5e7eb; border-radius: 0.6667rem; background: #f1f5f9; }
-.cs-seg button { height: 2.6667rem; border-radius: 0.5rem; font-size: 1.0417rem; font-weight: 600; color: #64748b; transition: background-color 150ms ease, color 150ms ease; }
-.cs-seg button.on { background: #fff; color: var(--blue); font-weight: 700; box-shadow: 0 0.0833rem 0.25rem rgba(15, 23, 42, .08); }
+.cs-seg { flex: none; width: 12rem; height: 3rem; display: grid; grid-template-columns: 1fr 1fr; padding: 0.4167rem; border-radius: 0.6667rem; background: #f1f5f9; }
+.cs-seg button { border-radius: 0.5rem; font-size: 1.0833rem; font-weight: 600; color: #64748b; transition: background-color 150ms ease, color 150ms ease; }
+.cs-seg button.on { background: #fff; color: var(--blue); font-weight: 700; }
 
 /* 지금 기준이 되는 직업(또는 트랙 조합) */
 .cs-base { flex: none; display: flex; align-items: baseline; justify-content: space-between; gap: 0.8333rem; margin: 1.3333rem 1.6667rem 0; padding-bottom: 1.1667rem; border-bottom: 1px solid #eef1f7; }
@@ -36,7 +36,7 @@
 .cs-list::-webkit-scrollbar-track { background: transparent; }
 .cs-status { margin: 1.1667rem 0.1667rem; font-size: 1.0833rem; line-height: 1.6; color: #64748b; }
 
-.cs-card { --fill: #6b7280; position: relative; flex: none; height: 9rem; padding: 0 1.1667rem; display: flex; flex-direction: column; justify-content: center; border: 1px solid #e5e7eb; border-radius: 0.6667rem; background: #fff; text-align: left; transition: background-color 150ms ease, border-color 150ms ease; }
+.cs-card { --fill: #94a3b8; position: relative; flex: none; height: 9rem; padding: 0 1.1667rem; display: flex; flex-direction: column; justify-content: center; border: 1px solid #e5e7eb; border-radius: 0.6667rem; background: #fff; text-align: left; transition: background-color 150ms ease, border-color 150ms ease; }
 .cs-card:hover { background: #f8fafc; border-color: #cbd5e1; }
 .cs-card.on { --fill: var(--blue); border: 1.5px solid var(--blue); background: #fff; }
 .cs-card.on .cs-row b { color: var(--blue); }
@@ -48,6 +48,7 @@
 /* '적합도'는 1트랙·2트랙과 같은 라벨 칸에 두고, 막대는 트랙 이름과 같은 선에서 시작한다 */
 .cs-score { margin-top: 0.8333rem; }
 .cs-card .score { gap: 0; margin-top: 0; line-height: 1; }
+.cs-card .score-cells i { height: 0.4583rem; }
 /* 직업 카드는 이름 한 줄뿐이라 낮게, 상하 여백은 트랙 조합 카드와 같은 18.5px */
 .cs-list.jobs .cs-card { height: 7.25rem; }
 .cs-list.jobs .cs-rows { height: 1.5833rem; }
