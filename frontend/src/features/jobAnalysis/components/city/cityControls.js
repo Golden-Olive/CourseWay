@@ -2,12 +2,12 @@
 // 카메라는 가운데(target)를 바라보며 구면 좌표(theta, phi)로 움직이는 직교 카메라다.
 import * as THREE from 'three'
 
-const DEFAULT = { theta: Math.PI / 4, phi: 0.98, zoom: 1 } // 처음 보는 각도 (아이소메트릭)
+export const DEFAULT = { theta: Math.PI / 4, phi: 0.98, zoom: 1 } // 처음 보는 각도 (아이소메트릭)
 const PHI_MIN = 0.35 // 거의 위에서 내려다보기
 const PHI_MAX = 1.3 // 거의 옆에서 보기
 const ZOOM_MIN = 0.7
 const ZOOM_MAX = 2.2
-const RADIUS = 40
+export const RADIUS = 40
 const CLICK_SLOP = 5 // 이만큼(px) 안 움직였으면 클릭으로 본다
 
 export function createCityControls({ element, camera, target, onPick, onHover }) {

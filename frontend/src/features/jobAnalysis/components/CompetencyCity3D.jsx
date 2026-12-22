@@ -31,10 +31,12 @@ export default function CompetencyCity3D({ competencies, states, selectedId, onS
     const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 200)
     const fitCamera = () => {
       const aspect = W() / H()
-      camera.left = (-VIEW_HEIGHT * aspect) / 2
-      camera.right = (VIEW_HEIGHT * aspect) / 2
-      camera.top = VIEW_HEIGHT / 2
-      camera.bottom = -VIEW_HEIGHT / 2
+      // 화면이 가로로 넓어질수록(전체 화면) 도시를 조금 더 크게 보여 준다
+      const viewHeight = THREE.MathUtils.clamp(VIEW_HEIGHT - (aspect - 1.2) * 2, 10.8, VIEW_HEIGHT)
+      camera.left = (-viewHeight * aspect) / 2
+      camera.right = (viewHeight * aspect) / 2
+      camera.top = viewHeight / 2
+      camera.bottom = -viewHeight / 2
       camera.updateProjectionMatrix()
     }
     fitCamera()
@@ -69,6 +71,7 @@ export default function CompetencyCity3D({ competencies, states, selectedId, onS
     const ro = new ResizeObserver(() => {
       renderer.setSize(W(), H())
       fitCamera()
+      renderer.render(city.scene, camera) // 크기를 바꾸면 캔버스가 비워지므로 바로 다시 그려 깜빡임을 막는다
     })
     ro.observe(mount)
 
