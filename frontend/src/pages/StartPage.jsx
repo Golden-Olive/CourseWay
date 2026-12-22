@@ -78,10 +78,9 @@ export default function StartPage({ onStart, onGuide, onJobAnalysis, onSearch })
             if (query.trim()) onSearch(query.trim())
           }}
         >
-          <label htmlFor="home-q">길부기에게 무엇이든 물어부기</label>
           <div className="home-search-box">
             <svg className="hs-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>
-            <input id="home-q" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="예) 웹 개발자가 되려면 뭘 들어야 할까?" autoComplete="off" />
+            <input id="home-q" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="길부기에게 무엇이든 물어보세요" aria-label="길부기에게 질문하기" autoComplete="off" />
             <button type="submit" aria-label="검색">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
             </button>
