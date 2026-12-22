@@ -1,0 +1,125 @@
+/* ===== 나의 비교과 (상상로드 학기 카드 아래 영역 + 사이드바 비교과 부분) ===== */
+
+/* 왼쪽 영역이 스크롤 컨테이너가 된다(학기 상세를 열었을 때는 스크롤하지 않음). 학기 카드 쪽은 화면 한 장을 그대로 차지한다. */
+.rm-left.ec-scroll { overflow-y: auto; overflow-x: hidden; scrollbar-width: none; scroll-snap-type: y proximity; overscroll-behavior: contain; }
+.rm-left.ec-scroll::-webkit-scrollbar { display: none; }
+.rm-sempage { flex: 0 0 100%; min-height: 0; display: flex; flex-direction: column; scroll-snap-align: start; }
+
+.ec { flex: 0 0 100%; min-height: 100%; display: flex; flex-direction: column; box-sizing: border-box; padding: 0 2.5rem var(--bugi-room, 4.5rem) 0; scroll-snap-align: start; }
+.ec-head { display: flex; align-items: baseline; gap: 1rem; margin-bottom: 1.25rem; }
+.ec-head h2 { font-size: 2.125rem; font-weight: 800; color: var(--ink); letter-spacing: -0.01em; }
+.ec-head p { font-size: 1.0833rem; color: #8a95aa; }
+.ec-top { margin-left: auto; border: 0; background: none; padding: 0; font: inherit; font-size: 1.0833rem; font-weight: 700; color: var(--blue); cursor: pointer; }
+.ec-top:hover, .ec-top:focus-visible { text-decoration: underline; text-underline-offset: 0.25rem; }
+.ec-status { color: #8a95aa; font-size: 1.125rem; padding: 2rem 0; }
+
+.ec-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); grid-template-rows: repeat(var(--rows), minmax(15rem, 1fr)); column-gap: 1.5rem; row-gap: 1.5rem; }
+
+/* 칸: 학기 카드처럼 제목 + 밑줄 + 목록. 흰 박스 없이 얇은 구분선만 쓴다 */
+.ec-col { min-width: 0; min-height: 0; display: flex; flex-direction: column; border-radius: 0.5rem; transition: background .3s; }
+.ec-col.flash { background: color-mix(in srgb, var(--blue) 8%, transparent); }
+.ec-col > header { flex: none; display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; padding: 0 0.25rem 0.5rem; border-bottom: 0.1667rem solid #dfe5f1; }
+.ec-col h3 { font-size: 1.9167rem; line-height: 1.15; font-weight: 700; color: var(--ink); }
+.ec-count { font-size: 1.0833rem; font-weight: 600; color: #8a95aa; }
+.ec-listwrap { position: relative; flex: 1; min-height: 0; }
+.ec-listwrap::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 3rem; background: linear-gradient(transparent, var(--bg, #f6f8fc)); pointer-events: none; opacity: 0; transition: opacity .2s; }
+.ec-listwrap.more::after { opacity: 1; }
+.ec-list { list-style: none; height: 100%; overflow-y: auto; margin: 0; padding: 0; scrollbar-width: thin; scrollbar-color: transparent transparent; overscroll-behavior: contain; }
+.ec-listwrap:hover .ec-list { scrollbar-color: #c5cddc transparent; }
+.ec-list::-webkit-scrollbar { width: 0.25rem; }
+.ec-list::-webkit-scrollbar-thumb { background: transparent; border-radius: 99rem; }
+.ec-listwrap:hover .ec-list::-webkit-scrollbar-thumb { background: #c5cddc; }
+
+.ec-row { display: flex; align-items: center; gap: 0.75rem; min-height: 3.1667rem; padding: 0 0.5rem 0 0.25rem; border-bottom: 0.0625rem solid #e4e8f0; font-size: 1.1667rem; color: var(--ink); cursor: default; outline: 0; transition: background .15s; }
+.ec-row:hover, .ec-row:focus-visible { background: color-mix(in srgb, var(--blue) 6%, transparent); }
+.ec-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ec-pt { flex: none; font-size: 1.0833rem; color: #8a95aa; font-variant-numeric: tabular-nums; }
+.ec-row.done { color: #a2abbd; }
+.ec-check { flex: none; width: 1.25rem; height: 1.25rem; }
+.ec-check circle { fill: #b4bccb; }
+.ec-check path { fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ec-hint { margin-top: 0.75rem; display: grid; place-items: center; height: 3.1667rem; border: 0.0625rem dashed #cfd7e6; border-radius: 0.6667rem; font-size: 1rem; color: #8a95aa; }
+.ec-empty { flex: 1; display: grid; align-content: center; justify-items: center; gap: 0.375rem; text-align: center; color: #8a95aa; }
+.ec-empty b { font-size: 2rem; color: #c3cde0; font-weight: 400; }
+.ec-empty p { font-size: 1.125rem; font-weight: 600; color: #5b6375; }
+.ec-empty small { font-size: 1rem; }
+
+/* 유형 딱지: 말풍선·범례에서만 쓴다 */
+.ec-type { display: inline-block; font-style: normal; font-size: 0.875rem; font-weight: 700; line-height: 1; padding: 0.3333rem 0.5rem; border-radius: 0.3333rem; }
+.ec-type.study { background: #e8f0fe; color: var(--blue); }
+.ec-type.major { background: #eee9ff; color: #6b4fe8; }
+.ec-type.career { background: #def5e9; color: #0b8a5a; }
+.ec-type.counsel { background: #fff0d4; color: #b86e00; }
+.ec-type.etc { background: #eceff5; color: #5b6375; }
+
+/* 말풍선 */
+.ec-tip { position: fixed; z-index: 60; box-sizing: border-box; width: 25rem; max-height: 26rem; display: flex; flex-direction: column; padding: 1.1667rem 1.3333rem 1rem; background: #fff; border-radius: 1rem; box-shadow: 0 0 0 0.0625rem #e3e8f2, 0 0.75rem 2rem rgba(18, 26, 48, .16); color: var(--ink); animation: ec-tip-in .14s ease-out; }
+.ec-tip::before { content: ''; position: absolute; left: var(--caret, 2rem); top: -0.4rem; width: 0.8rem; height: 0.8rem; background: #fff; transform: translateX(-50%) rotate(45deg); border-radius: 0.15rem; box-shadow: -0.0625rem -0.0625rem 0 #e3e8f2; }
+.ec-tip.up::before { top: auto; bottom: -0.4rem; box-shadow: 0.0625rem 0.0625rem 0 #e3e8f2; }
+.ec-tip h4 { flex: none; font-size: 1.3333rem; font-weight: 800; line-height: 1.3; word-break: keep-all; }
+.ec-tip-meta { flex: none; display: flex; align-items: center; gap: 0.5rem; margin-top: 0.5rem; }
+.ec-tip-meta b { font-size: 1.0833rem; color: var(--blue); font-weight: 700; }
+.ec-tip-meta em { font-style: normal; font-size: 0.9167rem; color: #8a95aa; }
+.ec-tip-desc { flex: 1 1 auto; min-height: 3rem; max-height: 10rem; margin-top: 0.75rem; overflow-y: auto; font-size: 1.0833rem; line-height: 1.55; color: #2a3346; white-space: pre-line; word-break: keep-all; overflow-wrap: anywhere; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #c5cddc transparent; }
+.ec-tip-dates { flex: none; display: grid; grid-template-columns: auto 1fr; gap: 0.25rem 0.75rem; margin-top: 0.875rem; font-size: 1rem; }
+.ec-tip-dates dt { color: #8a95aa; }
+.ec-tip-dates dd { color: #2a3346; font-variant-numeric: tabular-nums; }
+/* 말풍선과 원래 줄 사이의 틈을 투명하게 이어, 버튼으로 가는 길에 아래 줄이 닿지 않게 한다 */
+.ec-tip::after { content: ''; position: absolute; left: 0; right: 0; top: -1rem; height: 1rem; }
+.ec-tip.up::after { top: 100%; }
+@keyframes ec-tip-in { from { opacity: 0; } to { opacity: 1; } }
+
+/* ----- 사이드바 ----- */
+.credit-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; }
+.credit-pair h3 { white-space: nowrap; }
+.roadmap .panel { gap: 1.5rem; }
+.credit-pair .big { font-size: 3.3333rem; white-space: nowrap; }
+.credit-pair .big span { font-size: 1.1667rem; }
+.credit-pair .sub { white-space: nowrap; }
+.ec-units { list-style: none; margin-top: 0.3333rem; display: grid; }
+.ec-units li { display: flex; align-items: center; justify-content: space-between; gap: 0.6667rem; min-height: 2rem; padding: 0 0.1667rem; border-bottom: 0.0833rem solid #e3e8f2; font-size: 1.0833rem; color: #2a3346; }
+.ec-units button { all: unset; box-sizing: border-box; flex: 1; display: flex; align-items: center; justify-content: space-between; gap: 0.6667rem; min-height: 2rem; cursor: pointer; }
+.ec-units button:hover .un, .ec-units button:focus-visible .un { color: var(--blue); }
+.ec-units button:disabled { cursor: default; }
+.unit-sec .ec-units .cnt { min-width: 0; padding: 0; border-radius: 0; background: none; display: inline; color: var(--blue); font-weight: 700; font-size: 1.0833rem; font-variant-numeric: tabular-nums; }
+.ec-units .cnt small { font-size: 0.9167rem; font-weight: 600; margin-left: 0.0833rem; }
+.ec-legend dl { display: grid; grid-template-columns: auto 1fr auto 1fr; align-items: center; gap: 0.6667rem 0.5rem; margin-top: 0.6667rem; }
+.ec-legend dd { font-size: 0.9583rem; color: var(--gray); margin-right: 0.5rem; }
+.ec-legend .sym { display: inline-flex; justify-content: center; min-width: 2rem; font-size: 0.9583rem; color: #8a95aa; }
+.ec-legend .ec-check { width: 1.1667rem; height: 1.1667rem; }
+@media (prefers-reduced-motion: reduce) { .ec-tip { animation: none; } .ec-col, .ec-row { transition: none; } }
+
+/* ----- 위아래 이동 ----- */
+.rm-sempage { position: relative; }
+.ec-down { position: absolute; right: 2.5rem; bottom: 0.75rem; z-index: 2; border: 0; background: none; padding: 0; font: inherit; font-size: 1.0833rem; font-weight: 700; color: var(--blue); cursor: pointer; }
+.ec-down:hover, .ec-down:focus-visible { text-decoration: underline; text-underline-offset: 0.25rem; }
+.rm-left.ec-scroll { scroll-snap-type: y mandatory; }
+.rm-sempage, .ec { scroll-snap-stop: always; }
+@media (prefers-reduced-motion: reduce) { .rm-left.ec-scroll { scroll-snap-type: none; } }
+
+/* ----- 말풍선의 '신청하러 가기' 링크(줄 클릭으로는 이동하지 않는다) ----- */
+.ec-tip-link { flex: none; display: flex; align-items: center; justify-content: center; gap: 0.25rem; margin-top: 0.875rem; height: 2.5rem; border-radius: 0.6667rem; background: var(--blue); color: #fff; font-size: 1.0833rem; font-weight: 700; text-decoration: none; transition: background .15s; }
+.ec-tip-link:hover, .ec-tip-link:focus-visible { background: #0a49bd; }
+
+/* ----- 유형 범례 강조: 고른 유형의 줄만 또렷하게, 나머지는 흐리게 ----- */
+.ec-row.study { --k: var(--blue); }
+.ec-row.major { --k: #6b4fe8; }
+.ec-row.career { --k: #0b8a5a; }
+.ec-row.counsel { --k: #b86e00; }
+.ec-row.etc { --k: #5b6375; }
+.ec-row { transition: background .15s, opacity .25s; }
+.ec-grid.focusing .ec-row { opacity: .28; }
+.ec-grid.focusing .ec-row.hit { opacity: 1; background: color-mix(in srgb, var(--k) 10%, transparent); font-weight: 600; }
+.ec-legend button.ec-type { border: 0; font-family: inherit; cursor: pointer; transition: transform .15s, box-shadow .15s, opacity .15s; }
+.ec-legend button.ec-type:hover:not(:disabled) { transform: translateY(-0.0625rem); box-shadow: 0 0.125rem 0.375rem rgba(18, 26, 48, .14); }
+.ec-legend button.ec-type.sel { outline: 0.125rem solid currentColor; outline-offset: 0.125rem; }
+.ec-legend button.ec-type:disabled { opacity: .35; cursor: default; }
+
+/* 사이드바에서 능력을 눌러 이동했을 때 칸을 잠깐 강조(.flash)하므로 칸 좌우에 여백을 둔다 */
+.ec-col { padding: 0 0.5rem; margin: 0 -0.5rem; }
+
+/* ----- 사이드바 전환: 교과 영역 / 비교과 영역에 맞춰 두 벌을 같은 자리에 겹쳐 두고(높이는 큰 쪽) 보이는 쪽만 보여 준다 ----- */
+.swap-sec { display: grid; }
+.swap-view { grid-area: 1 / 1; min-width: 0; transition: opacity .25s ease, visibility 0s; }
+.swap-view.off { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .25s ease, visibility 0s .25s; }
+@media (prefers-reduced-motion: reduce) { .swap-view, .swap-view.off { transition: none; } }

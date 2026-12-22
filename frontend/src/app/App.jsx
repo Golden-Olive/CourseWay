@@ -2,7 +2,7 @@ import { lazy, Suspense, useState } from 'react'
 import { currentUser, logout } from '../features/auth/authService.js'
 import Header from '../shared/components/Header.jsx'
 import StartPage, { replayIntro } from '../pages/StartPage.jsx'
-import StartChoice from '../features/auth/StartChoice.jsx'
+import StartFlow from '../features/roadmap/components/start/StartFlow.jsx'
 import LoginModal from '../features/auth/LoginModal.jsx'
 import RoadmapPage from '../pages/RoadmapPage.jsx'
 import GuidePage from '../pages/GuidePage.jsx'
@@ -27,27 +27,17 @@ export default function App() {
   // 같은 화면에서 다시 눌러도 처음부터 보이도록 key를 올린다
   const [startKey, setStartKey] = useState(0)
   const [roadKey, setRoadKey] = useState(0)
-  // null: 닫힘, 'header': 로그인 버튼, 'start': 상상로드 시작하기
-  const [loginFrom, setLoginFrom] = useState(null)
-  const [choosing, setChoosing] = useState(false)
+  const [loginOpen, setLoginOpen] = useState(false)
+  const [starting, setStarting] = useState(false) // 상상로드 시작 모달
+  const [picked, setPicked] = useState(null) // 시작 모달에서 고른 { jobId, set, data }. 바로 이어서 여는 로드맵에만 쓴다
   // 검색: 홈에서 넘어온 첫 질문(seed)과 최근 대화 목록(대화 단위). 헤더 '검색'을 누르면 시작 화면부터 다시 연다
   const [search, setSearch] = useState({ key: 0, seed: null })
   const [conversations, setConversations] = useState(SAMPLE_CONVERSATIONS)
 
-  // 로그인한 상태면 바로 시작, 아니면 로그인/비로그인 선택창을 띄운다 (비로그인: 선택 내용은 저장하지 않는다)
-  function handleStart() {
-    if (user) setPage('roadmap')
-    else setChoosing(true)
-  }
-
-  function startGuest() {
-    setChoosing(false)
+  function finishStart(choice) {
+    setStarting(false)
+    setPicked(choice)
     setPage('roadmap')
-  }
-
-  function startLogin() {
-    setChoosing(false)
-    setLoginFrom('start')
   }
 
   function handleHome() {
@@ -66,14 +56,17 @@ export default function App() {
   }
 
   function handleRoadmap() {
-    if (user || page !== 'roadmap') setRoadKey((k) => k + 1)
+    if (user || page !== 'roadmap') {
+      setRoadKey((k) => k + 1)
+      setPicked(null)
+    }
     setPage('roadmap')
   }
 
   function handleLogin(found) {
+    setPicked(null) // 로그인 전에 고른 직업이 저장된 로드맵을 덮어쓰지 않도록 비운다
     setUser(found)
-    if (loginFrom === 'start') setPage('roadmap')
-    setLoginFrom(null)
+    setLoginOpen(false)
   }
 
   function handleLogout() {
@@ -84,7 +77,7 @@ export default function App() {
 
   return (
     <>
-      <Header user={user} onLogin={() => setLoginFrom('header')} onLogout={handleLogout} onHome={handleHome} onRoadmap={handleRoadmap} onGuide={handleGuide} onSearch={() => openSearch()} onJobAnalysis={() => setPage('jobAnalysis')} page={page} />
+      <Header user={user} onLogin={() => setLoginOpen(true)} onLogout={handleLogout} onHome={handleHome} onRoadmap={handleRoadmap} onGuide={handleGuide} onSearch={() => openSearch()} onJobAnalysis={() => setPage('jobAnalysis')} page={page} />
       {page === 'jobAnalysis' ? (
         <Suspense fallback={null}>
           <JobAnalysisPage key={user?.studentId ?? 'guest'} user={user} />
@@ -92,15 +85,15 @@ export default function App() {
       ) : page === 'search' ? (
         <SearchPage key={search.key} user={user} seed={search.seed} conversations={conversations} setConversations={setConversations} onRoadmap={handleRoadmap} />
       ) : page === 'roadmap' ? (
-        <RoadmapPage key={`${user?.studentId ?? 'guest'}-${roadKey}`} user={user} />
+        <RoadmapPage key={`${user?.studentId ?? 'guest'}-${roadKey}`} user={user} picked={picked} />
       ) : (
         <>
-          {page === 'guide' ? <GuidePage /> : <StartPage key={startKey} onStart={handleStart} onGuide={handleGuide} onSearch={openSearch} />}
+          {page === 'guide' ? <GuidePage /> : <StartPage key={startKey} onStart={() => setStarting(true)} onGuide={handleGuide} onSearch={openSearch} />}
           {page === 'guide' && <Footer onGuide={handleGuide} onSearch={() => openSearch()} page={page} />}
         </>
       )}
-      {choosing && <StartChoice onLogin={startLogin} onGuest={startGuest} onClose={() => setChoosing(false)} />}
-      {loginFrom && <LoginModal onLogin={handleLogin} onClose={() => setLoginFrom(null)} />}
+      {starting && <StartFlow onDone={finishStart} onClose={() => setStarting(false)} />}
+      {loginOpen && <LoginModal onLogin={handleLogin} onClose={() => setLoginOpen(false)} />}
     </>
   )
 }
