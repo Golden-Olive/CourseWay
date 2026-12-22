@@ -26,6 +26,13 @@ cp .env.example .env
 
 `.env`는 backend 폴더에 둔다. `.env.example`의 양식대로 `.env`를 작성한다. `.env`는 git에 올라가지 않는다.
 
+- 로그인 토큰용 `JWT_SECRET`(32자 이상)은 각자 만들어 넣는다. 없으면 로그인과 학생 API가 503을 돌려준다
+  ```bash
+  python -c "import secrets; print(secrets.token_urlsafe(48))"
+  ```
+- 이 값을 아는 사람은 아무 학번의 토큰이나 만들 수 있으므로 git·메신저에 올리지 않는다. 각자 로컬 서버를 쓰면 서로 같을 필요가 없고, 배포 서버는 따로 만든 값을 쓴다
+- `JWT_EXPIRE_MINUTES`는 토큰 유효 시간(분, 기본 120)
+
 ## 데이터베이스
 
 ### 처음 한 번만
@@ -156,6 +163,7 @@ python -m app.user_import
 - 학번(`users.login_id`) 기준으로 갱신·추가하고, 그 학생의 자식 표는 지우고 다시 넣는다. 여러 번 실행해도 결과가 같다
 - 비밀번호는 scrypt 해시로만 저장한다. 이미 있는 사용자의 비밀번호는 `--reset-password` 없이는 건드리지 않는다
 - 졸업요건 현황(`graduation_requirements`)은 이수 과목에서 계산되는 값이라 저장하지 않는다
+- 적재한 학생으로 로그인할 수 있다 (학번 / `test1234`). 로그인 방식은 아래 "로그인과 토큰"
 
 | 테이블 (개인정보)                                                  | 내용                                       |
 | ------------------------------------------------------------------ | ------------------------------------------ |
@@ -317,10 +325,20 @@ uvicorn app.main:app --reload --port 8000
 - 켜지면 http://localhost:8000/health 가 `{"status": "ok"}`를 돌려준다. API 목록은 http://localhost:8000/docs 에서 볼 수 있다.
 - `--reload`는 코드를 고치면 서버를 자동으로 다시 켠다.
 - 서버는 이 터미널이 켜져 있는 동안만 돌아간다. 끌 때는 `Ctrl+C`.
-- 로그인(`POST /students/login`)은 `input/students_fake.json`만 읽으므로 DB 없이도 된다.
+- 로그인과 학생 API(`/students/*`, `POST /roadmap`)는 DB와 `.env`의 `JWT_SECRET`이 필요하다.
 - 로드맵·분야(`/roadmap`, `/fields`)는 DB가, CRAG(`/crag`)는 `.env`의 `OPENAI_API_KEY`가, 검색(`/search`)·상상로드(`/sangsang`)는 둘 다 필요하다. API 목록과 응답은 `docs/CourseWay API 명세서.md`. `.env`에 DB 접속 정보나 키가 없어도 서버는 켜지고, 해당 API만 503을 돌려준다.
 - 프론트엔드(`frontend`)는 따로 `npm run dev`로 켠다 (5173)
 - 검색 기능은 `python -m app.search.index_build`로 검색 색인(`output/search_index`)을 먼저 만들어 두면 오타·줄임말 검색이 더 잘 된다 (없어도 동작)
+
+### 로그인과 토큰 (`app/auth`)
+
+- `POST /students/login`이 DB `users.password_hash`(scrypt)로 비밀번호를 확인하고 JWT 접근 토큰(HS256)을 준다
+- 학생 데이터를 돌려주는 API(`GET /students/me`, `POST /students/courses`, `POST /students/job-analysis`, `POST /roadmap`)는 헤더 `Authorization: Bearer <토큰>`이 필요하다
+  - 토큰 없음·만료·위조 401, 본문 학번이 토큰의 학번과 다르면 403
+  - 검사는 `app/server/api/deps.py`의 `get_current_student_id`, `ensure_own`
+- 새로 학생 데이터를 돌려주는 API를 만들면 같은 두 의존성을 붙인다
+- 갱신 토큰은 없다. 만료되면 다시 로그인한다
+- 검색·CRAG는 사용자 표(`users`, `user_*`)를 읽지 않는다
 
 ## 지식 그래프 뷰어 (`tools/graph_viewer`, 개발용)
 
