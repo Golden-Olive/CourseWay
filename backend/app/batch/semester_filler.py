@@ -1,7 +1,6 @@
 """빈 학기 채우기 (학기 배치가 끝난 뒤, 학점이 적은 학기를 웹 검색 + LLM으로 채움)
 
 언제: 로드맵을 만들 때 7단계로 한 번 (ComboRoadmapBuilder → fill_report, 요청 때 실시간)
-      * fill_empty_semesters(맨 아래)는 예전 배치용 (여러 직업 한꺼번에, 예상 비용 + y/N) — 지금 배치는 로드맵을 안 만들어서 안 씀
 어떤 학기: 학점이 LOW_CREDITS(9) 미만인 학기 (0학점 포함), 학점이 적은 학기부터
 얼마나: 학기마다 TARGET_CREDITS(18)까지, 한 학기 최대 21학점, 로드맵 전체 MAX_TOTAL(130)학점을 넘지 않게
 LLM에게 넘기는 정보: 직업, 한성대학교, 직업의 직무, CRAG로 뽑힌 직업 관련 과목, 웹 검색 결과
@@ -281,38 +280,3 @@ class SemesterFiller:
             self._desc = {c["code"]: c["description"] or "" for c in load_courses()}
         return self._desc
 
-
-# ======================================================================
-# 배치 맨 끝에서 한 번: 빈 학기 모으기 → 예상 비용 + y/N → 채우기 → 다시 저장
-#   save(job, placements, added_codes): 그 직업 로드맵을 다시 저장하는 함수 (build_links가 넘겨줌)
-# ======================================================================
-def fill_empty_semesters(jobs, reports, filler: SemesterFiller, save, yes: bool = False) -> None:
-    gaps = [g for job, r in zip(jobs, reports) if r.done for g in filler.gaps(job, r)]
-    if not gaps:
-        logger.info("[빈 학기 채우기] 채울 학기 없음 (학점 %d 미만 학기 없음 또는 들을 수 있는 과목 없음)", LOW_CREDITS)
-        return
-
-    by_job: dict[str, list[Gap]] = {}
-    for g in gaps:
-        by_job.setdefault(g.job.id, []).append(g)
-    tokens_in, tokens_out, cost = filler.estimate(gaps)
-    examples = " / ".join(
-        f"{gs[0].job.name} {', '.join(SEMESTER_NAMES[g.semester - 1] for g in gs)}" for gs in list(by_job.values())[:5]
-    )
-    print(f"\n[빈 학기 채우기] 직업 {len(by_job)}개, 학기 {len(gaps)}개 (학점 {LOW_CREDITS} 미만, 전체 {MAX_TOTAL}학점까지)")
-    print(f"  예: {examples}")
-    print(f"  호출 약 {len(gaps)}번 (모자라면 학기마다 1번 더), 입력 토큰 대략 {tokens_in:,}, 출력 토큰 대략 {tokens_out:,}")
-    print(f"  예상 비용 약 ${cost:.3f}" if cost is not None else "  예상 비용: 모델 가격을 몰라서 계산 못 함 (semester_filler.PRICES)")
-    if not yes:
-        try:
-            answer = input("빈 학기를 웹 검색으로 채울까요? [y/N] ").strip().lower()
-        except EOFError:
-            answer = ""
-        if answer not in ("y", "yes"):
-            logger.info("[빈 학기 채우기] 건너뜀")
-            return
-
-    for gs in by_job.values():
-        added = [code for g in gs for code in filler.fill(g)]
-        if added:
-            save(gs[0].job, gs[0].report.placements, added)
