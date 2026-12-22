@@ -1,4 +1,5 @@
 import { AwardIcon, BuildingIcon } from './icons.jsx'
+import CompanyLogo from './CompanyLogo.jsx'
 
 // 고른 기업 소개 (이름, 직무, 설명, 요구 자격증). 고르기 전에는 빈 틀
 export default function CompanyHeader({ company, certificates }) {
@@ -20,7 +21,7 @@ export default function CompanyHeader({ company, certificates }) {
   return (
     <div className="ja-company-head">
       <div className="ja-head-row">
-        <span className="ja-logo">{company.initial}</span>
+        <CompanyLogo company={company} />
         <div>
           <h2>{company.name}</h2>
           <p className="ja-role">{company.role}</p>
@@ -28,16 +29,20 @@ export default function CompanyHeader({ company, certificates }) {
       </div>
       <p className="ja-desc">{company.description}</p>
       {certificates.length > 0 && (
-        <p className="ja-certs">
-          <AwardIcon className="ja-certs-ico" />
-          <span className="ja-certs-label">요구 자격증</span>
-          {certificates.map((c) => (
-            <span key={c.name} className={c.owned ? 'ja-cert is-owned' : 'ja-cert'} title={c.owned ? '보유한 자격증' : undefined}>
-              {c.name}
-              {c.owned && <span aria-label="보유"> ✓</span>}
-            </span>
-          ))}
-        </p>
+        <div className="ja-certs">
+          <span className="ja-certs-label">
+            <AwardIcon className="ja-certs-ico" />
+            요구 자격증
+          </span>
+          <ul>
+            {certificates.map((c) => (
+              <li key={c.name} className={c.owned ? 'ja-cert is-owned' : 'ja-cert'} title={c.owned ? '보유한 자격증' : '아직 없는 자격증'}>
+                {c.owned && <span className="ja-cert-check" aria-label="보유">✓</span>}
+                {c.name}
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
     </div>
   )

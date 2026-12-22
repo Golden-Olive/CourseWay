@@ -1,15 +1,29 @@
 import { ChevronIcon, SortIcon } from './icons.jsx'
+import CompanyLogo from './CompanyLogo.jsx'
 
-// 추천 기업 목록. 정렬(충족률 높은/낮은 순)을 바꿀 수 있고, 누르면 그 기업과 비교한다 (다시 누르면 해제)
-export default function CompanyList({ ranked, selectedId, order, onToggleOrder, onSelect }) {
+// 추천 기업 목록. 정렬(충족률 높은 순·낮은 순·가나다 순)을 고를 수 있고, 누르면 그 기업과 비교한다 (다시 누르면 해제)
+const ORDERS = [
+  { id: 'desc', label: '충족률 높은순' },
+  { id: 'asc', label: '충족률 낮은순' },
+  { id: 'name', label: '가나다순' },
+]
+
+export default function CompanyList({ ranked, selectedId, order, onOrder, onSelect }) {
   return (
     <section className="ja-companies">
       <div className="ja-companies-head">
         <h3>추천 기업</h3>
-        <button type="button" className="ja-sort" onClick={onToggleOrder}>
+        <label className="ja-sort">
           <SortIcon />
-          충족률 {order === 'desc' ? '높은' : '낮은'} 순
-        </button>
+          <select value={order} onChange={(e) => onOrder(e.target.value)} aria-label="정렬 기준">
+            {ORDERS.map((o) => (
+              <option key={o.id} value={o.id}>
+                {o.label}
+              </option>
+            ))}
+          </select>
+          <ChevronIcon className="ja-sort-chev" />
+        </label>
       </div>
       <ul>
         {ranked.map(({ company: c, fulfillment }) => {
@@ -17,7 +31,7 @@ export default function CompanyList({ ranked, selectedId, order, onToggleOrder, 
           return (
             <li key={c.id}>
               <button type="button" className={on ? 'ja-company-row is-on' : 'ja-company-row'} onClick={() => onSelect(on ? null : c.id)} aria-pressed={on}>
-                <span className="ja-logo is-sm">{c.initial}</span>
+                <CompanyLogo company={c} small />
                 <span className="ja-company-name">{c.name}</span>
                 <span className="ja-company-role">{c.role}</span>
                 <span className="ja-company-pick">
