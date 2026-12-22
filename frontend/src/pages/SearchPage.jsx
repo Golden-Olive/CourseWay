@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { askSearch, newConversation } from '../features/search/searchService.js'
+import { navView, onNav, pushNav } from '../app/navHistory.js'
 import { SearchCards } from '../features/search/components/SearchCards.jsx'
 
 // 검색: 질문 전에는 가운데 입력창(시작 화면), 질문하면 대화 화면으로 바뀐다
@@ -72,8 +73,9 @@ function Answer({ a, onAsk, onRoadmap, onBuilt }) {
 
 // 최근 기록은 대화 단위다. 목록의 대화를 누르면 새로 묻지 않고 그 대화를 그대로 다시 열고, 거기서 이어서 물을 수 있다
 export default function SearchPage({ user, seed, conversations, setConversations, onRoadmap }) {
-  const [activeId, setActiveId] = useState(null) // null: 시작 화면
-  const [open, setOpen] = useState(false)
+  // 뒤로·앞으로 온 경우에는 그때 보던 대화를 그대로 다시 연다 (마지막 질문까지 내려간 채로)
+  const [activeId, setActiveId] = useState(() => navView().chat ?? null) // null: 시작 화면
+  const [open, setOpen] = useState(() => !!navView().chat)
   const endRef = useRef(null)
 
   const active = conversations.find((c) => c.id === activeId)
@@ -124,6 +126,7 @@ export default function SearchPage({ user, seed, conversations, setConversations
       { ...conv, group: '오늘', messages: [...conv.messages, { question: q, answer: null, loading: true, asked: conv.context ?? null }] },
       ...list.filter((c) => c.id !== conv.id),
     ])
+    if (conv.id !== activeId) pushNav({ chat: conv.id }) // 새 대화는 기록 한 칸
     setActiveId(conv.id)
     setOpen(true)
     fill(conv.id, index, q, conv.context ?? null)
@@ -132,6 +135,7 @@ export default function SearchPage({ user, seed, conversations, setConversations
   // 대화를 다시 연다: 기록만 보여 주고 서버에 새로 묻지 않는다 (이어서 물으려면 아래 입력창 사용)
   // 추천 질문은 열 기록이 없으므로 새 대화로 바로 묻는다
   function openConversation(id) {
+    if (id !== activeId) pushNav({ chat: id })
     const picked = conversations.find((c) => c.id === id)
     if (picked?.suggested) return ask(picked.title, true)
     setActiveId(id)
@@ -145,8 +149,19 @@ export default function SearchPage({ user, seed, conversations, setConversations
   }
 
   function startNew() {
+    pushNav({ chat: null })
     setActiveId(null)
   }
+
+  // 브라우저 뒤로·앞으로: 기록에 적힌 대화를 연다
+  useEffect(
+    () =>
+      onNav((view) => {
+        setActiveId(view.chat ?? null)
+        if (view.chat) setOpen(true)
+      }),
+    [],
+  )
 
   // 홈 검색창에서 넘어온 질문은 새 대화로 바로 보낸다 (개발 모드에서 effect가 두 번 돌아도 한 번만)
   const seeded = useRef(false)
