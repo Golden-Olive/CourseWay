@@ -50,13 +50,10 @@
 /* 기다리는 화면 */
 .match-list { animation: flow-in 220ms cubic-bezier(0.16, 1, 0.3, 1) both; }
 .flow-loading { display: flex; flex-direction: column; align-items: center; animation: flow-in 220ms ease 120ms both; }
-.flow-loading svg { width: 13.3333rem; fill: none; stroke: #e2e8f0; stroke-width: 3; stroke-linecap: round; }
-.flow-loading .run { stroke: #0f5be8; stroke-dasharray: 28 100; animation: flow-run 1.8s linear infinite; }
-.flow-loading circle { fill: #fff; stroke: #cbd5e1; animation: flow-stop 1.8s linear infinite; animation-delay: calc(var(--i) * .47s); }
-.flow-loading p { margin-top: 1.6667rem; font-size: 1.5rem; font-weight: 700; color: #111827; }
+.flow-loading canvas { display: block; width: 46.6667rem; aspect-ratio: 560 / 240; }
+.flow-loading p { margin-top: 1.6667rem; font-size: 1.5rem; font-weight: 700; color: #111827; animation: flow-label 1.2s ease-in-out infinite alternate; }
 .flow-loading small { margin-top: 0.6667rem; font-size: 1.0833rem; color: #6b7280; }
-@keyframes flow-run { from { stroke-dashoffset: 28; } to { stroke-dashoffset: -100; } }
-@keyframes flow-stop { 0%, 30%, 100% { stroke: #cbd5e1; } 12% { stroke: #0f5be8; } }
+@keyframes flow-label { from { opacity: .6; } }
 
 /* 캐러셀: 카드 272×361, 간격 22, 왼쪽 여백 52 → 3개가 온전히, 4번째는 30px만 보인다 */
 .mc { --card: 22.6667rem; --gap: 1.8333rem; --move: 320ms cubic-bezier(.22, 1, .36, 1); }
@@ -98,7 +95,7 @@
 .mc-bar i { display: block; height: 100%; border-radius: inherit; background: #0f5be8; width: calc(100% * var(--shown) / var(--count)); transform: translateX(calc(100% * var(--start) / var(--shown))); transition: transform var(--move), width var(--move); }
 @media (prefers-reduced-motion: reduce) {
   .mc-list, .mc-list li, .mc-bar i { transition: none; }
-  .jp-toast, .flow-step.in, .match-list, .flow-loading, .flow-loading .run, .flow-loading circle, .score-fill { animation: none; }
+  .jp-toast, .flow-step.in, .match-list, .flow-loading, .flow-loading p, .score-fill { animation: none; }
   .flow-step.out { display: none; }
   .jp-col li, .jp-col li .n, .jp-col li .chev, .jp-res li, .jp-res li b, .jp-go, .entry-card, .mc-card { transition: none; }
 }
