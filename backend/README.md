@@ -26,6 +26,13 @@ cp .env.example .env
 
 `.env`는 backend 폴더에 둔다. `.env.example`의 양식대로 `.env`를 작성한다. `.env`는 git에 올라가지 않는다.
 
+- 로그인 토큰용 `JWT_SECRET`(32자 이상)은 각자 만들어 넣는다. 없으면 로그인과 학생 API가 503을 돌려준다
+  ```bash
+  python -c "import secrets; print(secrets.token_urlsafe(48))"
+  ```
+- 이 값을 아는 사람은 아무 학번의 토큰이나 만들 수 있으므로 git·메신저에 올리지 않는다. 각자 로컬 서버를 쓰면 서로 같을 필요가 없고, 배포 서버는 따로 만든 값을 쓴다
+- `JWT_EXPIRE_MINUTES`는 토큰 유효 시간(분, 기본 120)
+
 ## 데이터베이스
 
 ### 처음 한 번만
@@ -134,6 +141,38 @@ python -m app.competency_import
 | `program_ncs_competencies`   | 비교과 프로그램 ↔ 능력 (점수·이유)                          |
 | `roadmap_ncs_competencies`   | 로드맵에 담은 능력 (`source` = `job` / `track_set`)         |
 | `roadmap_programs`           | 로드맵에 담은 비교과 (`competency_id` = 추천 근거 능력)     |
+
+### 가상 학생·직무분석 적재 (`app/user_import`)
+
+`input/students_fake.json`(학생 4명)과 `input/job_analysis_fake.json`(같은 학생의 직무분석)으로 사용자 표를 채운다. 학생 API(`/students/*`, `POST /roadmap`)는 이 표를 읽는다.
+
+먼저 `track_import`(전공 코드 → `tracks`), `course_import`(학수번호 → `courses`), `program_import`(비교과 이름 → `programs`)를 실행해 둔다. 전공 코드가 `tracks`에 없으면 적재가 멈춘다. 과목·비교과는 없으면 연결만 비워 둔다(`course_id`, `program_id` NULL).
+
+```bash
+python -m app.user_import
+```
+
+| 옵션                   | 설명                                                                  |
+| ---------------------- | --------------------------------------------------------------------- |
+| `--dry-run`            | DB에 연결하지 않고 개수와 검증 결과만 출력                            |
+| `--students 경로`      | 다른 학생 JSON 파일을 읽음                                            |
+| `--job-analysis 경로`  | 다른 직무분석 JSON 파일을 읽음                                        |
+| `--password-env 이름`  | 초기 비밀번호를 이 환경변수에서 읽음 (기본은 데모 비밀번호 `test1234`) |
+| `--reset-password`     | 이미 있는 사용자의 비밀번호도 초기 비밀번호로 바꿈                    |
+
+- 학번(`users.login_id`) 기준으로 갱신·추가하고, 그 학생의 자식 표는 지우고 다시 넣는다. 여러 번 실행해도 결과가 같다
+- 비밀번호는 scrypt 해시로만 저장한다. 이미 있는 사용자의 비밀번호는 `--reset-password` 없이는 건드리지 않는다
+- 졸업요건 현황(`graduation_requirements`)은 이수 과목에서 계산되는 값이라 저장하지 않는다
+- 적재한 학생으로 로그인할 수 있다 (학번 / `test1234`). 로그인 방식은 아래 "로그인과 토큰"
+
+| 테이블 (개인정보)                                                  | 내용                                       |
+| ------------------------------------------------------------------ | ------------------------------------------ |
+| `users`, `user_tracks`, `user_completed_courses`                   | 계정(비밀번호 해시)·전공·이수 과목·성적    |
+| `user_certificates`, `user_programs`                               | 자격증, 비교과 이수 이력                   |
+| `user_job_analyses`, `user_competencies`, `user_competency_courses` | 직무분석 요약, 직무 역량과 근거 과목       |
+| `user_common_competencies`                                         | 공통 역량                                  |
+| `user_company_matches`, `user_company_requirements`, `user_company_courses` | 추천 기업, 역량 요구 수준, 추천 과목 |
+| `companies`                                                        | 기업 공개 정보 (개인정보 아님)             |
 
 ## 지식 그래프 구축 (`app/graph`)
 
@@ -308,10 +347,25 @@ uvicorn app.main:app --reload --port 8000
 - 켜지면 http://localhost:8000/health 가 `{"status": "ok"}`를 돌려준다. API 목록은 http://localhost:8000/docs 에서 볼 수 있다.
 - `--reload`는 코드를 고치면 서버를 자동으로 다시 켠다.
 - 서버는 이 터미널이 켜져 있는 동안만 돌아간다. 끌 때는 `Ctrl+C`.
+<<<<<<< HEAD
 - 로그인(`POST /students/login`)은 `input/students_fake.json`만 읽으므로 DB 없이도 된다.
 - 로드맵·분야(`/roadmap`, `/fields`)는 DB가, CRAG(`/crag`)는 `.env`의 `OPENAI_API_KEY`가, 검색(`/search`)·상상로드(`/sangsang`)는 둘 다 필요하다. 비교과(`/extracurricular`)는 DB가 필요하고, 키가 없으면 미리 저장된 것만 추천한다. API 목록과 응답은 `docs/CourseWay API 명세서.md`. `.env`에 DB 접속 정보나 키가 없어도 서버는 켜지고, 해당 API만 503을 돌려준다.
+=======
+- 로그인과 학생 API(`/students/*`, `POST /roadmap`)는 DB와 `.env`의 `JWT_SECRET`이 필요하다.
+- 로드맵·분야(`/roadmap`, `/fields`)는 DB가, CRAG(`/crag`)는 `.env`의 `OPENAI_API_KEY`가, 검색(`/search`)·상상로드(`/sangsang`)는 둘 다 필요하다. API 목록과 응답은 `docs/CourseWay API 명세서.md`. `.env`에 DB 접속 정보나 키가 없어도 서버는 켜지고, 해당 API만 503을 돌려준다.
+>>>>>>> 11d2afab30dc772f40dc95f7804f8b4acd1f835c
 - 프론트엔드(`frontend`)는 따로 `npm run dev`로 켠다 (5173)
 - 검색 기능은 `python -m app.search.index_build`로 검색 색인(`output/search_index`)을 먼저 만들어 두면 오타·줄임말 검색이 더 잘 된다 (없어도 동작)
+
+### 로그인과 토큰 (`app/auth`)
+
+- `POST /students/login`이 DB `users.password_hash`(scrypt)로 비밀번호를 확인하고 JWT 접근 토큰(HS256)을 준다
+- 학생 데이터를 돌려주는 API(`GET /students/me`, `POST /students/courses`, `POST /students/job-analysis`, `POST /roadmap`)는 헤더 `Authorization: Bearer <토큰>`이 필요하다
+  - 토큰 없음·만료·위조 401, 본문 학번이 토큰의 학번과 다르면 403
+  - 검사는 `app/server/api/deps.py`의 `get_current_student_id`, `ensure_own`
+- 새로 학생 데이터를 돌려주는 API를 만들면 같은 두 의존성을 붙인다
+- 갱신 토큰은 없다. 만료되면 다시 로그인한다
+- 검색·CRAG는 사용자 표(`users`, `user_*`)를 읽지 않는다
 
 ## 지식 그래프 뷰어 (`tools/graph_viewer`, 개발용)
 

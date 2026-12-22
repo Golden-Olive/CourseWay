@@ -1,37 +1,43 @@
-"""학생 API 엔드포인트
+"""학생 API 엔드포인트 (데이터는 DB users, user_* 표)
 
-POST /students/courses : 본문 {"studentId": "2471256"} 로 학번을 받으면 그 학생의 과목을 학기별로 돌려줌
+POST /students/login : 본문 {"studentId": "2471256", "password": "..."}
+  - DB의 비밀번호 해시(scrypt)로 확인, 성공하면 JWT 접근 토큰(accessToken)과 학생 정보를 돌려줌
+  - 학번이 없거나 비밀번호가 틀리면 둘 다 401 (어느 쪽이 틀렸는지 알려 주지 않음, 없는 학번도 같은 시간 동안 해시 계산)
+  - 응답의 사용자 부분은 프론트 사용자 객체 모양(camelCase): 학번·이름·학과·학년·학기·트랙
+
+GET /students/me : 헤더 Authorization: Bearer <accessToken> → 로그인한 학생 정보 (로그인 응답에서 토큰만 뺀 모양)
+
+POST /students/courses : 헤더 Authorization: Bearer <accessToken>, 본문 {"studentId": "2471256"}
   - 학번이 주소(URL)에 드러나지 않게 본문으로 받음 (학번은 로그에도 남기지 않음)
+  - 토큰 없음·만료 401, 본문 학번이 토큰의 학번과 다르면 403 (본인 것만 조회)
   - 학번은 문자열 그대로 비교 (7자리 형식 검사 없음), 숫자나 빈 문자열이면 422
-  - 없는 학번은 404
-
-POST /students/login : 본문 {"studentId": "2471256", "password": "test1234"}
-  - 데모용: 모든 가상 학생의 비밀번호는 DEMO_STUDENT_PASSWORD(test1234) 하나
-  - 학번이 없거나 비밀번호가 틀리면 둘 다 401 (어느 쪽이 틀렸는지 알려 주지 않음)
-  - 응답은 프론트 사용자 객체 모양(camelCase): 학번·이름·학과·학년·학기·트랙. 수강 과목은 /students/courses 로 따로 받음
 """
-import hmac
-
 from fastapi import APIRouter, Depends, HTTPException
 
-from app.helpers.config import DEMO_STUDENT_PASSWORD
-
+from app.auth.passwords import DUMMY_HASH, verify_password
+from app.auth.tokens import AuthConfigError, check_config, create_access_token
+from app.domain.models import Student
 from app.repositories.student_repository import StudentRepository
-from ..deps import get_student_repository
+from app.repositories.user_account_repository import UserAccountRepository
+from ..deps import ensure_own, get_account_repository, get_current_student_id, get_student_repository
 from ..schemas.students import (
     CourseOut, LoginRequest, LoginResponse, SemesterOut,
-    StudentCoursesRequest, StudentCoursesResponse, TracksOut,
+    StudentCoursesRequest, StudentCoursesResponse, StudentProfileOut, TracksOut,
 )
 
 router = APIRouter(prefix="/students", tags=["students"])
 
+LOGIN_FAILED = "아이디 또는 비밀번호가 맞지 않습니다"
+
 
 # ======================================================================
-# 학번 → 학기별 수강 과목 (JSON 순서 유지)
+# 학번 → 학기별 수강 과목 (학기 순, 학기 안은 JSON 순서 유지)
 #   POST /students/courses   본문: {"studentId": "2471256"}
 # ======================================================================
 @router.post("/courses", response_model=StudentCoursesResponse)
-def get_student_courses(body: StudentCoursesRequest, repo: StudentRepository = Depends(get_student_repository)):
+def get_student_courses(body: StudentCoursesRequest, current_id: str = Depends(get_current_student_id),
+                        repo: StudentRepository = Depends(get_student_repository)):
+    ensure_own(body.studentId, current_id)
     student = repo.get_student(body.studentId)
     if student is None:
         raise HTTPException(status_code=404, detail=f"학생을 찾을 수 없습니다: {body.studentId}")
@@ -49,18 +55,47 @@ def get_student_courses(body: StudentCoursesRequest, repo: StudentRepository = D
 
 
 # ======================================================================
-# 로그인 (데모용, 세션·토큰 없음)
-#   POST /students/login   본문: {"studentId": "2471256", "password": "test1234"}
+# 로그인
+#   POST /students/login   본문: {"studentId": "2471256", "password": "..."}
 # ======================================================================
 @router.post("/login", response_model=LoginResponse)
-def login(body: LoginRequest, repo: StudentRepository = Depends(get_student_repository)):
-    student = repo.get_student(body.studentId)
-    password_ok = hmac.compare_digest(body.password.encode(), DEMO_STUDENT_PASSWORD.encode())
-    if student is None or not password_ok:
-        raise HTTPException(status_code=401, detail="아이디 또는 비밀번호가 맞지 않습니다")
+def login(body: LoginRequest, repo: StudentRepository = Depends(get_student_repository),
+          accounts: UserAccountRepository = Depends(get_account_repository)):
+    try:
+        minutes = check_config()                       # JWT_SECRET이 없으면 비밀번호를 보기 전에 503
+    except AuthConfigError as e:
+        raise HTTPException(status_code=503, detail=str(e))
 
-    tracks = student.tracks
+    stored = accounts.get_password_hash(body.studentId)
+    password_ok = verify_password(body.password, stored or DUMMY_HASH) and stored is not None
+    student = repo.get_student(body.studentId) if password_ok else None
+    if student is None:
+        raise HTTPException(status_code=401, detail=LOGIN_FAILED)
+
+    accounts.record_login(student.id)
     return LoginResponse(
+        **_profile(student).model_dump(),
+        accessToken=create_access_token(student.id),
+        expiresIn=minutes * 60,
+    )
+
+
+# ======================================================================
+# 로그인한 학생 정보
+#   GET /students/me   헤더: Authorization: Bearer <accessToken>
+# ======================================================================
+@router.get("/me", response_model=StudentProfileOut)
+def me(current_id: str = Depends(get_current_student_id), repo: StudentRepository = Depends(get_student_repository)):
+    student = repo.get_student(current_id)
+    if student is None:                                # 토큰은 맞지만 계정이 지워짐
+        raise HTTPException(status_code=401, detail="로그인이 만료되었거나 올바르지 않습니다",
+                            headers={"WWW-Authenticate": "Bearer"})
+    return _profile(student)
+
+
+def _profile(student: Student) -> StudentProfileOut:
+    tracks = student.tracks
+    return StudentProfileOut(
         studentId=student.id,
         name=student.name,
         department=student.department,

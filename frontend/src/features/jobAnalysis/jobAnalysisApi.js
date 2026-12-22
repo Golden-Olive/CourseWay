@@ -1,5 +1,8 @@
 // 직무분석 서버(FastAPI POST /students/job-analysis) 호출. 직무분석 기능 전용이라 다른 기능의 api 파일과 따로 둔다.
 // - 서버 주소: VITE_SEARCH_API와 같은 백엔드 (없으면 http://localhost:8000)
+// - 로그인 토큰을 Authorization 헤더로 보냄 (없으면 401, 다른 학생 학번이면 403)
+import { accessToken, expireSession, withAuth } from '../../shared/api/session.js'
+
 const BASE = import.meta.env.VITE_SEARCH_API ?? 'http://localhost:8000'
 const TIMEOUT_MS = 10000
 
@@ -14,14 +17,16 @@ export class JobAnalysisApiError extends Error {
 export async function postJobAnalysis(studentId) {
   const ctrl = new AbortController()
   const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS)
+  const token = accessToken()
   try {
     const res = await fetch(`${BASE}/students/job-analysis`, {
       method: 'POST',
       signal: ctrl.signal,
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      headers: withAuth({ 'Content-Type': 'application/json', Accept: 'application/json' }, token),
       body: JSON.stringify({ studentId }),
     })
     if (!res.ok) {
+      if (res.status === 401) expireSession(token)
       const body = await res.json().catch(() => null)
       const detail = typeof body?.detail === 'string' ? body.detail : `HTTP ${res.status}`
       throw new JobAnalysisApiError(detail, res.status)
