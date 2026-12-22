@@ -12,10 +12,12 @@ import TrackPicker from './TrackPicker.jsx'
 // 상상로드 시작하기: 진입 → (직업 선택 → 추천 트랙 조합) 또는 (트랙 2개 또는 학과 1개 선택 → 추천 직업 목록) → 로드맵
 //   로드맵이 만들어질 때까지 모달에서 기다린 뒤 넘어간다.
 //   onDone({ jobId, set, data }): set은 고른 트랙 세트 값(예: 'V021,V022'), data는 받아 둔 서버 응답 { road, jobSets }
+//   onClose: 바깥 클릭·Esc로 닫을 때 부른다. 없으면 고르기 전에는 닫히지 않는다
 const FADE_MS = 220 // 단계 전환 시간 (startFlow.css .flow-step과 같은 값)
 
 export default function StartFlow({ onDone, onClose }) {
   const [step, setStep] = useState('entry') // entry | job | jobTracks | track | trackJobs | build
+  const [moved, setMoved] = useState(false) // 첫 화면에서 한 번이라도 넘어갔는가
   const [leaving, setLeaving] = useState(null) // 사라지는 중인 이전 화면 { step, view }
   const [job, setJob] = useState(null) // { id, name }
   const [tracks, setTracks] = useState([]) // 고른 트랙·학과 [{ code, name, isDept }]
@@ -50,7 +52,8 @@ export default function StartFlow({ onDone, onClose }) {
 
   // 다음 화면으로. 프레임은 그대로 두고 이전 화면과 겹쳐 바꾼다(크기가 다른 첫 화면은 프레임째 새로 뜬다)
   const go = (next) => {
-    setLeaving(step === 'entry' ? null : { step, view: screens[step]() })
+    setMoved(true)
+    setLeaving(step === 'entry' || next === 'entry' ? null : { step, view: screens[step]() })
     setStep(next)
   }
   const build = (picked) => {
@@ -69,7 +72,7 @@ export default function StartFlow({ onDone, onClose }) {
           setJob(findJobIn(fields.list, id).job)
           go('jobTracks')
         }}
-        onClose={onClose}
+        onBack={() => go('entry')}
       />
     ),
     jobTracks: () => (
@@ -101,7 +104,7 @@ export default function StartFlow({ onDone, onClose }) {
           setTracks(picked)
           go('trackJobs')
         }}
-        onClose={onClose}
+        onBack={() => go('entry')}
       />
     ),
     trackJobs: () => (
@@ -126,7 +129,7 @@ export default function StartFlow({ onDone, onClose }) {
   }
 
   return (
-    <ModalContainer compact={step === 'entry'} onClose={onClose}>
+    <ModalContainer compact={step === 'entry'} late={!moved} onClose={onClose}>
       {leaving && leaving.step !== step && (
         <div key={leaving.step} className="flow-step out" aria-hidden="true" inert="">
           {leaving.view}

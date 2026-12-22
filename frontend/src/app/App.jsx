@@ -5,6 +5,7 @@ import Header from '../shared/components/Header.jsx'
 import StartPage, { replayIntro } from '../pages/StartPage.jsx'
 import StartFlow from '../features/roadmap/components/start/StartFlow.jsx'
 import LoginModal from '../features/auth/LoginModal.jsx'
+import { loadPlan } from '../features/roadmap/planStore.js'
 import RoadmapPage from '../pages/RoadmapPage.jsx'
 import GuidePage from '../pages/GuidePage.jsx'
 import Footer from '../shared/components/Footer.jsx'
@@ -23,6 +24,7 @@ export default function App() {
   })
   const setPage = (next) => {
     setPageState(next)
+    if (next !== 'roadmap') setStarting(false) // 시작 모달이 떠 있을 때 헤더로 다른 화면에 가면 모달도 닫는다
     sessionStorage.setItem('courseway.page', next)
   }
   // 같은 화면에서 다시 눌러도 처음부터 보이도록 key를 올린다
@@ -34,6 +36,15 @@ export default function App() {
   // 검색: 홈에서 넘어온 첫 질문(seed)과 최근 대화 목록(대화 단위). 헤더 '검색'을 누르면 시작 화면부터 다시 연다
   const [search, setSearch] = useState({ key: 0, seed: null })
   const [conversations, setConversations] = useState(SAMPLE_CONVERSATIONS)
+
+  // 홈의 '상상로드 시작하기'와 헤더의 '상상로드': 상상로드 화면으로 먼저 넘어가고, 그 위에 시작 모달을 띄운다
+  function handleStart() {
+    handleRoadmap()
+    setStarting(true)
+  }
+
+  // 볼 수 있는 로드맵이 이미 있을 때만 모달을 닫을 수 있다(바깥 클릭·Esc). 없으면 골라야 한다
+  const canClose = !!(picked?.jobId ?? (user && loadPlan(user.studentId).jobId))
 
   // 로그인 토큰이 만료되면(서버 401) 로그아웃 상태로 바꾸고 로그인 창을 다시 띄운다
   useEffect(() => {
@@ -48,7 +59,7 @@ export default function App() {
   function finishStart(choice) {
     setStarting(false)
     setPicked(choice)
-    setPage('roadmap')
+    setRoadKey((k) => k + 1) // 뒤에 떠 있던 상상로드를 고른 직업·트랙으로 다시 연다
   }
 
   function handleHome() {
@@ -77,6 +88,7 @@ export default function App() {
   function handleLogin(found) {
     setPicked(null) // 로그인 전에 고른 직업이 저장된 로드맵을 덮어쓰지 않도록 비운다
     setUser(found)
+    setStarting(false) // 저장된 로드맵이 있으면 바로 보여 준다. 없으면 상상로드가 다시 띄운다
     setLoginOpen(false)
   }
 
@@ -88,7 +100,7 @@ export default function App() {
 
   return (
     <>
-      <Header user={user} onLogin={() => setLoginOpen(true)} onLogout={handleLogout} onHome={handleHome} onRoadmap={handleRoadmap} onGuide={handleGuide} onSearch={() => openSearch()} onJobAnalysis={() => setPage('jobAnalysis')} page={page} />
+      <Header user={user} onLogin={() => setLoginOpen(true)} onLogout={handleLogout} onHome={handleHome} onRoadmap={handleStart} onGuide={handleGuide} onSearch={() => openSearch()} onJobAnalysis={() => setPage('jobAnalysis')} page={page} />
       {page === 'jobAnalysis' ? (
         <Suspense fallback={null}>
           <JobAnalysisPage key={user?.studentId ?? 'guest'} user={user} />
@@ -96,14 +108,14 @@ export default function App() {
       ) : page === 'search' ? (
         <SearchPage key={search.key} user={user} seed={search.seed} conversations={conversations} setConversations={setConversations} onRoadmap={handleRoadmap} />
       ) : page === 'roadmap' ? (
-        <RoadmapPage key={`${user?.studentId ?? 'guest'}-${roadKey}`} user={user} picked={picked} />
+        <RoadmapPage key={`${user?.studentId ?? 'guest'}-${roadKey}`} user={user} picked={picked} starting={starting} onNeedStart={() => setStarting(true)} />
       ) : (
         <>
-          {page === 'guide' ? <GuidePage /> : <StartPage key={startKey} onStart={() => setStarting(true)} onGuide={handleGuide} onSearch={openSearch} />}
+          {page === 'guide' ? <GuidePage /> : <StartPage key={startKey} onStart={handleStart} onGuide={handleGuide} onSearch={openSearch} />}
           {page === 'guide' && <Footer onGuide={handleGuide} onSearch={() => openSearch()} page={page} />}
         </>
       )}
-      {starting && <StartFlow onDone={finishStart} onClose={() => setStarting(false)} />}
+      {starting && <StartFlow onDone={finishStart} onClose={canClose && !loginOpen ? () => setStarting(false) : undefined} />}
       {loginOpen && <LoginModal onLogin={handleLogin} onClose={() => setLoginOpen(false)} />}
     </>
   )

@@ -44,14 +44,13 @@ export default function ProgramTooltip({ program, anchor, limitRight, onEnter, o
       <p className="ec-tip-meta">
         <span className={`ec-type ${t.key}`}>{program.type}</span>
         <b>+{program.point}점</b>
-        {program.done && <em>이수 완료</em>}
       </p>
       {program.summary && <div className="ec-tip-desc">{program.summary}</div>}
       <dl className="ec-tip-dates">
         {program.applyText && (<><dt>신청</dt><dd>{program.applyText}</dd></>)}
         {program.runText && (<><dt>운영</dt><dd>{program.runText}</dd></>)}
       </dl>
-      {program.url && !program.done && (
+      {program.url && (
         <a className="ec-tip-link" href={program.url} target="_blank" rel="noopener noreferrer">
           신청하러 가기 <span aria-hidden="true">↗</span>
         </a>
