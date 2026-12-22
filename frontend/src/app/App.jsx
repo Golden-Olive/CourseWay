@@ -10,7 +10,6 @@ import { initNav, onNav, pushNav } from './navHistory.js'
 import RoadmapPage from '../pages/RoadmapPage.jsx'
 import GuidePage from '../pages/GuidePage.jsx'
 import RoadmapTour from '../features/tutorial/RoadmapTour.jsx'
-import StartCoach from '../features/tutorial/StartCoach.jsx'
 import Footer from '../shared/components/Footer.jsx'
 import SearchPage from '../pages/SearchPage.jsx'
 import { SAMPLE_CONVERSATIONS } from '../features/search/searchService.js'
@@ -144,7 +143,6 @@ export default function App() {
         </>
       )}
       {page === 'roadmap' && <RoadmapTour key={tour} force={tour > 0} />}
-      {starting && <StartCoach key={`coach-${tour}`} force={tour > 0} onReplay={() => setTour((t) => t + 1)} />}
       {starting && <StartFlow onDone={finishStart} onClose={canClose && !loginOpen ? () => setStarting(false) : undefined} />}
       {loginOpen && <LoginModal onLogin={handleLogin} onClose={() => setLoginOpen(false)} />}
     </>
