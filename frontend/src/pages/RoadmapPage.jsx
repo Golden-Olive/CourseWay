@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { ANALYSIS_FAILED, getJobSets, getRoadmap, toCatalog, toNcs, toUnits, getFields, toFields, findJobIn, getStudentCourses, toRecords } from '../features/roadmap/api.js'
 import { loadPlan, savePlan } from '../features/roadmap/planStore.js'
+import { navView, onNav, pushNav, replaceNav } from '../app/navHistory.js'
 import RoadBar from '../features/roadmap/components/RoadBar.jsx'
 import SemesterDetail from '../features/roadmap/components/SemesterDetail.jsx'
 import ChangeSidebar from '../features/roadmap/components/ChangeSidebar.jsx'
@@ -94,7 +95,7 @@ export default function RoadmapPage({ user, picked, starting = false, onNeedStar
   const [focusKind, setFocusKind] = useState(null) // 범례에서 고른 구분 키. 그 과목들을 강조한다
   const [focusUnit, setFocusUnit] = useState(null) // 직무역량 목록에서 고른 역량 이름. 그 역량을 채우는 과목들을 강조한다
   // 학기 상세: detail은 펼친 학기 번호(없으면 null), closing은 접히는 중
-  const [detail, setDetail] = useState(null)
+  const [detail, setDetail] = useState(() => navView().detail ?? null) // 뒤로·앞으로 온 경우 그 학기를 다시 펼친다
   const [closing, setClosing] = useState(false)
   const [bugiWalking, setBugiWalking] = useState(false)
   const [hoverUnits, setHoverUnits] = useState(null) // 학기 상세 카드에 올린 과목이 채우는 역량 이름들
@@ -109,8 +110,17 @@ export default function RoadmapPage({ user, picked, starting = false, onNeedStar
   const [focusType, setFocusType] = useState(null) // 범례에서 고른 비교과 유형. 그 유형의 프로그램만 또렷하게
   const [changing, setChanging] = useState(false) // 왼쪽 '로드맵 변경' 사이드바가 열려 있는가
   const [rebuilding, setRebuilding] = useState(false) // 사이드바로 바꿔서 로드맵을 다시 만드는 중인가
-  const startClose = () => setClosing(true)
+  // 학기 상세를 손으로 닫을 때는 기록 칸을 고쳐 써, 뒤로가기 한 번이면 이전 화면으로 가게 한다
+  const startClose = (fromNav = false) => {
+    if (!fromNav) replaceNav({ detail: null })
+    setClosing(true)
+  }
+  const pickDetail = (s) => {
+    replaceNav({ detail: s }) // 상세 안에서 학기를 바꾸는 건 기록을 새로 쌓지 않는다
+    setDetail(s)
+  }
   const openDetail = (s) => {
+    pushNav({ detail: s })
     leftRef.current?.scrollTo({ top: 0 })
     setFocusKind(null)
     setFocusUnit(null)
@@ -233,6 +243,21 @@ export default function RoadmapPage({ user, picked, starting = false, onNeedStar
   const onEc = view === 'ec' && detail === null
   usePageScroll(leftRef, !!job && detail === null && !starting && !changing) // 휠·방향키로 한 화면씩
   useEffect(() => setFocusType(null), [job?.id])
+  // 브라우저 뒤로·앞으로: 기록에 적힌 학기 상세로 맞춘다
+  useEffect(
+    () =>
+      onNav((view) => {
+        const next = view.detail ?? null
+        if (next === detail) return
+        if (next === null) setClosing(true) // 접히는 애니메이션이 끝나면 onClosed가 detail을 비운다
+        else {
+          setClosing(false)
+          setDetail(next)
+        }
+      }),
+    [detail],
+  )
+
   // 다 만들었거나 실패하면 '다시 만드는 중' 화면을 걷는다
   useEffect(() => {
     if (api || (notice && !WAITING.has(notice))) setRebuilding(false)
@@ -493,7 +518,7 @@ export default function RoadmapPage({ user, picked, starting = false, onNeedStar
               getOrigin={(i) => semRefs.current[i]?.getBoundingClientRect()}
               onHoverUnits={setHoverUnits}
               getNameRect={(i, j) => semRefs.current[i]?.querySelectorAll('li')[j]?.querySelector('.cn')?.getBoundingClientRect()}
-              onPick={setDetail}
+              onPick={pickDetail}
               onToggle={toggle}
               onBack={startClose}
               onClosed={() => {
