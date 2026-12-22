@@ -4,7 +4,8 @@ const LOCK_MS = 850 // 한 번 넘어가는 동안(부드러운 이동이 끝날
 
 // 휠이나 방향키를 한 번 움직이면 한 화면씩 부드럽게 넘어간다 (사용법 페이지의 GuidePage와 같은 방식).
 //   el: 스크롤하는 요소(.rm-left), 그 안의 .rm-sempage(학기 로드맵)와 .ec(나의 비교과)가 한 화면씩이다.
-//   프로그램 목록(.ec-list) 위에서는 목록이 스크롤할 수 있는 동안 목록이 먼저 움직인다.
+//   학기 카드의 과목 목록(.sem ul)과 프로그램 목록(.ec-list) 위에서는 목록이 스크롤할 수 있는 동안 목록이 먼저 움직인다.
+//   목록이 끝에 닿아도 이어서 굴리는 동안은 넘어가지 않고, 잠깐 멈췄다가 다시 굴리면 넘어간다.
 export default function usePageScroll(ref, enabled) {
   useEffect(() => {
     const el = ref.current
@@ -32,10 +33,13 @@ export default function usePageScroll(ref, enabled) {
     }
     const onWheel = (e) => {
       if (e.ctrlKey) return
-      const inner = e.target.closest?.('.ec-list')
+      const inner = e.target.closest?.('.sem ul, .ec-list')
       if (inner) {
         const room = e.deltaY > 0 ? inner.scrollTop + inner.clientHeight < inner.scrollHeight - 1 : inner.scrollTop > 0
-        if (room) return // 목록이 먼저 스크롤된다
+        if (room) {
+          lock = Date.now() + 200
+          return // 목록이 먼저 스크롤된다
+        }
       }
       e.preventDefault()
       const now = Date.now()
