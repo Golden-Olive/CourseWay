@@ -64,6 +64,23 @@
 - 로드맵을 처음 만들 때는 빈 학기 채우기(웹 검색 + AI) 때문에 수십 초 걸릴 수 있다. `cached: true`면 저장돼 있던 것이다
 - 처음 고른 트랙 세트는 직업 추천 이유를 AI로 쓰느라 몇 초 걸리고, 두 번째부터는 저장한 것을 준다
 
+응답 예시: `GET /sangsang/tracks`
+
+```json
+{
+  "tracks": [
+    { "code": "V021", "name": "모바일소프트웨어트랙", "group": "컴퓨터공학부" }
+  ],
+  "departments": [
+    { "code": "Y050", "name": "미래모빌리티학과", "group": "창의융합대학" },
+    { "code": "K191", "name": "IT응용시스템공학과", "group": "미분류" }
+  ]
+}
+```
+
+- `group`: 소속 학부·단과대 (DB `departments.name`, `input/hansung_depts_tracks.csv`의 `group` 열). 모르면 `"미분류"`
+- `group`은 이 API에만 있다. 다른 `/sangsang` 응답의 `tracks`는 `code`, `name`만 준다
+
 응답 예시: `GET /sangsang/job/sets?job=SW 개발자`
 
 ```json
@@ -467,9 +484,14 @@
 ```
 
 - 이어 묻기: 응답의 `context`를 다음 요청에 그대로 넣는다 (예: "3학년은요?")
-- `cards[].type`: `semester_courses`, `roadmap`, `track_courses`, `course_info`, `job_list`, `job_info`, `duty_info`, `choice`
+- `cards[].type`: `semester_courses`, `roadmap`, `roadmap_building`, `track_courses`, `course_info`, `job_list`, `job_info`, `duty_info`, `program_list`, `choice`
 - `route`: `db`, `graph`, `graph_web`, `web`, `llm`(AI 일반 지식), `none`
-- 직업 로드맵 질문인데 저장된 로드맵이 없으면 추천 트랙 세트 + 이유로 답한다 (검색은 로드맵을 만들지 않음)
+- 직업 로드맵 질문(학년 질문 포함)인데 저장된 1위 세트 로드맵이 없으면 "만드는 중" 답 + `roadmap_building` 카드 `{ job: { code, name }, tracks }` (tracks는 1위 세트 트랙 이름, 분석 전이면 빈 배열)
+  - 화면이 카드를 받으면 `GET /sangsang/job/sets` → `GET /sangsang/roadmap`(1위 세트)로 실제로 만들어 저장하고, 다 되면 같은 질문을 다시 보낸다 (그때는 `roadmap`/`semester_courses` 카드)
+- 비교과 질문(`intent`: `extracurricular`)은 `program_list` 카드 `{ title, job?, groups: [{ label, programs: [{ id, title, type, point, url, applyEnd, score }] }] }`
+  - 직업이 있으면 `GET /extracurricular`와 같은 계산 (직업공통능력 영역별 묶음, `label`은 "영역 · 하위능력"), 이수 내역은 반영하지 않음 (검색은 토큰을 받지 않음)
+  - 직업이 없거나 직업 목록에 없는 이름이면 묶음 하나 (`label` 빈 문자열): "신청·모집·마감"이면 신청 가능한 것 마감순, "포인트"면 포인트순, 그 밖에는 신청 가능한 것 포인트순
+  - `applyEnd`는 한국 시간 `MM/DD`
 
 ## 개발용
 

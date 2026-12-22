@@ -144,7 +144,11 @@ function SemesterSplit({ mode, rows, past, selected, onToggle, onHoverUnits }) {
                   aria-label={`${r.name} ${selected.has(r.name) ? '로드맵에서 빼기' : '로드맵에 담기'}`}
                   aria-pressed={selected.has(r.name)}
                   onClick={(e) => (e.stopPropagation(), onToggle(r.name))}
-                />
+                >
+                  <svg viewBox="0 0 12 12" aria-hidden="true">
+                    <path d="M3 6.3l2.1 2.1L9.1 4.1" />
+                  </svg>
+                </button>
               )}
             </li>
           ))}
@@ -167,7 +171,7 @@ function SemesterSplit({ mode, rows, past, selected, onToggle, onHoverUnits }) {
             )}
           </div>
           <h4 className="ds-h">과목 설명</h4>
-          <p className="ds-desc">{c.description || '등록된 과목 설명이 없어요.'}</p>
+          <p className="ds-desc">{c.description?.trim() || '등록된 과목 설명이 없어요.'}</p>
           <h4 className="ds-h">
             채울 수 있는 직무 역량 {shown.length > 0 && <b>{shown.length}</b>}
           </h4>

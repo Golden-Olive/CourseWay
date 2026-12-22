@@ -1,6 +1,6 @@
 """같은 질문 답 저장 (Decorator): SearchService를 감싸서 같은 질문(+ 같은 이전 값)이면 바로 돌려줌
 - 최근 size개만 둠 (오래된 것부터 버림)
-- 못 찾은 답(route=none)은 저장하지 않음
+- 못 찾은 답(route=none), 로드맵 만드는 중 답(roadmap_building 카드)은 저장하지 않음
 - 끄려면 factory에서 cache_size=0
 """
 import logging

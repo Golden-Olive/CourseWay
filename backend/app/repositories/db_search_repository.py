@@ -8,7 +8,7 @@
 from sqlalchemy import bindparam, text
 from sqlalchemy.engine import Engine
 
-from app.repositories.search_repository import CourseDetail, CourseRow, DutyDetail, JobRow
+from app.repositories.search_repository import CourseDetail, CourseRow, DutyDetail, JobRow, SemesterPick
 
 # 교육과정은 가장 최근 적용 연도만 봄 (연도가 여러 개 쌓여도 섞이지 않게, 연도를 코드에 박지 않음)
 LATEST_YEAR = "(SELECT MAX(curriculum_year) FROM curriculum_courses)"
@@ -117,6 +117,34 @@ class DBSearchRepository:
     # 과목 정보: 이름이 같아도 개설하는 곳(학수번호)마다 학기·트랙·선수 과목·설명이 달라서 학수번호별로 따로 돌려줌
     #   예: 운영체제 V020014(3-1, 선수 컴퓨터구조) / W080020(2-1) / Y030021(3-2)
     # ------------------------------------------------------------------
+    # ------------------------------------------------------------------
+    # 학기 일반 추천 후보: 최신 교육과정에서 그 학기에 권장된 과목 중 전공 트랙·학과에 있는 것
+    #   - 같은 이름이면 하나로 (학부가 다르면 학부마다 한 줄)
+    #   - unlocks: 이름이 같은 과목을 선수과목으로 두는 과목 수
+    # ------------------------------------------------------------------
+    def semester_picks(self, semester_nos: list[int]) -> list[SemesterPick]:
+        rows = self._all(
+            "SELECT c.name, MAX(c.credits) AS credits, MIN(cc.semester_no) AS semester_no, d.name AS department, "
+            "COUNT(DISTINCT ct.track_id) AS tracks, "
+            "COUNT(DISTINCT CASE WHEN ct.category = '전공필수' THEN ct.track_id END) AS required, "
+            "(SELECT COUNT(DISTINCT p.course_id) FROM course_prerequisites p JOIN courses pc ON pc.id = p.prereq_course_id "
+            " WHERE pc.name = c.name) AS unlocks "
+            "FROM curriculum_courses cc JOIN courses c ON c.id = cc.course_id JOIN departments d ON d.id = cc.department_id "
+            "JOIN course_tracks ct ON ct.course_id = c.id JOIN tracks t ON t.id = ct.track_id AND t.kind IN ('트랙', '학과') "
+            f"WHERE cc.curriculum_year = {LATEST_YEAR} AND cc.semester_no IN :nos "
+            "GROUP BY c.name, d.name",
+            expanding=("nos",), nos=list(semester_nos),
+        )
+        return [SemesterPick(r.name, r.credits, r.semester_no, r.department, r.tracks, r.required, r.unlocks)
+                for r in rows]
+
+    def jobs_with_roadmap(self, limit: int) -> list[str]:
+        rows = self._all(
+            "SELECT j.name FROM roadmaps r JOIN jobs j ON j.id = r.job_id "
+            "WHERE r.user_id IS NULL AND r.job_rank = 1 ORDER BY r.id LIMIT " + str(int(limit))
+        )
+        return [r.name for r in rows]
+
     def course_variants(self, course_name: str) -> list[CourseDetail]:
         out = []
         for row in self._all(

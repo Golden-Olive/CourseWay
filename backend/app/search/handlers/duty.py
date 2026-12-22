@@ -34,25 +34,35 @@ class DutyInfoHandler:
             d = DutyDetail(d.code, d.name, d.path, self._src.ncs.duty_units[d.code], d.courses, d.jobs)
         from_graph = []
         g = self._src.graph.repo
-        if g is not None and (not d.courses or not d.units):
-            courses, units = d.courses, d.units
-            if not courses:
-                cat = self._src.graph.catalog
-                names = {}
-                for code in g.course_codes_of_duty(d.code):
-                    cname = cat.courses[code].name if cat and code in cat.courses else None
-                    if cname:
-                        names[cname] = max(names.get(cname, 0.0), g.course_weight_of_duty(d.code, code))
-                courses = sorted(names.items(), key=lambda x: (-x[1], x[0]))
-                if courses:
-                    from_graph.append("관련 과목")
+        # DB와 지식그래프를 항상 둘 다 보고 합침 (DB가 비었을 때만 보던 것을 바꿈)
+        #   - 관련 과목: 같은 과목은 높은 기여도로, 기여도순
+        #   - 관련 직업: DB(직업 분석 결과) 먼저 + 그래프에만 있는 직업을 뒤에 (검색할 수 있는 DB 직업 이름만)
+        #   - 능력단위: DB → NCS 파일 → 그래프 순으로 처음 있는 것 (NCS 파일이 공식 목록)
+        if g is not None:
+            courses, units, jobs = d.courses, d.units, d.jobs
+            cat = self._src.graph.catalog
+            merged = dict(courses)
+            for code in g.course_codes_of_duty(d.code):
+                cname = cat.courses[code].name if cat and code in cat.courses else None
+                if cname:
+                    weight = g.course_weight_of_duty(d.code, code)
+                    if weight > merged.get(cname, 0.0):
+                        if cname not in merged and "관련 과목" not in from_graph:
+                            from_graph.append("관련 과목")
+                        merged[cname] = weight
+            courses = sorted(merged.items(), key=lambda x: (-x[1], x[0]))
             if not units:
                 units = g.units_of_duty(d.code)
                 if units:
                     from_graph.append("능력단위")
-            d = DutyDetail(d.code, d.name, d.path, units, courses, d.jobs)
+            known = self._src.names.jobs
+            extra = [j for j in g.jobs_of_duty(d.code) if j not in jobs and (j in known or not known)]
+            if extra:
+                jobs = [*jobs, *extra]
+                from_graph.append("관련 직업")
+            d = DutyDetail(d.code, d.name, d.path, units, courses, jobs)
         if from_graph:
-            logger.info("    [검색] %s 직무: 지식그래프에서 채움 %s", d.name, from_graph)
+            logger.info("    [검색] %s 직무: 지식그래프에서 더함 %s", d.name, from_graph)
         if not (d.units or d.courses or d.jobs):
             logger.info("    [검색] %s 직무: 능력단위·과목·직업 모두 없음 → 다음 단계로", d.name)
             return None

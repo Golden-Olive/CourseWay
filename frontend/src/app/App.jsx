@@ -6,6 +6,7 @@ import StartPage, { replayIntro } from '../pages/StartPage.jsx'
 import StartFlow from '../features/roadmap/components/start/StartFlow.jsx'
 import LoginModal from '../features/auth/LoginModal.jsx'
 import { loadPlan } from '../features/roadmap/planStore.js'
+import { initNav, onNav, pushNav } from './navHistory.js'
 import RoadmapPage from '../pages/RoadmapPage.jsx'
 import GuidePage from '../pages/GuidePage.jsx'
 import RoadmapTour from '../features/tutorial/RoadmapTour.jsx'
@@ -27,7 +28,20 @@ export default function App() {
     setPageState(next)
     if (next !== 'roadmap') setStarting(false) // 시작 모달이 떠 있을 때 헤더로 다른 화면에 가면 모달도 닫는다
     sessionStorage.setItem('courseway.page', next)
+    pushNav({ page: next, detail: null, chat: null }) // 뒤로가기로 이 화면에 돌아올 수 있게 기록을 쌓는다
   }
+
+  // 브라우저 뒤로·앞으로: 기록에 적힌 화면으로 되돌린다 (기록을 또 쌓지 않도록 setPage를 쓰지 않는다)
+  useEffect(() => {
+    initNav({ page })
+    return onNav((view) => {
+      const next = view.page ?? 'start'
+      setPageState(next)
+      if (next !== 'roadmap') setStarting(false)
+      sessionStorage.setItem('courseway.page', next)
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   // 같은 화면에서 다시 눌러도 처음부터 보이도록 key를 올린다
   const [startKey, setStartKey] = useState(0)
   const [roadKey, setRoadKey] = useState(0)
@@ -75,15 +89,26 @@ export default function App() {
     setPage('search')
   }
 
+  // 검색 카드의 '상상로드에서 전체 보기': 카드의 직업을 고른 상태로 상상로드를 연다
+  // - 트랙 세트는 정하지 않음 → 상상로드가 1위 세트로 열고, 같은 직업을 이미 보고 있었으면 그 계획을 그대로 둔다
+  // - 로드맵이 아직 없으면 상상로드 화면이 분석·로드맵 만들기를 이어서 한다 (서버가 같은 작업은 한 번만 함)
+  function openRoadmapFor(job) {
+    if (!job?.code) return handleRoadmap()
+    setStarting(false)
+    setPicked({ jobId: job.code, set: null })
+    setRoadKey((k) => k + 1)
+    setPage('roadmap')
+  }
+
   function handleGuide() {
     setPage('guide')
   }
 
+  // 헤더 '상상로드'로 돌아올 때는 시작 모달을 띄우지 않는다. 로그인 상태면 저장된 로드맵을 다시 읽고,
+  // 비로그인은 고른 직업·트랙(picked)을 기억해 두어 다른 화면에 갔다 와도 그대로 보인다
   function handleRoadmap() {
-    if (user || page !== 'roadmap') {
-      setRoadKey((k) => k + 1)
-      setPicked(null)
-    }
+    setRoadKey((k) => k + 1)
+    if (user) setPicked(null)
     setPage('roadmap')
   }
 
@@ -102,13 +127,13 @@ export default function App() {
 
   return (
     <>
-      <Header user={user} onLogin={() => setLoginOpen(true)} onLogout={handleLogout} onHome={handleHome} onRoadmap={handleStart} onGuide={handleGuide} onSearch={() => openSearch()} onJobAnalysis={() => setPage('jobAnalysis')} page={page} />
+      <Header user={user} onLogin={() => setLoginOpen(true)} onLogout={handleLogout} onHome={handleHome} onRoadmap={handleRoadmap} onGuide={handleGuide} onSearch={() => openSearch()} onJobAnalysis={() => setPage('jobAnalysis')} page={page} />
       {page === 'jobAnalysis' ? (
         <Suspense fallback={null}>
           <JobAnalysisPage key={user?.studentId ?? 'guest'} user={user} />
         </Suspense>
       ) : page === 'search' ? (
-        <SearchPage key={search.key} user={user} seed={search.seed} conversations={conversations} setConversations={setConversations} onRoadmap={handleRoadmap} />
+        <SearchPage key={search.key} user={user} seed={search.seed} conversations={conversations} setConversations={setConversations} onRoadmap={openRoadmapFor} />
       ) : page === 'roadmap' ? (
         <RoadmapPage key={`${user?.studentId ?? 'guest'}-${roadKey}`} user={user} picked={picked} starting={starting} onNeedStart={() => setStarting(true)} />
       ) : (

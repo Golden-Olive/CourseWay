@@ -50,7 +50,7 @@ export default function BuildStep({ job, set, onReady, onBack }) {
             </button>
           </>
         ) : (
-          <Loading text="로드맵 생성 중..."/>
+          <Loading text="로드맵 생성 중..." scene="roadmap" />
         )}
       </div>
     </div>
