@@ -255,8 +255,11 @@ def _build_search_service() -> CachedSearchService:
     def pipeline_factory():                 # 검색용 CRAG는 search/crag_bridge.py가 조립 (배치와 코드 분리)
         return build_evidence_source(get_graph(), llm, web, config)
 
-    return build_search_service(DBSearchRepository(create_db_engine()), llm, web, pipeline_factory,
-                                embedder=embedder, index=index)
+    from app.competency.factory import build_extracurricular_service
+    engine = create_db_engine()
+    return build_search_service(DBSearchRepository(engine), llm, web, pipeline_factory,
+                                embedder=embedder, index=index,
+                                extracurricular=build_extracurricular_service(engine, llm))   # 비교과 질문 (비교과 API와 같은 계산)
 
 
 def get_search_service() -> CachedSearchService:

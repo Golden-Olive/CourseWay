@@ -131,6 +131,17 @@ def main() -> None:
     results.append(check("학교 제도 질문은 이어받기 없음", inh == {}))
     q, inh = carry_over(SearchQuery("로드맵 보여줘", Intent.ROADMAP), ctx)
     results.append(check("짧고 이름 없는 질문은 이어지는 말로 봄", inh == {"job": "웹 개발자"}))
+    q, inh = carry_over(SearchQuery("기계·로봇·자동차 로드맵 보여줘", Intent.ROADMAP, follow_up=True), ctx)
+    results.append(check("직업 이름이 아닌 다른 말이 있으면 앞 직업을 안 가져옴 (LLM이 이어지는 말이라 해도)", inh == {} and q.job is None))
+    q, inh = carry_over(SearchQuery("직업기준말고 딴거 없어?", Intent.SEMESTER_COURSES, follow_up=True), ctx)
+    results.append(check("이어 묻기 말 말고 다른 말이 있으면 LLM이 이어지는 말이라 해도 이어받지 않음", inh == {} and not q.follow_up))
+    q, inh = carry_over(SearchQuery("2학기는?", Intent.SEMESTER_COURSES, term=2, follow_up=False), ctx)
+    results.append(check("이어 묻기 말만 있으면 LLM이 아니라고 해도 이어받음 (LLM 판단은 안 봄)", inh.get("job") == "웹 개발자" and q.follow_up))
+    from app.search.understand.intent import IntentParser
+    results.append(check("질문 이해 프롬프트는 이전 질문 종류를 따르라고 하지 않음",
+                         "이전 질문 종류를 따를 것" not in IntentParser.PROMPT and "{prev_intent}" not in IntentParser.PROMPT))
+    for text in ["선수과목은?", "그럼 4학년 2학기 과목 추천해줘", "1학년 때 들을 과목", "전체 로드맵 보여줘", "필요한 직무는 뭐야?"]:
+        results.append(check(f"이어 묻기 말만 있으면 이어지는 말: {text}", carry_over(SearchQuery(text, Intent.ROADMAP), ctx)[1] == {"job": "웹 개발자"}))
 
     # --- 전체 흐름: 모바일 캡스톤 → 캡스톤디자인 ----------------------------
     service = build_search_service(FakeRepo(), FakeLLM(), None, lambda: None, cache_size=0, embedder=emb,
@@ -152,6 +163,86 @@ def main() -> None:
     h = SemesterCoursesHandler(src, roadmap)
     out = h.handle(SearchQuery("웹 개발자 2학년 때 뭐 들어?", Intent.SEMESTER_COURSES, job="웹 개발자", year=2))
     results.append(check("DB에 없는 직업은 핸들러가 None → 지식그래프·웹(CRAG)으로 넘어감", out is None))
+    out = h.handle(SearchQuery("SW 개발자 로드맵 보여줘", Intent.ROADMAP, job="SW 개발자"))
+    results.append(check("DB에 있는데 로드맵이 없는 직업 → 만드는 중 카드 (답변 LLM 안 부름)",
+                         out is not None and out.cards[0].type == "roadmap_building"
+                         and out.cards[0].data["job"]["code"] == "J1" and out.fixed_answer is not None))
+    out = h.handle(SearchQuery("SW 개발자 2학년 때 뭐 들어?", Intent.SEMESTER_COURSES, job="SW 개발자", year=2))
+    results.append(check("학년 질문도 로드맵이 없으면 만드는 중 카드", out is not None and out.cards[0].type == "roadmap_building"))
+    from app.search import models as sm
+    from app.search.service import SearchService
+    building = sm.SearchAnswer("만드는 중", [], [sm.Card("roadmap_building", {})], [], [], sm.Route.DB, sm.SearchContext(), {})
+    done = sm.SearchAnswer("로드맵", [], [sm.Card("roadmap", {})], [], [], sm.Route.DB, sm.SearchContext(), {})
+    results.append(check("만드는 중 답은 캐시에 저장 안 함 (다 만든 뒤 다시 물으면 새 답)",
+                         not SearchService.cacheable(building) and SearchService.cacheable(done)))
+
+    # --- 직업 없이 학기 질문 → 되묻지 않고 일반 추천 (교육과정, 학부별)
+    from app.repositories.search_repository import SemesterPick
+    picks = [SemesterPick("자료구조", 3, 3, "컴퓨터공학부", 5, 0, 1), SemesterPick("컴퓨터구조", 3, 3, "컴퓨터공학부", 4, 0, 2),
+             SemesterPick("논리회로", 3, 3, "기계전자공학부", 1, 1, 5), SemesterPick("C프로그래밍", 3, 3, "미분류", 2, 0, 3)]
+    Picky = type("R", (), {**{k: getattr(FakeRepo, k) for k in dir(FakeRepo) if not k.startswith("_")},
+                           "semester_picks": lambda self, nos: [p for p in picks if p.semester_no in nos],
+                           "jobs_with_roadmap": lambda self, n: ["UI/UX 개발자"]})
+    psrc = build_sources(Picky(), None, None)
+    ph = SemesterCoursesHandler(psrc, RoadmapHandler(psrc))
+    out = ph.handle(SearchQuery("2학년 1학기에 뭐 들으면 좋아?", Intent.SEMESTER_COURSES, year=2, term=1))
+    groups = [s["term"] for s in out.cards[0].data["semesters"]] if out and out.cards else []
+    results.append(check("직업 없이 학기 질문 → 학부별 일반 추천 (점수 높은 학부 먼저, 미분류는 기타로 맨 뒤)",
+                         groups == ["기계전자공학부", "컴퓨터공학부", "기타"] and out.fixed_answer is None))
+    results.append(check("학부 안에서는 점수순 (선수과목 많은 컴퓨터구조가 자료구조보다 앞)",
+                         [c["name"] for c in out.cards[0].data["semesters"][1]["courses"]] == ["컴퓨터구조", "자료구조"]))
+    results.append(check("예시 직업은 로드맵이 저장된 직업 먼저", out.follow_ups[0].startswith("UI/UX 개발자")))
+    out = ph.handle(SearchQuery("3학년 때 뭐 들어?", Intent.SEMESTER_COURSES, year=3))
+    results.append(check("그 학기 데이터가 없으면 원래대로 직업을 되물음", out is not None and out.fixed_answer is not None))
+
+    # --- 직무 정보: DB에 관련 직업이 없으면(직업 분석 전) 지식그래프의 직업 ↔ 직무 연결로 채움
+    from app.repositories.search_repository import DutyDetail
+    from app.search.handlers import DutyInfoHandler
+    Duty = type("R", (), {**{k: getattr(FakeRepo, k) for k in dir(FakeRepo) if not k.startswith("_")},
+                          "list_duty_names": lambda self: ["응용SW엔지니어링"],
+                          "duty_detail": lambda self, name: DutyDetail("20010202", name, [], ["화면 구현"], [("자료구조", 0.5)], [])})
+    dsrc = build_sources(Duty(), None, None)
+    dsrc.graph = type("G", (), {"repo": type("GR", (), {"jobs_of_duty": lambda self, code: ["SW 개발자", "웹 개발자"],
+                                                        "course_codes_of_duty": lambda self, code: set(),
+                                                        "units_of_duty": lambda self, code: []})(),
+                                "catalog": None})()
+    out = DutyInfoHandler(dsrc).handle(SearchQuery("응용SW엔지니어링 직무는 어떤거야?", Intent.DUTY_INFO, duty="응용SW엔지니어링"))
+    results.append(check("직무 정보: DB에 관련 직업이 없으면 그래프에서 채움 (검색할 수 있는 직업만)",
+                         out is not None and out.cards[0].data["jobs"] == ["SW 개발자"] and out.follow_ups[0] == "SW 개발자 로드맵 보여줘"))
+    Duty.duty_detail = lambda self, name: DutyDetail("20010202", name, [], ["화면 구현"], [("자료구조", 0.5)], ["UI/UX 개발자"])
+    out = DutyInfoHandler(dsrc).handle(SearchQuery("응용SW엔지니어링 직무는 어떤거야?", Intent.DUTY_INFO, duty="응용SW엔지니어링"))
+    results.append(check("직무 정보: DB에 직업이 있어도 그래프 직업을 뒤에 더함 (DB 먼저)",
+                         out.cards[0].data["jobs"] == ["UI/UX 개발자", "SW 개발자"]))
+
+    # --- 비교과 질문 (DB programs + 비교과 추천 서비스)
+    from datetime import datetime as _dt, timedelta as _td
+    from app.competency.models import AbilityPick, Program
+    from app.search.handlers import ExtracurricularHandler
+    now = _dt.utcnow()
+    progs = [Program(1, "해커톤", "SW", 30, "u1", apply_start=now - _td(days=3), apply_end=now + _td(days=9)),
+             Program(2, "코딩 캠프", "SW", 80, "u2", apply_start=now - _td(days=3), apply_end=now + _td(days=2)),
+             Program(3, "지난 특강", "진로", 100, "u3", apply_start=now - _td(days=30), apply_end=now - _td(days=1))]
+
+    class FakeExtra:
+        def list_programs(self): return progs
+        def recommend(self, job):
+            return type("R", (), {"abilities": [AbilityPick("A1", "문제해결능력", 0.9, "설계", "문제처리능력", [(progs[0], 0.8)]),
+                                                AbilityPick("A2", "대인관계능력", 0.7, "협업", "팀워크능력", [])]})()
+    eh = ExtracurricularHandler(psrc, FakeExtra())
+    titles = lambda r: [p["title"] for g in r.cards[0].data["groups"] for p in g["programs"]]
+    out = eh.handle(SearchQuery("지금 신청할 수 있는 비교과", Intent.EXTRACURRICULAR))
+    results.append(check("비교과: 지금 신청 가능 → 마감 지난 것 빼고 마감 가까운 순", titles(out) == ["코딩 캠프", "해커톤"]))
+    out = eh.handle(SearchQuery("포인트 많이 주는 비교과", Intent.EXTRACURRICULAR))
+    results.append(check("비교과: 포인트순 → 전체에서 포인트 높은 순", titles(out) == ["지난 특강", "코딩 캠프", "해커톤"]))
+    out = eh.handle(SearchQuery("웹 개발자 준비하는 데 도움 되는 비교과 있어?", Intent.EXTRACURRICULAR, job="웹 개발자"))
+    results.append(check("비교과: DB에 없는 직업(웹 개발자) → 목록으로 답하고 예시 직업 질문을 붙임",
+                         out is not None and "웹 개발자" in out.fallback_answer and out.follow_ups[0].endswith("준비에 도움 되는 비교과")))
+    out = eh.handle(SearchQuery("SW 개발자 준비에 도움 되는 비교과", Intent.EXTRACURRICULAR, job="SW 개발자"))
+    results.append(check("비교과: 직업이 있으면 직업공통능력 영역별 추천 (비교과 없는 영역은 뺌)",
+                         [g["label"] for g in out.cards[0].data["groups"]] == ["문제해결능력 · 문제처리능력"]
+                         and out.cards[0].data["job"]["code"] == "J1"))
+    results.append(check("비교과: 서비스가 없으면 None → CRAG·일반 지식으로", ExtracurricularHandler(psrc, None).handle(
+        SearchQuery("비교과 추천", Intent.EXTRACURRICULAR)) is None))
 
     # --- 지어내기 검사 / 과목 이름이 그대로 있는 질문
     from app.search.answer.guard import unknown_courses
@@ -233,7 +324,7 @@ def main() -> None:
     eval_qs = {t["q"].replace(" ", "") for c in all_cases() for t in c["turns"]}
     overlap = [x for qs in INTENT_EXAMPLES.values() for x in qs if x.replace(" ", "") in eval_qs]
     results.append(check(f"종류 확인: 예시 질문이 채점 질문과 겹치지 않음 (겹침 {overlap})", not overlap))
-    results.append(check("종류 확인: 9가지 종류 모두 예시 10개 이상", len(INTENT_EXAMPLES) == 9 and all(len(v) >= 10 for v in INTENT_EXAMPLES.values())))
+    results.append(check("종류 확인: 10가지 종류 모두 예시 10개 이상", len(INTENT_EXAMPLES) == 10 and all(len(v) >= 10 for v in INTENT_EXAMPLES.values())))
 
     # --- 웹 본문 붙이기 (crag_bridge.PageReadingRetriever): Document가 frozen이어도 터지지 않아야 함
     import importlib.util, sys, types

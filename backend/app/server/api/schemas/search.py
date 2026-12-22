@@ -24,7 +24,7 @@ class TextPart(BaseModel):
 
 
 class CardOut(BaseModel):
-    type: str          # semester_courses, roadmap, track_courses, course_info, job_list, job_info, duty_info, choice
+    type: str          # semester_courses, roadmap, roadmap_building, track_courses, course_info, job_list, job_info, duty_info, program_list, choice
     data: dict
 
 

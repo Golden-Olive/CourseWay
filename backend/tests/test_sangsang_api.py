@@ -33,6 +33,7 @@ class Repo(FakeRepo):
     def find_job(self, name): return JOB if name == JOB.name else None
     def is_job_processed(self, job_id): return self.processed
     def get_duties(self, duty_ids): return [d for d in self.duties if d.id in duty_ids]
+    def track_groups(self): return {"T1": "컴퓨터공학부", "T2": "컴퓨터공학부", "D": "창의융합대학"}   # T3는 일부러 없음
 
 
 class Catalog:
@@ -80,7 +81,13 @@ class SangsangApiTest(unittest.TestCase):
     def test_tracks(self):
         r = self.client.get("/sangsang/tracks").json()
         self.assertEqual([t["name"] for t in r["tracks"]], ["모바일트랙", "빅데이터트랙", "웹공학트랙"])   # 이름순, 교양 제외
-        self.assertEqual(r["departments"], [{"code": "D", "name": "AI응용학과"}])
+        self.assertEqual(r["departments"], [{"code": "D", "name": "AI응용학과", "group": "창의융합대학"}])
+        self.assertEqual({t["code"]: t["group"] for t in r["tracks"]},
+                         {"T1": "컴퓨터공학부", "T2": "컴퓨터공학부", "T3": "미분류"})   # DB에 없는 코드는 빼지 않고 미분류
+
+    def test_other_track_refs_unchanged(self):
+        body = self.client.get("/sangsang/job/sets", params={"job": JOB.name}).json()
+        self.assertEqual(set(body["sets"][0]["tracks"][0]), {"code", "name"})   # /tracks 말고는 group 없음
 
     def test_job_sets(self):
         r = self.client.get("/sangsang/job/sets", params={"job": JOB.name})
@@ -140,6 +147,14 @@ class SangsangApiTest(unittest.TestCase):
         self.assertEqual(r.status_code, 202)                                      # 로드맵도 분석 끝날 때까지 202
         status = self.client.get("/sangsang/job/status", params={"job": JOB.name}).json()
         self.assertIn(status["status"], {"not_started", "processing", "ready", "failed"})
+
+    def test_analysis_without_result_is_failed(self):
+        """분석이 오류 없이 끝났는데 결과가 없으면(직무 0개 등) failed → 화면이 기다리기를 멈춤"""
+        from app.server.services.build_service import NO_RESULT
+        self.repo.processed = False
+        self.builds.run(JOB)                                                      # 흉내 분석: 끝나지만 저장된 것 없음
+        status = self.client.get("/sangsang/job/status", params={"job": JOB.name}).json()
+        self.assertEqual((status["status"], status["detail"]), ("failed", NO_RESULT))
 
 
 class EnsureTopRoadmapTest(unittest.TestCase):
