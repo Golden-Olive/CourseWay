@@ -19,7 +19,19 @@ function boundsOf(sel) {
   return { x: l, y: t, w: r - l, h: b - t }
 }
 // 상상로드 화면이 다 뜨고(직업 선택 창·시작 모달이 없고) 학기 카드가 있는지
-const ready = () => !!document.querySelector('.roadmap .semesters .sem') && !!document.querySelector('.roadmap .panel') && !document.querySelector('.overlay')
+// 직업을 분석하거나 로드맵을 만드는 중(.rm-status 안내)에는 시작하지 않고, 과목이 실제로 그려진 뒤에만 시작한다
+const ready = () =>
+  !!document.querySelector('.roadmap .semesters .sem li') && !!document.querySelector('.roadmap .panel') && !document.querySelector('.overlay') && !document.querySelector('.rm-status')
+
+// 튜토리얼이 열어 두는 곳(학기 크게 보기 / 나의 비교과). 열고 닫기만 하고 과목 선택은 건드리지 않는다
+const click = (sel) => document.querySelector(sel)?.click()
+const CTX = {
+  detail: {
+    enter: () => (document.querySelector('.semesters .sem:not(.past) > header') || document.querySelector('.semesters .sem > header'))?.click(),
+    leave: () => click('.detail .d-back'),
+  },
+  ec: { enter: () => click('.ec-down'), leave: () => click('.ec-top') },
+}
 
 // 말풍선 자리: 비추는 곳 오른쪽 → 왼쪽 → 아래 → 위 순서로 들어가는 곳, 없으면 화면 아래
 function place(r, bw, bh, vw, vh, gap, m) {
@@ -41,8 +53,19 @@ export default function RoadmapTour({ force = false }) {
   const [bh, setBh] = useState(0)
   const [vp, setVp] = useState({ w: innerWidth, h: innerHeight })
   const bubble = useRef(null)
+  const ctxRef = useRef(null)
+
+  // 단계가 열어 둘 곳이 바뀌면 이전 곳을 닫고 새 곳을 연다
+  const setCtx = (next) => {
+    const cur = ctxRef.current
+    if (cur === next) return
+    if (cur) CTX[cur].leave()
+    if (next) CTX[next].enter()
+    ctxRef.current = next
+  }
 
   const close = () => {
+    setCtx(null)
     localStorage.setItem(SEEN_KEY, '1')
     setDone(true)
   }
@@ -53,9 +76,9 @@ export default function RoadmapTour({ force = false }) {
     let okFor = 0
     const t = setInterval(() => {
       okFor = ready() ? okFor + 1 : 0
-      if (okFor >= 3) {
-        // 0.9초 동안 계속 준비된 상태(애니메이션이 끝난 뒤)
-        const avail = STEPS.filter((s) => boundsOf(s.sel))
+      if (okFor >= 5) {
+        // 1.5초 동안 계속 준비된 상태(분석이 끝나고 애니메이션도 끝난 뒤)
+        const avail = STEPS.filter((s) => (s.ctx ? document.querySelector(s.need) : boundsOf(s.sel)))
         if (avail.length) setList(avail)
         else setDone(true)
         clearInterval(t)
@@ -65,6 +88,10 @@ export default function RoadmapTour({ force = false }) {
   }, [done, list])
 
   const s = list?.[i]
+  useEffect(() => {
+    if (s) setCtx(s.ctx || null)
+  }, [s]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => setCtx(null), []) // eslint-disable-line react-hooks/exhaustive-deps
   // 비추는 곳을 따라간다 (스크롤·애니메이션 중에도)
   useEffect(() => {
     if (!s) return
