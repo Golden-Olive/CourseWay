@@ -48,10 +48,10 @@ class NcsCoverage(BaseModel):
 
 class RoadmapResponse(BaseModel):
     job: str
-    tracks: list[str] = []        # 직업 추천 트랙 이름 (job_tracks, 앞이 1트랙)
+    tracks: list[str] = []        # 직업 추천 트랙 이름 (job_track_matches 1위 트랙 세트)
     semesters: list[SemesterRoadmap]
     ncs_coverage: NcsCoverage
-    tracks: list[str] = []        # 직업 추천 트랙 (DB job_tracks)
+    tracks: list[str] = []        # 직업 추천 트랙 (DB job_track_matches 1위 트랙 세트)
 
 
 # ======================================================================

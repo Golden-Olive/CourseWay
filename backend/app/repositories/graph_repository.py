@@ -121,6 +121,10 @@ class GraphRepository(Protocol):
     def required_course_codes(self) -> set[str]:
         """이수구분이 필수(전필, 교필)인 과목 코드 (트랙 중 하나라도 필수면 포함)"""
 
+    def job_links_of_course(self, course_code: str) -> list[tuple[str, str, str, str, float]]:
+        """과목 → 능력단위 ← 직무 ← 직업 (직업 선택 쪽 [A]·[B] 경로를 거꾸로)
+        [(직업 코드, 직업 이름, 직무 코드, 직무 이름, 과목의 직무 기여도 0~1)]"""
+
 
 # ======================================================================
 # 메모리 그래프 저장소 (파일을 읽어서 메모리에 담아 둠)
@@ -249,6 +253,29 @@ class InMemoryGraphRepository:
     # ------------------------------------------------------------------
     # 필수 과목 (그래프 과목 → 트랙 관계의 isu_type)
     # ------------------------------------------------------------------
+    # ------------------------------------------------------------------
+    # 과목 → 직업 (트랙 선택 → 직업 추천에서 사용, LLM 없음)
+    #   - 과목 -COVERS-> 능력단위 <-INCLUDES- 직무 <-IN_SEGMENT- 직업
+    #   - 기여도 = 그 직무에 속한 능력단위의 과목 weight 합 (최대 1, course_weight_of_duty와 같은 값)
+    # ------------------------------------------------------------------
+    def job_links_of_course(self, course_code: str) -> list[tuple[str, str, str, str, float]]:
+        by_duty: dict[str, float] = {}
+        for e in self._out.get(f"course:{course_code}", []):
+            if e.rel != Rel.COVERS:
+                continue
+            for inc in self._in.get(e.dst, []):
+                if inc.rel == Rel.INCLUDES:
+                    by_duty[inc.src] = by_duty.get(inc.src, 0.0) + float(e.props.get("weight") or 0)
+        out = []
+        for duty_id, weight in by_duty.items():
+            if weight <= 0:
+                continue
+            for seg in self._in.get(duty_id, []):
+                if seg.rel == Rel.IN_SEGMENT and seg.src in self.nodes:
+                    out.append((seg.src.split(":", 1)[-1], self.nodes[seg.src].name, duty_id.split(":", 1)[-1],
+                                self.nodes[duty_id].name, round(min(weight, 1.0), 4)))
+        return sorted(out)
+
     def required_course_codes(self) -> set[str]:
         return {
             e.src.split(":", 1)[-1]

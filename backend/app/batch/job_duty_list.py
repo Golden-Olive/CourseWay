@@ -2,13 +2,11 @@
 
 - 출처: input/ncs_job_titles_map.csv (NCS 직책 ↔ 직업코드 ↔ 세분류(직무))
 - 결과 확인용 파일: output/job_duties/job_duties.csv (엑셀로 열기), job_duties.json (직업별로 묶음)
-- DB 저장은 --save를 붙였을 때만 (표: repositories/job_required_duty_repository.py의 TABLE, 팀원이 만들 예정)
-- 배치 분석 결과(job_duties 표)와는 따로 저장함 → 배치의 "분석 끝남" 판단에 영향 없음
+- DB에는 저장하지 않음: 화면의 '이 직업에 필요한 직무'는 배치가 [A] 직무 찾기 직후 저장한 job_duties를 읽음
+  (job_builder.py, 그래프의 직업 → 직무 관계도 이 매핑 파일로 만든 것)
 
 backend 폴더에서 실행:
-    python -m app.batch.job_duty_list            # 파일만 만들기 (DB 저장 안 함)
-    python -m app.batch.job_duty_list --save     # 파일 + DB 저장 (표가 만들어진 뒤에)
-    python -m app.batch.job_duty_list --show-ddl # 팀원에게 줄 표 만들기 SQL(제안) 보기
+    python -m app.batch.job_duty_list            # 확인용 파일 만들기
 """
 import argparse
 import csv
@@ -60,16 +58,9 @@ def summary(job_duties: dict[str, list[JobDutyRow]], names: dict[str, str]) -> l
 
 def main() -> None:
     p = argparse.ArgumentParser(description="직업 → 필요한 직무 목록 (NCS 매핑 파일, AI 없음)")
-    p.add_argument("--save", action="store_true", help="DB에도 저장 (기본: 파일만)")
     p.add_argument("--out-dir", type=Path, default=DEFAULT_OUT_DIR, help="확인용 파일 폴더 (기본: output/job_duties)")
-    p.add_argument("--show-ddl", action="store_true", help="팀원에게 줄 표 만들기 SQL(제안)만 보여 주고 끝")
     args = p.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(message)s")
-
-    if args.show_ddl:
-        from app.repositories.job_required_duty_repository import PROPOSED_DDL
-        print(PROPOSED_DDL)
-        return
 
     job_duties = load_job_duties()
     names = job_names()
@@ -77,19 +68,6 @@ def main() -> None:
     for line in summary(job_duties, names):
         logger.info("[직무 목록] %s", line)
     logger.info("[직무 목록] 확인용 파일: %s, %s", csv_path, json_path)
-
-    if not args.save:
-        logger.info("[직무 목록] DB 저장 안 함 (저장하려면 --save, 표 SQL은 --show-ddl)")
-        return
-    from app.repositories.job_required_duty_repository import JobRequiredDutyRepository
-    from app.repositories.roadmap_repository import create_db_engine
-    report = JobRequiredDutyRepository(create_db_engine()).save_all(job_duties)
-    if report.missing_jobs:
-        logger.warning("[직무 목록] DB jobs에 없는 직업 %d개 (먼저 python -m app.job_import): %s",
-                       len(report.missing_jobs), report.missing_jobs[:10])
-    if report.missing_duties:
-        logger.warning("[직무 목록] DB ncs_duties에 없는 직무 %d개 (먼저 python -m app.batch.base_data): %s",
-                       len(report.missing_duties), report.missing_duties[:10])
 
 
 if __name__ == "__main__":

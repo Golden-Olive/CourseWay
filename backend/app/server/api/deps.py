@@ -20,7 +20,6 @@ from ...crag.pipeline import CRAGPipeline
 from ...crag.run import build_pipeline
 from app.helpers.config import COURSES_JSON, JOB_ANALYSIS_JSON, STUDENTS_JSON
 from app.repositories.job_analysis_repository import JobAnalysisRepository, JsonJobAnalysisRepository
-from app.repositories.job_required_duty_repository import JobRequiredDutyRepository
 from app.repositories.roadmap_repository import RoadmapRepository, create_roadmap_repository
 from app.repositories.course_catalog import CourseCatalog, JsonCourseCatalog
 from app.repositories.student_repository import JsonStudentRepository, StudentRepository
@@ -66,20 +65,6 @@ def get_course_catalog() -> CourseCatalog:
         raise HTTPException(status_code=503, detail=f"과목 데이터를 읽을 수 없습니다: {e}")
 
 
-@lru_cache
-def _job_required_duty_repository() -> JobRequiredDutyRepository:
-    from app.repositories.roadmap_repository import create_db_engine
-    return JobRequiredDutyRepository(create_db_engine())
-
-
-def get_job_required_duty_repository() -> JobRequiredDutyRepository:
-    """직업별 필요한 직무 (GET /roadmap/duties)"""
-    try:
-        return _job_required_duty_repository()
-    except RuntimeError as e:          # 예: backend/.env에 DB 접속 정보가 없음
-        raise HTTPException(status_code=503, detail=str(e))
-
-
 def get_service(
     repo: RoadmapRepository = Depends(get_repository), catalog: CourseCatalog = Depends(get_course_catalog)
 ) -> RoadmapService:
@@ -111,16 +96,40 @@ def get_crag_pipeline() -> CRAGPipeline:
 
 
 # ======================================================================
-# 실시간 분석기
+# 상상로드 서비스 (app/roadmap/service.py)
+#   - 저장소 하나당 1개만 만듦 (lru_cache) → 서버 전체가 같은 서비스·같은 잠금·같은 저장소를 씀
+#   - 처음 쓸 때 만듦 (OpenAI 키가 없어도 서버는 켜지게, 만들 수 없으면 503)
+#   - 조립은 테스트 화면·미리 분석 배치와 같은 함수 build_service
+# ======================================================================
+@lru_cache
+def _sangsang_service_for(repo: RoadmapRepository):
+    from ...batch.base_data import BaseDataWriter
+    from ...batch.course_summarizer import CourseSummarizer
+    from ...roadmap.factory import build_service   # 순환 import 방지로 여기서 import
+    return build_service(repo, base_data=BaseDataWriter(summarizer=CourseSummarizer()))
+
+
+def get_sangsang_service(repo: RoadmapRepository = Depends(get_repository)):
+    try:
+        return _sangsang_service_for(repo)
+    except (RuntimeError, FileNotFoundError, KeyError, ValueError) as e:   # 예: OpenAI 키·그래프 파일·트랙 파일 없음
+        raise HTTPException(status_code=503, detail=f"상상로드 서비스를 준비할 수 없습니다: {e}")
+
+
+def get_sangsang_maker(repo: RoadmapRepository = Depends(get_repository)):
+    """서비스를 바로 만들지 않고 필요할 때 만드는 함수를 줌 (기존 GET /roadmap이 1위 로드맵이 없을 때만 씀)"""
+    return lambda: _sangsang_service_for(repo)
+
+
+# ======================================================================
+# 실시간 분석 상태 (분석 중 / 끝남 / 실패)
 #   - 저장소 하나당 1개만 만듦 (lru_cache) → 서버 전체가 "분석 중" 상태를 공유
-#   - 실제 분석기는 배치와 같은 조립 함수(build_job_builder)로 만듦
+#   - 실제 분석은 상상로드 서비스의 analyze_job (같은 직업 동시 분석은 서비스가 한 번만 함)
 # ======================================================================
 @lru_cache
 def _build_service_for(repo: RoadmapRepository) -> RoadmapBuildService:
-    from ...batch.base_data import BaseDataWriter
-    from ...batch.course_summarizer import CourseSummarizer
-    from ...batch.build_links import build_job_builder   # 순환 import 방지로 여기서 import
-    return RoadmapBuildService(repo, builder_factory=lambda: build_job_builder(repo, base_data=BaseDataWriter(summarizer=CourseSummarizer())))
+    from types import SimpleNamespace
+    return RoadmapBuildService(repo, builder_factory=lambda: SimpleNamespace(ensure=_sangsang_service_for(repo).analyze_job))
 
 
 def get_build_service(repo: RoadmapRepository = Depends(get_repository)) -> RoadmapBuildService:

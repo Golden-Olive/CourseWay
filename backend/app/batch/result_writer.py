@@ -7,6 +7,7 @@
 """
 import json
 import logging
+from dataclasses import asdict
 import re
 from datetime import datetime
 from pathlib import Path
@@ -81,6 +82,8 @@ def _job_result(repo: RoadmapRepository, job: Job, report: BuildReport, courses:
         "duties": duties,
         "roadmap": roadmap,
         "fills": report.fills,          # 빈 학기 웹 보충 기록 (학기, 웹 검색어, 고른 과목, 근거)
+        "combos": [asdict(c) for c in report.combos],   # 트랙 조합 전부 (점수순, 추천 이유·근거 포함, #78)
+        "timings": report.timings,      # 단계별 걸린 시간(초), 재사용해서 안 한 단계는 null
     }
 
 

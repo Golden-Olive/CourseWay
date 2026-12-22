@@ -19,6 +19,19 @@ from app.repositories.graph_files import read_course_groups, read_rows
 OUTPUT_DIR = Path(__file__).resolve().parents[2] / "output"
 MAJOR_CATEGORY = "전공/기타"
 
+# 트랙 종류 (DB tracks.kind와 같은 값): 트랙 세트 추천은 트랙끼리 2개, 학과는 1개만
+TRACK, DEPARTMENT, OTHER = "트랙", "학과", "기타"
+
+
+def track_kind(name: str) -> str:
+    """트랙 이름 → 트랙 / 학과 / 기타 (이름 끝으로 구분, 예: 웹공학트랙 → 트랙, AI응용학과 → 학과, SW연계전공 → 기타)"""
+    name = (name or "").strip()
+    if name.endswith(TRACK):
+        return TRACK
+    if name.endswith(DEPARTMENT):
+        return DEPARTMENT
+    return OTHER
+
 
 @dataclass(frozen=True)
 class Track:

@@ -1,6 +1,7 @@
 """빈 학기 채우기 (학기 배치가 끝난 뒤, 학점이 적은 학기를 웹 검색 + LLM으로 채움)
 
-언제: build_links가 모든 직업을 저장한 뒤 맨 끝에 한 번 (예상 비용을 보여 주고 y/N을 물음)
+언제: 로드맵을 만들 때 7단계로 한 번 (ComboRoadmapBuilder → fill_report, 요청 때 실시간)
+      * fill_empty_semesters(맨 아래)는 예전 배치용 (여러 직업 한꺼번에, 예상 비용 + y/N) — 지금 배치는 로드맵을 안 만들어서 안 씀
 어떤 학기: 학점이 LOW_CREDITS(9) 미만인 학기 (0학점 포함), 학점이 적은 학기부터
 얼마나: 학기마다 TARGET_CREDITS(18)까지, 한 학기 최대 21학점, 로드맵 전체 MAX_TOTAL(130)학점을 넘지 않게
 LLM에게 넘기는 정보: 직업, 한성대학교, 직업의 직무, CRAG로 뽑힌 직업 관련 과목, 웹 검색 결과
@@ -19,6 +20,7 @@ LLM에게 넘기는 정보: 직업, 한성대학교, 직업의 직무, CRAG로 �
 import logging
 from dataclasses import dataclass
 from difflib import SequenceMatcher
+from typing import Protocol
 
 from app.domain.models import Job, RoadmapCourse
 from app.repositories.track_catalog import TrackCatalog, same_course_key
@@ -42,6 +44,16 @@ PRICES = {                 # 100만 토큰당 달러 (입력, 출력)
 }
 JOB_REASON = "직업 관련"   # roadmap_composer가 CRAG 과목에 붙이는 이유
 REASON = "웹 보충"
+
+
+# ======================================================================
+# 7단계 빈 학기 채우기 약속 (Strategy): 로드맵을 만드는 쪽(ComboRoadmapBuilder)은 이것만 앎
+#   - fill_report: report.placements(과목 → 학기)를 고쳐서 채우고, report.reasons·fills에 기록
+#   - 지금 구현: SemesterFiller (웹 검색 + AI)
+#   - 나중에 비용 없는 방식(그래프 점수)을 테스트할 때 같은 약속으로 하나 더 만들어 갈아 끼우면 됨
+# ======================================================================
+class SemesterFillStrategy(Protocol):
+    def fill_report(self, job: Job, report) -> None: ...
 
 
 @dataclass
@@ -75,6 +87,13 @@ class SemesterFiller:
         self._web = web
         self._model = model
         self._desc: dict[str, str] | None = None
+
+    # ------------------------------------------------------------------
+    # 7단계 한 번에: 채울 학기 찾기 → 학기마다 채우기 (SemesterFillStrategy 구현)
+    # ------------------------------------------------------------------
+    def fill_report(self, job: Job, report) -> None:
+        for gap in self.gaps(job, report):
+            self.fill(gap)
 
     # ------------------------------------------------------------------
     # 채울 학기 찾기 (LLM 호출 없음)

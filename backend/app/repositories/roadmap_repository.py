@@ -60,17 +60,20 @@ class RoadmapRepository(Protocol):
     def list_roadmap_courses(self, job_id: str) -> list[RoadmapCourse]:
         """직업의 관련 과목 + 기여도 (배치가 저장한 직무 → 과목, 학기·학점은 비워 둠)"""
 
-    def save_job_roadmap(self, job_id: str, placements: dict[str, int]) -> None:
-        """직업 기본 로드맵 저장 ({과목 id: semester_no 1~8}, 기존 것은 교체)"""
+    def save_job_roadmap(self, job_id: str, placements: dict[str, int], job_rank: int = 1) -> None:
+        """직업 로드맵 저장 ({과목 id: semester_no 1~8}, 기존 것은 교체, job_rank = 트랙 세트 순위, 1 = 기본)"""
 
-    def get_job_roadmap(self, job_id: str) -> dict[str, int]:
-        """저장된 직업 기본 로드맵 ({과목 id: semester_no 1~8}, 없으면 빈 dict)"""
+    def get_job_roadmap(self, job_id: str, job_rank: int = 1) -> dict[str, int]:
+        """저장된 직업 로드맵 ({과목 id: semester_no 1~8}, 없으면 빈 dict, job_rank 1 = 기본)"""
+
+    def has_job_roadmap(self, job_id: str, job_rank: int = 1) -> bool:
+        """이 순위 트랙 세트의 로드맵을 저장한 적 있는지"""
 
     def save_job_tracks(self, job_id: str, track_names: list[str]) -> None:
-        """직업 추천 트랙 저장 (job_tracks, 기존 것은 교체)"""
+        """직업 추천 트랙 저장 (DB는 트랙 세트 저장소가 job_track_matches에 쓰므로 아무것도 안 함)"""
 
     def list_job_tracks(self, job_id: str) -> list[str]:
-        """직업 추천 트랙 이름 목록 (job_tracks, 없으면 빈 목록)"""
+        """직업 추천 트랙 이름 목록 (1위 트랙 세트, 없으면 빈 목록)"""
 
     def mark_job_processed(self, job_id: str) -> None:
         """직업을 '분석 끝남'으로 표시"""

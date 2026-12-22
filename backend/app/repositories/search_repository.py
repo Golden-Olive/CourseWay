@@ -64,7 +64,10 @@ class SearchRepository(Protocol):
         """전체 과목 이름"""
 
     def job_tracks(self, job_code: str) -> list[str]:
-        """직업 추천 트랙 이름 (job_tracks)"""
+        """직업 추천 트랙 이름 (job_track_matches의 1위 트랙 세트)"""
+
+    def job_top_set_reason(self, job_code: str) -> str:
+        """1위 트랙 세트의 추천 이유 (job_track_matches.track_reason, 없으면 빈 문자열)"""
 
     def job_roadmap(self, job_code: str) -> list[CourseRow]:
         """직업 기본 로드맵 과목 (학기, 추천 트랙 기준 이수구분, 직업 관련 여부)"""

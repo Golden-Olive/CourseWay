@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CourseWay 상상로드 테스트 (#78)</title>
+<!--
+  상상로드 확인용 테스트 페이지 — python -m tests.combo_viewer 가 띄움 (http://localhost:8300)
+  직업으로 시작: 직업 → 직무 → 과목 → 트랙 세트 + 이유 → 세트 클릭 → 로드맵
+  트랙으로 시작: 트랙 2개 / 학과 1개 → 추천 직업 + 이유 → 직업 클릭 → (직업 분석) → 로드맵
+  색은 tests/roadmap_viewer.html, frontend/src/styles.css 변수와 같음
+-->
+<style>
+:root { --blue:#0f5be8; --ink:#121a30; --gray:#5b6375; --bg:#f6f8fc; --line:#e3e8f2;
+  --c-job:#0f5be8; --c-liberal:#12a594; --c-required:#e5484d; --c-prereq:#f5a524; --c-elective:#8e98ad; --c-web:#7c3aed; }
+* { box-sizing:border-box; margin:0; padding:0; }
+body { background:var(--bg); color:var(--ink); font:14px/1.5 Pretendard, "Malgun Gothic", sans-serif; padding:24px; }
+h1 { font-size:22px; margin-bottom:4px; }
+h2 { font-size:16px; margin:28px 0 10px; display:flex; gap:8px; align-items:center; }
+h2 .step { background:var(--blue); color:#fff; border-radius:50%; width:22px; height:22px; font-size:12px; display:grid; place-items:center; }
+.muted { color:var(--gray); font-size:12px; }
+.card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:14px 16px; }
+.grid2 { display:grid; grid-template-columns:repeat(auto-fill, minmax(320px, 1fr)); gap:10px; }
+.pill { display:inline-block; border-radius:999px; padding:1px 8px; font-size:12px; background:#eef2fb; color:var(--blue); margin-right:4px; }
+table { width:100%; border-collapse:collapse; }
+td, th { text-align:left; padding:4px 6px; border-bottom:1px solid var(--line); font-size:13px; }
+th { color:var(--gray); font-weight:500; }
+.bar { height:6px; background:var(--blue); border-radius:3px; }
+details summary { cursor:pointer; color:var(--gray); font-size:12px; margin-top:6px; }
+details li { font-size:12px; color:var(--gray); margin-left:16px; }
+.pick { cursor:pointer; transition:border-color .15s, box-shadow .15s; }
+.pick:hover { border-color:var(--blue); }
+.pick.on { border-color:var(--blue); box-shadow:0 0 0 2px #0f5be833; }
+.pick .head { display:flex; justify-content:space-between; gap:8px; align-items:baseline; }
+.pick .rank { font-weight:700; color:var(--blue); }
+.pick .reason { margin:8px 0 4px; }
+.by { font-size:11px; padding:0 6px; border-radius:4px; background:#f1f3f8; color:var(--gray); }
+.by.llm { background:#efe9fe; color:var(--c-web); }
+.status { margin:10px 0; font-size:13px; }
+.status.err { color:var(--c-required); }
+.sems { display:grid; grid-template-columns:repeat(4, 1fr); gap:10px; }
+.sem h3 { font-size:14px; display:flex; justify-content:space-between; margin-bottom:6px; }
+.course { border-left:4px solid var(--c-elective); background:#fafbfe; padding:4px 8px; margin-bottom:4px; border-radius:4px; }
+.course b { display:block; font-size:13px; }
+.course span { font-size:11px; color:var(--gray); }
+.job { border-color:var(--c-job); } .liberal { border-color:var(--c-liberal); } .required { border-color:var(--c-required); }
+.prereq { border-color:var(--c-prereq); } .web { border-color:var(--c-web); }
+.legend span { display:inline-flex; align-items:center; gap:4px; margin-right:12px; font-size:12px; color:var(--gray); }
+.legend i { width:10px; height:10px; border-radius:2px; display:inline-block; }
+.times { display:grid; grid-template-columns:repeat(auto-fit, minmax(130px, 1fr)); gap:8px; margin-top:12px; }
+.time { background:#fff; border:1px solid var(--line); border-radius:10px; padding:8px 12px; }
+.time .label { font-size:12px; color:var(--gray); }
+.time .sec { font-size:20px; font-weight:600; }
+.time .sec.skip { font-size:14px; color:var(--gray); font-weight:500; }
+.time.total { border-color:var(--blue); }
+/* 시작 고르기 */
+.modes { display:flex; gap:10px; margin:16px 0 6px; }
+.mode { flex:1; text-align:left; background:#fff; border:2px solid var(--line); border-radius:12px; padding:14px 16px; cursor:pointer; font:inherit; }
+.mode b { font-size:16px; display:block; } .mode span { font-size:12px; color:var(--gray); }
+.mode.on { border-color:var(--blue); box-shadow:0 0 0 3px #0f5be822; }
+.panel { display:none; } .panel.on { display:block; }
+.row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+select, button.go { font:inherit; padding:8px 12px; border-radius:8px; border:1px solid var(--line); background:#fff; }
+select { min-width:260px; }
+button.go { background:var(--blue); color:#fff; border-color:var(--blue); cursor:pointer; }
+button.go:disabled { opacity:.45; cursor:default; }
+.chips { display:flex; flex-wrap:wrap; gap:6px; margin:6px 0 12px; }
+.chip { border:1px solid var(--line); background:#fff; border-radius:999px; padding:4px 12px; cursor:pointer; font:inherit; font-size:13px; }
+.chip.on { background:var(--blue); border-color:var(--blue); color:#fff; }
+.chip.dept.on { background:var(--c-liberal); border-color:var(--c-liberal); }
+.chosen { font-size:13px; margin:4px 0 10px; }
+</style>
+</head>
+<body>
+<h1>상상로드 테스트</h1>
+<div class="muted" id="meta">불러오는 중…</div>
+
+<div class="modes">
+  <button class="mode" data-mode="job"><b>직업으로 시작</b><span>직업 → 직무·과목 분석 → 트랙 세트 추천 → 세트 고르면 로드맵</span></button>
+  <button class="mode" data-mode="track"><b>트랙으로 시작</b><span>트랙 2개 또는 학과 1개 → 직업 추천 → 직업 고르면 로드맵</span></button>
+</div>
+
+<!-- ================= 직업으로 시작 ================= -->
+<section class="panel" id="job-panel">
+  <h2><span class="step">1</span>직업 선택</h2>
+  <div class="row"><select id="job-select"></select><button class="go" id="job-go">분석하기</button></div>
+  <div class="status muted" id="job-status">직업을 고르고 분석하기를 누르면 그 자리에서 분석해요 (처음이면 CRAG라서 1분 가까이 걸려요).</div>
+  <div id="job-result" style="display:none">
+    <div class="muted" id="job-meta"></div>
+    <div class="times" id="job-times"></div>
+
+    <h2><span class="step">2</span>직업 → 직무 목록</h2>
+    <div class="card" id="duties"></div>
+
+    <h2><span class="step">3</span>직무 → 관련 과목</h2>
+    <div class="grid2" id="courses"></div>
+
+    <h2><span class="step">4</span>트랙 세트 + 추천 이유 <span class="muted" id="combo-count"></span></h2>
+    <div class="grid2" id="combos"></div>
+
+    <h2><span class="step">5</span>고른 세트의 로드맵 <span class="muted">1위 세트도 누를 때 만들어요 (미리 안 만듦)</span></h2>
+    <div class="status muted" id="j-status">위에서 트랙 세트를 누르면 그 자리에서 로드맵을 만들어요.</div>
+    <div class="times" id="j-times"></div>
+    <div class="legend j-legend"></div>
+    <div class="sems" id="j-roadmap"></div>
+    <div id="j-fills"></div>
+  </div>
+</section>
+
+<!-- ================= 트랙으로 시작 ================= -->
+<section class="panel" id="track-panel">
+  <h2><span class="step">1</span>트랙 선택 <span class="muted">트랙은 2개, 학과는 1개만 고를 수 있어요</span></h2>
+  <div class="muted">트랙</div><div class="chips" id="track-chips"></div>
+  <div class="muted">학과</div><div class="chips" id="dept-chips"></div>
+  <div class="row"><span class="chosen" id="chosen">아직 고르지 않았어요</span><button class="go" id="track-go" disabled>직업 추천받기</button></div>
+  <div class="status muted" id="track-status"></div>
+  <div id="track-result" style="display:none">
+    <div class="times" id="track-times"></div>
+
+    <h2><span class="step">2</span>추천 직업 + 추천 이유 <span class="muted" id="job-count"></span></h2>
+    <div class="grid2" id="jobs"></div>
+
+    <h2><span class="step">3</span>고른 직업의 로드맵</h2>
+    <div class="status muted" id="t-status">위에서 직업을 누르면 그 직업을 분석(했으면 재사용)하고 이 트랙 세트로 로드맵을 만들어요.</div>
+    <div class="times" id="t-times"></div>
+    <div id="t-analysis"></div>
+    <div class="legend t-legend"></div>
+    <div class="sems" id="t-roadmap"></div>
+    <div id="t-fills"></div>
+  </div>
+</section>
+
+<script>
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
+const $ = (id) => document.getElementById(id)
+const post = async (path, body) => {
+  const res = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+  const data = await res.json()
+  if (!res.ok) throw new Error(data.detail || `실패 (${res.status})`)
+  return data
+}
+function kindOf(reason = '') {
+  if (reason === '직업 관련') return 'job'
+  if (reason === '교양필수') return 'liberal'
+  if (reason === '웹 보충') return 'web'
+  if (reason.startsWith('선수')) return 'prereq'
+  if (reason.endsWith('전필') || reason.endsWith('전기')) return 'required'
+  return 'elective'
+}
+const secText = (v) => (v === null || v === undefined ? null : `${Number(v).toFixed(2)}초`)
+function timeCards(items) {
+  return items.map(([label, v, total]) => {
+    const t = secText(v)
+    return `<div class="time${total ? ' total' : ''}"><div class="label">${esc(label)}</div>` +
+      `<div class="sec${t ? '' : ' skip'}">${t ?? '재사용 (0초)'}</div></div>`
+  }).join('')
+}
+const byBadge = (by) => `<span class="by ${by}">${by === 'llm' ? 'AI 설명' : by === 'saved' ? '저장된 설명' : '규칙 설명'}</span>`
+const LEGEND = `<span><i style="background:var(--c-job)"></i>직업 관련</span><span><i style="background:var(--c-liberal)"></i>교양필수</span>
+  <span><i style="background:var(--c-required)"></i>트랙 전필·전기</span><span><i style="background:var(--c-prereq)"></i>선수 과목</span>
+  <span><i style="background:var(--c-elective)"></i>트랙 전선</span><span><i style="background:var(--c-web)"></i>웹 보충(빈 학기)</span>`
+document.querySelectorAll('.legend').forEach((el) => { el.innerHTML = LEGEND })
+
+// 로드맵 그리기 (두 흐름이 같이 씀, p = 'j' 또는 't')
+function renderRoadmap(p, r, extraTimes = []) {
+  const total = r.semesters.reduce((a, s) => a + s.credits, 0)
+  $(`${p}-status`).className = 'status muted'
+  $(`${p}-status`).innerHTML = `<b>${esc(r.track_names.join(' + '))}</b> · 전체 ${total}학점 · ` +
+    (r.cached ? '저장된 로드맵을 그대로 보여 줌 (다시 계산 안 함)' : r.stored === false
+      ? '방금 만들었지만 저장은 안 함 (세트를 DB에 붙이지 못함)' : '방금 만들고 저장함')
+  const rt = r.timings || {}
+  $(`${p}-times`).innerHTML = timeCards([
+    ...extraTimes,
+    ['과목 고르기·학기 배치', rt.compose_plan], ['빈 학기 채우기 (웹+AI)', rt.fill], ['로드맵 만들기 전체', rt.total],
+    [r.cached ? '이번 요청 (저장된 것 읽기)' : '이번 요청 전체', r.sec, true],
+  ])
+  $(`${p}-roadmap`).innerHTML = r.semesters.map((s) => `
+    <div class="card sem"><h3><span>${s.semester}</span><span class="muted">${s.credits}학점</span></h3>
+      ${s.courses.map((c) => `<div class="course ${kindOf(c.reason)}"><b>${esc(c.name)}</b><span>${c.credit ?? '?'}학점 · ${esc(c.reason)}</span></div>`).join('') || '<span class="muted">비어 있음</span>'}
+    </div>`).join('')
+  $(`${p}-fills`).innerHTML = (r.fills || []).length ? `<h2>빈 학기 채우기 기록</h2>${r.fills.map((f) => `
+    <div class="card" style="margin-bottom:8px"><b>${esc(f.semester)}</b> <span class="muted">웹 검색어: ${esc(f.query)}</span>
+      <ul>${f.picks.map((x) => `<li style="margin-left:16px">${esc(x.name)} <span class="muted">${esc(x.reason)}</span></li>`).join('') || '<li class="muted">고른 과목 없음</li>'}</ul></div>`).join('')}` : ''
+}
+function clearRoadmap(p, text) {
+  $(`${p}-status`).className = 'status muted'
+  $(`${p}-status`).textContent = text
+  ;[`${p}-times`, `${p}-roadmap`, `${p}-fills`].forEach((id) => { $(id).innerHTML = '' })
+}
+function fail(el, e) { el.className = 'status err'; el.textContent = e.message }
+
+// ---------------- 시작 고르기 ----------------
+document.querySelectorAll('.mode').forEach((b) => b.addEventListener('click', () => {
+  document.querySelectorAll('.mode').forEach((x) => x.classList.toggle('on', x === b))
+  $('job-panel').classList.toggle('on', b.dataset.mode === 'job')
+  $('track-panel').classList.toggle('on', b.dataset.mode === 'track')
+}))
+
+// ================= 직업으로 시작 =================
+let JOB = null
+$('job-go').addEventListener('click', async () => {
+  const job = $('job-select').value
+  $('job-go').disabled = true
+  $('job-status').className = 'status muted'
+  $('job-status').textContent = `${job} 분석 중… (직무 찾기 → 직무별 과목 CRAG → 트랙 세트 + 이유)`
+  try {
+    JOB = await post('/job', { job })
+    renderJob(JOB)
+    $('job-status').textContent = `분석 끝 · 결과 파일 ${JOB.file}`
+  } catch (e) { fail($('job-status'), e) }
+  $('job-go').disabled = false
+})
+
+function renderJob(d) {
+  $('job-result').style.display = ''
+  $('job-meta').textContent = `${d.job} (${d.code}) · 저장소: ${d.mode === 'db' ? '실제 DB' : '그래프 + 메모리(테스트)'} · ` +
+    `분석 ${d.analysis_sec}초 · 상태: ${d.state}` + (d.failed_duties.length ? ` · 실패한 직무: ${d.failed_duties.join(', ')}` : '')
+  const tm = d.timings || {}
+  $('job-times').innerHTML = timeCards([
+    ['직무·과목 분석 (CRAG)', tm.analysis], ['트랙 세트 뽑기', tm.combo_find], ['추천 이유 (AI)', tm.combo_explain],
+    ['직업 분석 전체', tm.total, true],
+  ])
+  $('duties').innerHTML = d.duties.length
+    ? `<table><tr><th>직무</th><th>코드</th><th>연관 점수</th><th>관련 과목 수</th></tr>${d.duties.map((x) =>
+        `<tr><td><b>${esc(x.name)}</b></td><td class="muted">${esc(x.code)}</td><td>${x.relevance ?? '-'}</td><td>${x.courses.length}</td></tr>`).join('')}</table>`
+    : '<span class="muted">직무가 없어요</span>'
+  $('courses').innerHTML = d.duties.map((x) => `
+    <div class="card"><b>${esc(x.name)}</b>
+      <table>${x.courses.map((c) => `<tr><td>${esc(c.name || c.code)}</td>
+        <td style="width:90px"><div class="bar" style="width:${Math.round(c.weight * 100)}%"></div></td>
+        <td class="muted" style="width:52px">${c.weight.toFixed(2)}</td></tr>`).join('') || '<tr><td class="muted">관련 과목 없음</td></tr>'}</table>
+      ${x.evidence ? `<details><summary>근거 ${x.evidence.documents.length}개 (${esc(x.evidence.action || 'graph')})</summary><ul>${
+        x.evidence.documents.map((e) => `<li>[${e.source} ${e.score ?? ''}] ${esc(e.content)}</li>`).join('')}</ul></details>` : ''}
+    </div>`).join('')
+  $('combo-count').textContent = `${d.combos.length}개`
+  $('combos').innerHTML = d.combos.map((c) => `
+    <div class="card pick combo" data-key="${esc(c.key)}">
+      <div class="head"><span><span class="rank">${c.rank}위</span> ${c.track_names.map((t) => `<span class="pill">${esc(t)}</span>`).join('')}
+        <span class="muted">${c.kind === '학과' ? '학과' : '트랙 세트'}</span></span>
+        <span class="muted state">점수 ${c.score.toFixed(2)}${d.combo_roadmaps[c.key] ? ' · 로드맵 저장됨' : ''}</span></div>
+      <div class="reason">${esc(c.reason)} ${byBadge(c.reason_by)}</div>
+      <details><summary>근거 ${c.evidence.length}개${c.how ? ' · ' + esc(c.how) : ''}${c.missing_courses?.length ? ` · 이 세트에 없는 직업 관련 과목 ${c.missing_courses.length}개` : ''}</summary><ul>${c.evidence.map((e) =>
+        `<li>${esc(e.track_name)} · <b>${esc(e.course_name)}</b> (${esc(e.isu_type || '-')}, +${e.weight})${e.duties.length ? ' ← ' + esc(e.duties.join(', ')) : ''}</li>`).join('')}
+        ${c.missing_courses?.length ? `<li>없는 과목: ${esc(c.missing_courses.join(', '))}</li>` : ''}</ul></details>
+    </div>`).join('') || '<span class="muted">세트가 없어요 (직업 관련 과목이 전공 트랙에 없음)</span>'
+  document.querySelectorAll('.combo').forEach((el) => el.addEventListener('click', () => pickCombo(el)))
+  clearRoadmap('j', '위에서 트랙 세트를 누르면 그 자리에서 로드맵을 만들어요.')
+}
+
+async function pickCombo(el) {
+  document.querySelectorAll('.combo').forEach((x) => x.classList.toggle('on', x === el))
+  clearRoadmap('j', '로드맵 만드는 중… (빈 학기 채우기가 있으면 웹 검색 + AI라서 시간이 걸려요)')
+  try {
+    const r = await post('/combo', { job: JOB.job, key: el.dataset.key })
+    renderRoadmap('j', r)
+    el.querySelector('.state').textContent = `점수 ${JOB.combos.find((c) => c.key === el.dataset.key).score.toFixed(2)} · 로드맵 저장됨`
+  } catch (e) { fail($('j-status'), e) }
+}
+
+// ================= 트랙으로 시작 =================
+let PICKED = []          // 고른 트랙 코드 (트랙 2개 또는 학과 1개)
+let TRACKS = {}          // 코드 → {name, kind}
+let SET = null           // 추천 결과
+function toggleTrack(code) {
+  const kind = TRACKS[code].kind
+  if (kind === '학과') PICKED = PICKED[0] === code ? [] : [code]                       // 학과는 1개만, 트랙과 같이 못 고름
+  else {
+    PICKED = PICKED.filter((c) => TRACKS[c].kind === '트랙')
+    PICKED = PICKED.includes(code) ? PICKED.filter((c) => c !== code) : [...PICKED, code].slice(-2)   // 트랙은 2개까지
+  }
+  document.querySelectorAll('.chip').forEach((el) => el.classList.toggle('on', PICKED.includes(el.dataset.code)))
+  const ok = (PICKED.length === 2) || (PICKED.length === 1 && TRACKS[PICKED[0]].kind === '학과')
+  $('chosen').innerHTML = PICKED.length ? PICKED.map((c) => `<span class="pill">${esc(TRACKS[c].name)}</span>`).join('') +
+    (ok ? '' : ' <span class="muted">트랙을 하나 더 고르세요</span>') : '아직 고르지 않았어요'
+  $('track-go').disabled = !ok
+}
+
+$('track-go').addEventListener('click', async () => {
+  $('track-go').disabled = true
+  $('track-status').className = 'status muted'
+  $('track-status').textContent = '직업 찾는 중… (트랙 → 과목 → 직무 → 직업, 그래프) → 추천 이유 (AI)'
+  try {
+    SET = await post('/tracks', { codes: PICKED })
+    renderSet(SET)
+    $('track-status').textContent = `${SET.cached ? '저장된 추천을 그대로 보여 줌 (AI 다시 안 부름)' : '방금 추천하고 저장함'} · 결과 파일 ${SET.file}`
+  } catch (e) { fail($('track-status'), e) }
+  $('track-go').disabled = false
+})
+
+function renderSet(s) {
+  $('track-result').style.display = ''
+  const tm = s.timings || {}
+  $('track-times').innerHTML = timeCards([
+    ['직업 찾기 (그래프)', tm.find], ['추천 이유 (AI)', tm.explain], ['직업 추천 전체', tm.total, true],
+  ])
+  $('job-count').textContent = `${s.tracks.join(' + ')} · ${s.jobs.length}개`
+  $('jobs').innerHTML = s.jobs.map((m) => `
+    <div class="card pick tjob" data-job="${esc(m.job_name)}">
+      <div class="head"><span><span class="rank">${m.rank}위</span> <b>${esc(m.job_name)}</b> <span class="muted">${esc(m.job_id)}</span></span>
+        <span class="muted state">점수 ${m.score.toFixed(2)}${s.roadmaps[m.job_name] ? ' · 로드맵 있음' : ''}</span></div>
+      <div class="reason">${esc(m.reason)} ${byBadge(m.reason_by)}</div>
+      <details><summary>근거 ${m.evidence.length}개 (고른 트랙 과목 → 이 직업의 직무)</summary><ul>${m.evidence.map((e) =>
+        `<li>${esc(e.track_name)} · <b>${esc(e.course_name)}</b> (${esc(e.isu_type || '-')}, +${e.weight})${e.duties.length ? ' → ' + esc(e.duties.join(', ')) : ''}</li>`).join('')}</ul></details>
+    </div>`).join('') || '<span class="muted">추천할 직업이 없어요 (이 트랙 과목이 이어진 직무가 그래프에 없음)</span>'
+  document.querySelectorAll('.tjob').forEach((el) => el.addEventListener('click', () => pickJob(el)))
+  clearRoadmap('t', '위에서 직업을 누르면 그 직업을 분석(했으면 재사용)하고 이 트랙 세트로 로드맵을 만들어요.')
+  $('t-analysis').innerHTML = ''
+}
+
+async function pickJob(el) {
+  document.querySelectorAll('.tjob').forEach((x) => x.classList.toggle('on', x === el))
+  clearRoadmap('t', `${el.dataset.job} 분석·로드맵 만드는 중… (처음 분석하는 직업이면 CRAG라서 1분 가까이 걸려요)`)
+  $('t-analysis').innerHTML = ''
+  try {
+    const r = await post('/track_job', { codes: SET.codes, job: el.dataset.job })
+    const a = r.analysis, at = a.timings || {}
+    renderRoadmap('t', r, [['직업 분석 (CRAG)', at.analysis], ['트랙 세트·이유 (직업 쪽)', (at.combo_find ?? 0) + (at.combo_explain ?? 0) || null]])
+    $('t-analysis').innerHTML = `<div class="card" style="margin:10px 0"><b>${esc(r.job)}</b> 분석 ${a.cached ? '재사용 (이미 분석한 직업)' : '방금 함'}
+      · 직무 ${a.duties.length ? esc(a.duties.join(', ')) : '(재사용이라 목록 생략, 직업으로 시작에서 확인)'} · 직업 쪽 트랙 세트 ${a.combo_count}개</div>`
+    el.querySelector('.state').textContent = `점수 ${SET.jobs.find((m) => m.job_name === el.dataset.job).score.toFixed(2)} · 로드맵 있음`
+    SET.roadmaps[el.dataset.job] = r
+  } catch (e) { fail($('t-status'), e) }
+}
+
+// ---------------- 처음 불러오기 ----------------
+fetch('/options').then((r) => r.json()).then((o) => {
+  $('meta').textContent = `저장소: ${o.mode === 'db' ? '실제 DB' : '그래프 + 메모리(테스트)'} · 직업 ${o.jobs.length}개 · 트랙·학과 ${o.tracks.length}개`
+  $('job-select').innerHTML = o.jobs.map((j) => `<option value="${esc(j.name)}">${esc(j.name)} (${esc(j.code)})</option>`).join('')
+  o.tracks.forEach((t) => { TRACKS[t.code] = t })
+  const chip = (t) => `<button class="chip${t.kind === '학과' ? ' dept' : ''}" data-code="${esc(t.code)}">${esc(t.name)}</button>`
+  $('track-chips').innerHTML = o.tracks.filter((t) => t.kind === '트랙').map(chip).join('')
+  $('dept-chips').innerHTML = o.tracks.filter((t) => t.kind === '학과').map(chip).join('')
+  document.querySelectorAll('.chip').forEach((el) => el.addEventListener('click', () => toggleTrack(el.dataset.code)))
+  document.querySelector('.mode[data-mode="job"]').click()
+}).catch((e) => { $('meta').textContent = '불러오기 실패: ' + e })
+</script>
+</body>
+</html>
