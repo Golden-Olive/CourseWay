@@ -8,6 +8,8 @@
 - 과목 이수구분·설명(로드맵 API)은 backend/input/courses.json을 읽음 (파일 문제면 503)
 - 직무분석 저장소(/students/job-analysis API)도 DB를 읽음 (DB 접속 정보가 없으면 503)
 - 직업별 필요한 직무 저장소(/roadmap/duties API)는 DB를 읽음 (배치가 미리 저장, 표가 없으면 빈 목록)
+- 비교과 추천(/extracurricular API)은 DB 저장소일 때만 (아니면 503), OpenAI 키가 없으면 사전 저장된 것만 추천
+  (로그인 토큰이 있으면 그 학생의 이수 내역, 없으면 손님)
 - CRAG 파이프라인은 /crag API가 처음 호출될 때 만들어짐
   (그래서 OpenAI 키가 없어도 서버는 켜지고, 로드맵 API는 동작함)
 - 실시간 분석기(RoadmapBuildService)도 처음 분석할 때 실제 분석기를 만듦
@@ -96,6 +98,13 @@ def get_current_student_id(credentials: HTTPAuthorizationCredentials | None = De
         raise HTTPException(status_code=503, detail=str(e))
 
 
+def get_optional_student_id(credentials: HTTPAuthorizationCredentials | None = Depends(_bearer)) -> str | None:
+    """로그인하지 않아도 되는 API용: 토큰이 없으면 None(손님), 있는데 틀리면 401 (get_current_student_id와 같은 규칙)"""
+    if credentials is None:
+        return None
+    return get_current_student_id(credentials)
+
+
 def ensure_own(requested_id: str, current_id: str):
     """본문으로 받은 학번이 로그인한 학생 본인이 아니면 403"""
     if requested_id != current_id:
@@ -112,6 +121,14 @@ def get_course_catalog() -> CourseCatalog:
         return _course_catalog()
     except (FileNotFoundError, ValueError, KeyError) as e:     # 파일이 없거나 JSON 형식이 틀림
         raise HTTPException(status_code=503, detail=f"과목 데이터를 읽을 수 없습니다: {e}")
+
+
+def get_course_catalog_or_none() -> CourseCatalog | None:
+    """과목 설명이 없어도 되는 API용 (파일 문제면 None → 설명만 빈 글자)"""
+    try:
+        return _course_catalog()
+    except (FileNotFoundError, ValueError, KeyError):
+        return None
 
 
 def get_service(
@@ -183,6 +200,27 @@ def _build_service_for(repo: RoadmapRepository) -> RoadmapBuildService:
 
 def get_build_service(repo: RoadmapRepository = Depends(get_repository)) -> RoadmapBuildService:
     return _build_service_for(repo)
+
+
+# ======================================================================
+# 비교과 추천 (app/competency/service.py)
+#   - 저장소 하나당 1개만 만듦 (lru_cache) → 같은 직업·프로그램을 동시에 두 번 계산하지 않음
+#   - DB 저장소의 엔진을 같이 씀 (DB가 아니면 503)
+# ======================================================================
+@lru_cache
+def _extracurricular_for(repo: RoadmapRepository):
+    from ...competency.factory import build_extracurricular_service
+    engine = getattr(repo, "_engine", None)
+    if engine is None:
+        raise RuntimeError("DB 저장소가 아니라 비교과 추천을 쓸 수 없습니다")
+    return build_extracurricular_service(engine)
+
+
+def get_extracurricular_service(repo: RoadmapRepository = Depends(get_repository)):
+    try:
+        return _extracurricular_for(repo)
+    except (RuntimeError, FileNotFoundError, KeyError, ValueError) as e:
+        raise HTTPException(status_code=503, detail=f"비교과 추천을 준비할 수 없습니다: {e}")
 
 
 # ======================================================================
