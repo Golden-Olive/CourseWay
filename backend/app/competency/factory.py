@@ -8,12 +8,11 @@ from sqlalchemy.engine import Engine
 
 from app.crag.config import CRAGConfig
 from app.crag.llm import OpenAILLM
-from app.helpers.config import STUDENTS_JSON
 
 from .matching import JobCompetencyScorer, ProgramMatcher
 from .repository import DBCompetencyRepository
 from .service import ExtracurricularService
-from .students import JsonStudentPrograms
+from .students import DbStudentPrograms
 
 logger = logging.getLogger(__name__)
 
@@ -26,11 +25,7 @@ def default_llm():
         return None
 
 
-def build_extracurricular_service(engine: Engine, llm=None, students_path=STUDENTS_JSON) -> ExtracurricularService:
+def build_extracurricular_service(engine: Engine, llm=None) -> ExtracurricularService:
     llm = llm if llm is not None else default_llm()
-    try:
-        students = JsonStudentPrograms(students_path)
-    except (FileNotFoundError, ValueError, KeyError) as e:
-        logger.warning("[비교과] 학생 이수 내역을 못 읽음 → 이수 표시 없이 (%s)", e)
-        students = None
-    return ExtracurricularService(DBCompetencyRepository(engine), ProgramMatcher(llm), JobCompetencyScorer(llm), students)
+    return ExtracurricularService(DBCompetencyRepository(engine), ProgramMatcher(llm), JobCompetencyScorer(llm),
+                                  DbStudentPrograms(engine))   # 학생 이수 내역: users + user_programs

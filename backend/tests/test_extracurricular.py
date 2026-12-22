@@ -2,11 +2,8 @@
 
 backend 폴더에서: python -m unittest tests.test_extracurricular
 """
-import json
-import tempfile
 import unittest
 from datetime import datetime
-from pathlib import Path
 
 from fastapi.testclient import TestClient
 
@@ -14,7 +11,8 @@ from app.competency.matching import JobCompetencyScorer, ProgramMatcher
 from app.competency.models import Competency, CompetencyScore, Program
 from app.competency.recommender import pick_programs
 from app.competency.service import ExtracurricularService, StudentNotFound
-from app.competency.students import JsonStudentPrograms
+from app.competency.models import StudentPrograms
+from tests.auth_helpers import auth_header, patch_jwt_env
 from app.domain.models import Job
 
 COMPS = [
@@ -83,6 +81,14 @@ class FakeLLM:
                           {"code": "000301", "score": 0.8, "reason": "문제를 풀어요."},
                           {"code": "000101", "score": 0.6, "reason": "문서를 써요."},
                           {"code": "000201", "score": 0.2}]}
+
+
+class FakeStudents:
+    """학번 → 이수 내역 (DB users + user_programs 대신). 1번 학생: Claude 자격증 과정(번호 3) 이수, 글방은 이름만 맞음"""
+    def get(self, student_id):
+        if student_id != "1":
+            return None
+        return StudentPrograms(done_ids=frozenset({3}), done_titles=frozenset({"수학클리닉"}), total=90, goal=800)
 
 
 def make_service(llm=None, students=None):
@@ -159,18 +165,12 @@ class ServiceTest(unittest.TestCase):
         self.assertEqual(service.ensure_programs(), 0)
 
     def test_student_done_and_total(self):
-        with tempfile.TemporaryDirectory() as d:
-            path = Path(d) / "s.json"
-            path.write_text(json.dumps({"students": [{
-                "student_id": "1", "graduation_requirements": {"required_extracurricular_points": 800},
-                "extracurricular_programs": [{"name": "Claude 자격증  과정", "points": 80, "completed": True},
-                                             {"name": "글방", "points": 30, "completed": False}]}]}), encoding="utf-8")
-            service, _, _ = make_service(students=JsonStudentPrograms(path))
-            result = service.recommend(Job(id="NG1", name="인공지능 개발자"), "1")
-            self.assertEqual((result.total, result.goal), (80, 800))
-            self.assertEqual(result.done_ids, {3})
-            with self.assertRaises(StudentNotFound):
-                service.recommend(Job(id="NG1", name="인공지능 개발자"), "nobody")
+        service, _, _ = make_service(students=FakeStudents())
+        result = service.recommend(Job(id="NG1", name="인공지능 개발자"), "1")
+        self.assertEqual((result.total, result.goal), (90, 800))
+        self.assertEqual(result.done_ids, {3, 4})                               # 3: 번호로, 4(수학 클리닉): 이름으로
+        with self.assertRaises(StudentNotFound):
+            service.recommend(Job(id="NG1", name="인공지능 개발자"), "nobody")
 
 
 class ApiTest(unittest.TestCase):
@@ -182,7 +182,8 @@ class ApiTest(unittest.TestCase):
             def find_job(self, name):
                 return Job(id="NG1", name=name) if name == "인공지능 개발자" else None
 
-        self.service, _, _ = make_service()
+        patch_jwt_env(self)
+        self.service, _, _ = make_service(students=FakeStudents())
         app.dependency_overrides[deps.get_repository] = lambda: Repo()
         app.dependency_overrides[deps.get_extracurricular_service] = lambda: self.service
         self.app = app
@@ -203,11 +204,26 @@ class ApiTest(unittest.TestCase):
         self.assertEqual(set(글방), {"id", "title", "point", "done", "type", "summary", "applyEnd",
                                     "runStart", "runEnd", "url", "score"})
 
+    def test_token_gives_own_record(self):
+        guest = self.client.get("/extracurricular", params={"job": "인공지능 개발자"}).json()
+        self.assertEqual(guest["total"], 0)
+        self.assertFalse(any(p["done"] for a in guest["abilities"] for p in a["programs"]))
+        res = self.client.get("/extracurricular", params={"job": "인공지능 개발자"}, headers=auth_header("1"))
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.json()["total"], 90)
+        done = {p["id"] for a in res.json()["abilities"] for p in a["programs"] if p["done"]}
+        self.assertEqual(done, {3})                                              # 화면 3칸에 나온 것 중 이수한 것
+        other = self.client.get("/extracurricular", params={"job": "인공지능 개발자", "studentId": "1"}).json()
+        self.assertEqual(other["total"], 0)                                      # 주소의 학번은 무시 (토큰만 씀)
+
     def test_errors(self):
         self.assertEqual(self.client.get("/extracurricular", params={"job": "없는 직업"}).status_code, 404)
         self.assertEqual(self.client.get("/extracurricular").status_code, 422)
-        res = self.client.get("/extracurricular", params={"job": "인공지능 개발자", "studentId": "nobody"})
-        self.assertEqual(res.status_code, 404)
+        bad = self.client.get("/extracurricular", params={"job": "인공지능 개발자"},
+                              headers={"Authorization": "Bearer not-a-token"})
+        self.assertEqual(bad.status_code, 401)
+        gone = self.client.get("/extracurricular", params={"job": "인공지능 개발자"}, headers=auth_header("nobody"))
+        self.assertEqual(gone.status_code, 404)
 
 
 if __name__ == "__main__":

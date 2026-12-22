@@ -51,6 +51,7 @@ class AbilityPick:
 
 @dataclass(frozen=True)
 class StudentPrograms:
-    done_titles: frozenset[str]            # 이수한 프로그램 이름 (비교용으로 공백 빼고 소문자)
+    done_ids: frozenset[int]               # 이수한 프로그램 번호 (user_programs.program_id, 이름이 같아 연결된 것)
+    done_titles: frozenset[str]            # 이수한 프로그램 이름 (비교용으로 공백 빼고 소문자, 번호가 없을 때 대신 씀)
     total: int                             # 이수한 프로그램 포인트 합
     goal: int                              # 졸업 기준 비교과 포인트

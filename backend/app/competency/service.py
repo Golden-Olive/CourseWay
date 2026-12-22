@@ -17,7 +17,7 @@ from .matching import JobCompetencyScorer, ProgramMatcher
 from .models import AbilityPick, CompetencyScore, StudentPrograms
 from .recommender import pick_programs
 from .repository import DBCompetencyRepository
-from .students import DEFAULT_GOAL, JsonStudentPrograms, normalize_title
+from .students import DEFAULT_GOAL, DbStudentPrograms, normalize_title
 
 logger = logging.getLogger(__name__)
 
@@ -37,7 +37,7 @@ class StudentNotFound(KeyError):
 
 class ExtracurricularService:
     def __init__(self, repo: DBCompetencyRepository, matcher: ProgramMatcher, scorer: JobCompetencyScorer,
-                 students: JsonStudentPrograms | None = None):
+                 students: DbStudentPrograms | None = None):
         self._repo = repo
         self._matcher = matcher
         self._scorer = scorer
@@ -83,7 +83,7 @@ class ExtracurricularService:
         abilities = pick_programs(job_scores, self._repo.list_competencies(), self._repo.program_scores(), programs)
         done_ids = set()
         if student is not None:
-            done_ids = {p.id for p in programs if normalize_title(p.title) in student.done_titles}
+            done_ids = {p.id for p in programs if p.id in student.done_ids or normalize_title(p.title) in student.done_titles}
         return Extracurricular(job=job.name, total=student.total if student else 0,
                                goal=student.goal if student else DEFAULT_GOAL,
                                abilities=abilities, done_ids=done_ids)

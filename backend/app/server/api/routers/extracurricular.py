@@ -1,11 +1,13 @@
 """비교과 추천 API
 
-GET /extracurricular?job=인공지능 개발자&studentId=2471256
+GET /extracurricular?job=인공지능 개발자   (+ 로그인했으면 Authorization: Bearer <토큰>)
 - 직업에 맞는 직업공통능력 영역(최대 3개) + 영역별 비교과 프로그램(최대 15개)
-- studentId가 있으면 이수 완료(done)와 취득 점수(total)를 채움 (학생 가짜 데이터 기준)
+- 로그인 토큰이 있으면 그 학생의 이수 완료(done)와 취득 점수(total)를 채움 (DB users + user_programs)
+  * 학번은 주소로 받지 않음 (다른 학생 것을 볼 수 없게 토큰의 학번만 씀)
+  * 토큰이 없으면 손님 (done 전부 false, total 0), 토큰이 틀리거나 만료됐으면 401
 - 사전 저장(python -m app.competency.build)을 안 했으면 그때 필요한 것만 AI로 계산하고 저장
   (처음 한 번만 몇 초~수십 초, 비교과 매칭이 하나도 없으면 전체 매칭을 한 번 함)
-- 404: 없는 직업·학생, 503: DB가 없거나 서비스를 만들 수 없음
+- 404: 없는 직업·학생(토큰의 학번이 DB에 없음), 503: DB가 없거나 서비스를 만들 수 없음
 """
 from datetime import datetime, timedelta
 
@@ -14,7 +16,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from app.competency.service import ExtracurricularService, StudentNotFound
 from app.repositories.roadmap_repository import RoadmapRepository
 
-from ..deps import get_extracurricular_service, get_repository
+from ..deps import get_extracurricular_service, get_optional_student_id, get_repository
 from ..schemas.extracurricular import AbilityOut, ExtracurricularResponse, ProgramOut
 
 router = APIRouter(tags=["extracurricular"])
@@ -29,7 +31,7 @@ def kst_text(value: datetime | None) -> str | None:
 @router.get("/extracurricular", response_model=ExtracurricularResponse)
 def get_extracurricular(
     job: str = Query(..., description="직업 이름"),
-    studentId: str | None = Query(None, description="학번 (있으면 이수 완료·취득 점수 표시)"),
+    student_id: str | None = Depends(get_optional_student_id),
     repo: RoadmapRepository = Depends(get_repository),
     service: ExtracurricularService = Depends(get_extracurricular_service),
 ):
@@ -37,9 +39,9 @@ def get_extracurricular(
     if job_obj is None:
         raise HTTPException(status_code=404, detail=f"직업을 찾을 수 없습니다: {job}")
     try:
-        result = service.recommend(job_obj, studentId)
+        result = service.recommend(job_obj, student_id)
     except StudentNotFound:
-        raise HTTPException(status_code=404, detail=f"학생을 찾을 수 없습니다: {studentId}")
+        raise HTTPException(status_code=404, detail="학생 정보를 찾을 수 없습니다")
     return ExtracurricularResponse(
         job=result.job, total=result.total, goal=result.goal,
         abilities=[AbilityOut(

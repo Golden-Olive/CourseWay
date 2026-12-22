@@ -9,6 +9,7 @@
 - 직무분석 저장소(/students/job-analysis API)도 DB를 읽음 (DB 접속 정보가 없으면 503)
 - 직업별 필요한 직무 저장소(/roadmap/duties API)는 DB를 읽음 (배치가 미리 저장, 표가 없으면 빈 목록)
 - 비교과 추천(/extracurricular API)은 DB 저장소일 때만 (아니면 503), OpenAI 키가 없으면 사전 저장된 것만 추천
+  (로그인 토큰이 있으면 그 학생의 이수 내역, 없으면 손님)
 - CRAG 파이프라인은 /crag API가 처음 호출될 때 만들어짐
   (그래서 OpenAI 키가 없어도 서버는 켜지고, 로드맵 API는 동작함)
 - 실시간 분석기(RoadmapBuildService)도 처음 분석할 때 실제 분석기를 만듦
@@ -95,6 +96,13 @@ def get_current_student_id(credentials: HTTPAuthorizationCredentials | None = De
         raise HTTPException(status_code=401, detail="로그인이 만료되었거나 올바르지 않습니다", headers=_UNAUTHORIZED)
     except AuthConfigError as e:
         raise HTTPException(status_code=503, detail=str(e))
+
+
+def get_optional_student_id(credentials: HTTPAuthorizationCredentials | None = Depends(_bearer)) -> str | None:
+    """로그인하지 않아도 되는 API용: 토큰이 없으면 None(손님), 있는데 틀리면 401 (get_current_student_id와 같은 규칙)"""
+    if credentials is None:
+        return None
+    return get_current_student_id(credentials)
 
 
 def ensure_own(requested_id: str, current_id: str):

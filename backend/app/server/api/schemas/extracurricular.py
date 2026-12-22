@@ -6,7 +6,7 @@ class ProgramOut(BaseModel):
     id: int
     title: str
     point: int
-    done: bool = Field(description="이 학생이 이수했는지 (studentId 없으면 false)")
+    done: bool = Field(description="로그인한 학생이 이수했는지 (로그인 안 했으면 false)")
     type: str = Field(description="프로그램 유형 (학습역량강화 등)")
     summary: str
     applyEnd: str | None = Field(None, description="신청 마감, 한국 시간 YYYY-MM-DDTHH:mm")
@@ -27,7 +27,7 @@ class AbilityOut(BaseModel):
 
 class ExtracurricularResponse(BaseModel):
     job: str
-    total: int = Field(description="취득 비교과 점수 (이수 완료 포인트 합, studentId 없으면 0)")
+    total: int = Field(description="취득 비교과 점수 (이수 완료 포인트 합, 로그인 안 했으면 0)")
     goal: int = Field(description="목표 비교과 점수 (졸업 기준)")
     abilities: list[AbilityOut]
 

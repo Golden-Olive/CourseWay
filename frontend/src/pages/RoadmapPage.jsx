@@ -178,7 +178,7 @@ export default function RoadmapPage({ user, picked }) {
     if (fields && !fields.failed && plan.jobId && !found) setPicking(true)
   }, [fields]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // 직업이 정해지면 비교과(나의 비교과 영역·사이드바)를 받아 온다. 아직 서버가 없어 목 데이터를 쓴다(extracurricularApi.js).
+  // 직업이 정해지면 비교과(나의 비교과 영역·사이드바)를 받아 온다 (GET /api/extracurricular, 로그인했으면 토큰으로 이수 내역까지)
   useEffect(() => {
     if (!job) return
     let alive = true

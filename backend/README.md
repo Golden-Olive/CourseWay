@@ -330,7 +330,7 @@ python -m app.competency.build --jobs --redo       # 직업 점수 다시 계산
 - 먼저 필요: `python -m app.job_import`, `python -m app.competency_import`, `python -m app.program_import`
 - 직업 근거는 NCS 매핑 파일(`input/ncs_job_titles_map.csv`, `ncs_clpos_unit.csv`)의 직무·능력단위 이름이라, 45초 직업 분석(warm) 없이 계산된다
 - 추천(영역·프로그램 고르기)은 AI 없이 저장된 점수로만 한다. 영역 점수 = 영역 안 하위능력 중 가장 높은 직업 점수, 프로그램 점수 = 직업 점수 × 프로그램 점수 (프로그램 쪽 0.4 미만은 안 씀)
-- 이수 완료·취득 점수는 `input/students_fake.json`의 `extracurricular_programs`(이름이 같으면 이수)
+- 이수 완료·취득 점수는 로그인 토큰의 학생 기준 (DB `user_programs`, `app.user_import`가 넣음). 프로그램 번호가 같거나 이름이 같으면 이수, 토큰이 없으면 손님
 
 ## API 서버 (FastAPI, 8000)
 

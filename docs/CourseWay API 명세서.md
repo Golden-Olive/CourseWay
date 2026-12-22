@@ -37,7 +37,7 @@
 | 로드맵                  | `GET /roadmap/semester?job=&semester=` | 한 학기 과목 + 과목별 관련 직무           |
 | 로드맵                  | `GET /roadmap/duties?job=`             | 직업에 필요한 직무                        |
 | 직업 선택               | `GET /fields`                          | 직업 분야 + 분야별 직업                   |
-| 비교과                  | `GET /extracurricular?job=&studentId=` | 직업공통능력 영역 + 영역별 비교과 추천    |
+| 비교과                  | `GET /extracurricular?job=`            | 직업공통능력 영역 + 영역별 비교과 추천    |
 | 학생                    | `POST /students/login`                 | 로그인 (토큰 발급)                        |
 | 학생                    | `GET /students/me`                     | 로그인한 학생 정보                        |
 | 학생                    | `POST /students/courses`               | 들은 과목 (학기별)                        |
@@ -290,15 +290,16 @@
 
 | 요청                                                         | 정상                              | 그 밖                     |
 | ------------------------------------------------------------ | --------------------------------- | ------------------------- |
-| `GET /extracurricular?job=인공지능 개발자`                   | 200 영역 + 비교과 (이수 표시 없음) | 없는 직업 404, DB 없음 503 |
-| `GET /extracurricular?job=인공지능 개발자&studentId=2471256` | 200 + 이수 완료·취득 점수         | 없는 학생 404             |
+| `GET /extracurricular?job=인공지능 개발자` (토큰 없음)       | 200 영역 + 비교과 (손님: 이수 표시 없음) | 없는 직업 404, DB 없음 503 |
+| `GET /extracurricular?job=인공지능 개발자` + `Authorization: Bearer <토큰>` | 200 + 그 학생의 이수 완료·취득 점수 | 토큰이 틀리거나 만료 401, 토큰의 학번이 DB에 없음 404 |
 
 - 직업에 필요한 직업공통능력 영역을 점수 높은 순으로 최대 3개, 영역마다 비교과를 최대 15개 (추천 점수 → 포인트 순)
 - 미리 저장(`python -m app.competency.build`)을 안 했으면 처음 요청 때 AI로 계산하고 저장한다 (처음 한 번만 몇 초~수십 초)
 - 날짜는 한국 시간 `YYYY-MM-DDTHH:mm`, `type`은 프로그램 유형 (학습역량강화 등)
-- `total`: 이수 완료 프로그램 포인트 합, `goal`: 졸업 기준 (학생 가짜 데이터 기준, studentId가 없으면 0 / 800)
+- 로그인은 선택: 토큰이 있으면 그 학생, 없으면 손님. 학번은 주소로 받지 않는다 (프론트 `apiGet`이 토큰을 자동으로 붙임)
+- `total`: 이수 완료 프로그램 포인트 합 (DB `user_programs`, 손님이면 0), `goal`: 졸업 기준 800
 
-응답 예시: `GET /extracurricular?job=인공지능 개발자&studentId=2471256`
+응답 예시: `GET /extracurricular?job=인공지능 개발자` (로그인 토큰 있음)
 
 ```json
 {

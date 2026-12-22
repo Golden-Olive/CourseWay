@@ -1,13 +1,15 @@
-"""학생의 비교과 이수 내역 (지금은 input/students_fake.json의 extracurricular_programs)
+"""학생의 비교과 이수 내역 (DB: users + user_programs, 팀원 user_import가 넣음)
 
-- 이수 완료(done): 프로그램 이름이 학생의 이수 완료 프로그램 이름과 같으면 (공백 빼고 소문자로 비교)
+- 학생은 로그인 토큰의 학번(users.login_id)으로 찾음 (주소나 본문으로 학번을 받지 않음)
+- 이수 완료(done): user_programs.completed인 프로그램
+  * program_id가 있으면 번호로, 없으면 이름(공백 빼고 소문자)으로 맞춤
 - 취득 점수(total): 이수 완료 프로그램 포인트 합
-- 목표 점수(goal): graduation_requirements.required_extracurricular_points (없으면 800)
-- 나중에 DB(사용자 비교과 이수 표)가 생기면 get만 같은 모양으로 바꾸면 됨
+- 목표 점수(goal): 졸업 기준 비교과 포인트 800 (DB에 졸업요건을 저장하지 않아서 상수)
 """
-import json
 import re
-from pathlib import Path
+
+from sqlalchemy import text
+from sqlalchemy.engine import Engine
 
 from .models import StudentPrograms
 
@@ -18,21 +20,22 @@ def normalize_title(title: str) -> str:
     return re.sub(r"\s+", "", title or "").lower()
 
 
-class JsonStudentPrograms:
-    def __init__(self, path: Path):
-        with open(path, encoding="utf-8") as f:
-            data = json.load(f)
-        self._students = {s["student_id"]: self._parse(s) for s in data["students"]}
+class DbStudentPrograms:
+    def __init__(self, engine: Engine):
+        self._engine = engine
 
     def get(self, student_id: str) -> StudentPrograms | None:
-        return self._students.get(student_id)
-
-    @staticmethod
-    def _parse(raw: dict) -> StudentPrograms:
-        done = [p for p in raw.get("extracurricular_programs") or [] if p.get("completed")]
-        goal = (raw.get("graduation_requirements") or {}).get("required_extracurricular_points") or DEFAULT_GOAL
+        """학번 → 이수 내역 (없는 학생이면 None, 이수한 게 없으면 빈 내역)"""
+        with self._engine.connect() as conn:
+            if conn.execute(text("SELECT 1 FROM users WHERE login_id = :sid"), {"sid": student_id}).first() is None:
+                return None
+            rows = conn.execute(text(
+                "SELECT p.program_id, p.name, p.points FROM user_programs p JOIN users u ON u.id = p.user_id "
+                "WHERE u.login_id = :sid AND p.completed"
+            ), {"sid": student_id}).all()
         return StudentPrograms(
-            done_titles=frozenset(normalize_title(p.get("name", "")) for p in done),
-            total=sum(int(p.get("points") or 0) for p in done),
-            goal=int(goal),
+            done_ids=frozenset(r.program_id for r in rows if r.program_id is not None),
+            done_titles=frozenset(normalize_title(r.name) for r in rows),
+            total=sum(int(r.points or 0) for r in rows),
+            goal=DEFAULT_GOAL,
         )
