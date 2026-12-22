@@ -1,7 +1,7 @@
 /* ===== 검색(길부기에게 묻기): 헤더 메뉴, 홈 검색창, 검색 시작·대화 화면 ===== */
 
 /* 홈 검색창: 상상로드 시작하기 아래에 작게 */
-.home-search { margin-top: 3rem; }
+.home-search { margin-top: 2.1667rem; }
 .home-search-box { width: 50rem; height: 4.6667rem; padding: 0 0.6667rem 0 1.8333rem; display: flex; align-items: center; gap: 1.1667rem; background: #fff; border: 0.125rem solid var(--blue); border-radius: 99rem; box-shadow: 0 0.6667rem 2rem rgba(15, 91, 232, 0.08); transition: box-shadow .2s; }
 .home-search-box .hs-ico { width: 1.6667rem; height: 1.6667rem; flex: none; fill: none; stroke: #64748b; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .home-search-box input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; font-size: 1.2917rem; letter-spacing: -0.0167rem; color: var(--ink); }

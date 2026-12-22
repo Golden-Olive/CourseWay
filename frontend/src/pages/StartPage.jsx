@@ -59,20 +59,9 @@ export default function StartPage({ onStart, onGuide, onJobAnalysis, onSearch })
           </span>{' '}
           걸어가요
         </h1>
-        <div className="start-actions reveal" style={{ '--d': REVEAL[2] }}>
-          <button className="start-button" onClick={onStart}>
-            상상로드
-          </button>
-          <button className="start-button sub" onClick={onJobAnalysis}>
-            직무분석
-          </button>
-          <button className="start-button sub" onClick={onGuide}>
-            사용법
-          </button>
-        </div>
         <form
           className="home-search reveal"
-          style={{ '--d': REVEAL[3] }}
+          style={{ '--d': REVEAL[2] }}
           onSubmit={(e) => {
             e.preventDefault()
             if (query.trim()) onSearch(query.trim())
@@ -86,6 +75,17 @@ export default function StartPage({ onStart, onGuide, onJobAnalysis, onSearch })
             </button>
           </div>
         </form>
+        <div className="start-actions reveal" style={{ '--d': REVEAL[3] }}>
+          <button className="start-button" onClick={onStart}>
+            상상로드
+          </button>
+          <button className="start-button sub" onClick={onJobAnalysis}>
+            직무분석
+          </button>
+          <button className="start-button sub" onClick={onGuide}>
+            사용법
+          </button>
+        </div>
       </section>
       <div className="walker">
         {FOOTPRINTS.map((f) => (
