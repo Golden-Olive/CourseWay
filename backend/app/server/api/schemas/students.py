@@ -1,4 +1,5 @@
-"""API 요청·응답 형태 (Pydantic) — POST /students/courses (학생의 학기별 과목), POST /students/login (로그인)
+"""API 요청·응답 형태 (Pydantic) — POST /students/courses (학생의 학기별 과목), POST /students/login (로그인),
+GET /students/me (로그인한 학생)
 
 필드 이름은 프론트에서 바로 쓰도록 camelCase 그대로 둠
 """
@@ -42,7 +43,8 @@ class TracksOut(BaseModel):
     second: str | None = None   # 제2트랙
 
 
-class LoginResponse(BaseModel):
+class StudentProfileOut(BaseModel):
+    """GET /students/me 응답, 로그인 응답의 사용자 부분"""
     studentId: str
     name: str
     department: str | None     # 학과 이름 (학과 없이 입학했으면 단과대 이름)
@@ -51,3 +53,9 @@ class LoginResponse(BaseModel):
     finishedAll: bool          # 4학년 2학기까지 모두 이수
     tracks: TracksOut | None   # 트랙이 없으면(학과 소속) null
     # 수강 과목은 넣지 않음 → POST /students/courses 로 따로 받음
+
+
+class LoginResponse(StudentProfileOut):
+    accessToken: str           # 이후 요청에 Authorization: Bearer <accessToken> 으로 보냄
+    tokenType: str = "bearer"
+    expiresIn: int             # 토큰 유효 시간(초)

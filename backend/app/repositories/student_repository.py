@@ -1,11 +1,17 @@
 """학생 데이터 접근 (Repository 패턴)
 
-- 학생 데이터는 지금 JSON 파일(backend/input/students_fake.json)에서 읽음
-- 서비스와 라우터는 StudentRepository 인터페이스만 알고, 나중에 DB(users, user_completed_courses)로 바꿔도 라우터는 그대로
+- API는 DB 저장소(DbStudentRepository: users, user_tracks, user_completed_courses)를 씀
+  (데이터는 python -m app.user_import 로 input/students_fake.json에서 적재)
+- JSON 저장소(JsonStudentRepository)는 DB 없이 돌리는 테스트용으로 남겨 둠
+- 서비스와 라우터는 StudentRepository 인터페이스만 앎
+- 개인정보 표라 검색·CRAG 저장소에서는 읽지 않음
 """
 import json
 from pathlib import Path
 from typing import Protocol
+
+from sqlalchemy import text
+from sqlalchemy.engine import Engine
 
 from app.domain.models import Student, TakenCourse
 
@@ -76,3 +82,55 @@ class JsonStudentRepository:
         if (year, sem) >= (4, 2):
             return 4, 2, True
         return (year, sem + 1, False) if sem == 1 else (year + 1, 1, False)
+
+
+# ======================================================================
+# DB 저장소
+#   - 학과(department): 전공 중 kind='학과'인 트랙 이름, 없으면 단과대(users.college) → JSON 저장소와 같은 규칙
+#   - 트랙(tracks): kind='트랙'인 것만 제1·제2 순서로
+#   - 지금 학기: completed_semesters로 계산 (수강 중이면 그 학기, 이수를 마쳤으면 다음 학기, 8이면 4-2 + 전부 이수)
+# ======================================================================
+def semester_label(semester_no: int) -> str:
+    """학기 번호 → 표기 (5 → 3-1)"""
+    return f"{(semester_no + 1) // 2}-{2 - semester_no % 2}"
+
+
+class DbStudentRepository:
+    def __init__(self, engine: Engine):
+        self._engine = engine
+
+    def get_student(self, student_id: str) -> Student | None:
+        with self._engine.connect() as conn:
+            user = conn.execute(text(
+                "SELECT id, login_id, name, college, completed_semesters FROM users WHERE login_id = :id"
+            ), {"id": student_id}).first()
+            if user is None:
+                return None
+            majors = conn.execute(text(
+                "SELECT t.name, t.kind FROM user_tracks ut JOIN tracks t ON t.id = ut.track_id "
+                "WHERE ut.user_id = :uid ORDER BY ut.priority"
+            ), {"uid": user.id}).all()
+            rows = conn.execute(text(
+                "SELECT semester_no, COALESCE(uc.course_code, c.code, '') AS code, uc.course_name, uc.credits, "
+                "uc.category, uc.in_progress "
+                "FROM user_completed_courses uc LEFT JOIN courses c ON c.id = uc.course_id "
+                "WHERE uc.user_id = :uid ORDER BY uc.semester_no, uc.sort_order, uc.id"
+            ), {"uid": user.id}).all()
+
+        done = user.completed_semesters or 0
+        current = min(done + 1, 8)
+        dept = next((m.name for m in majors if m.kind == "학과"), None)
+        return Student(
+            id=user.login_id,
+            name=user.name,
+            courses=tuple(
+                TakenCourse(semester=semester_label(r.semester_no), code=r.code, name=r.course_name,
+                            credits=r.credits, category=r.category or "", in_progress=bool(r.in_progress))
+                for r in rows
+            ),
+            grade=(current + 1) // 2,
+            semester=2 - current % 2,
+            finished_all=done >= 8,
+            department=dept or user.college,
+            tracks=tuple(m.name for m in majors if m.kind == "트랙"),
+        )

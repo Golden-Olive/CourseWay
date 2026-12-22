@@ -270,10 +270,14 @@ CREATE TABLE track_set_ncs_competencies (
 CREATE TABLE users (
     id                   BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY COMMENT '사용자 ID',
     login_id             VARCHAR(30)  NOT NULL COMMENT '아이디 (학번)',
-    password_hash        VARCHAR(255) NOT NULL COMMENT '비밀번호 해시',
+    password_hash        VARCHAR(255) NOT NULL COMMENT '비밀번호 해시 (scrypt$n$r$p$salt$hash, 평문 저장 금지)',
     name                 VARCHAR(50)  NOT NULL COMMENT '이름',
-    department_id        SMALLINT UNSIGNED COMMENT '학과 ID',
-    admission_year       SMALLINT UNSIGNED COMMENT '입학연도',
+    department_id        SMALLINT UNSIGNED COMMENT '학과 ID (첫 번째 전공 트랙·학과가 속한 학부)',
+    college              VARCHAR(50)  COMMENT '단과대학',
+    enrollment_status    VARCHAR(20)  COMMENT '학적 상태 원문 (재학, 재학(졸업예정) 등)',
+    admission_year       SMALLINT UNSIGNED COMMENT '입학연도 (가상 학생은 학번 앞 2자리로 계산: 2471256 → 2024)',
+    cumulative_gpa       DECIMAL(3,2) COMMENT '누적 평점 (4.5 만점), 이수 학기가 없으면 NULL' CHECK (cumulative_gpa BETWEEN 0 AND 4.5),
+    completed_semesters  TINYINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '이수를 마친 학기 수 (0~8, 8이면 4학년 2학기까지 모두 이수)' CHECK (completed_semesters <= 8),
     current_semester_no  TINYINT UNSIGNED COMMENT '현재 학기 (1~8)' CHECK (current_semester_no BETWEEN 1 AND 8),
     selected_job_id      SMALLINT UNSIGNED COMMENT '선택한 직업 ID',
     last_login_at        DATETIME COMMENT '마지막 로그인',
@@ -300,12 +304,17 @@ CREATE TABLE user_completed_courses (
     id           BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY COMMENT '이수 기록 ID',
     user_id      BIGINT UNSIGNED NOT NULL COMMENT '사용자 ID',
     course_id    INT UNSIGNED COMMENT '과목 ID, 과목 목록에 없으면 NULL',
+    course_code  VARCHAR(20) COMMENT '학수번호 원문 (과목 목록에 없어도 남김)',
     course_name  VARCHAR(100) NOT NULL COMMENT '과목명',
     credits      TINYINT UNSIGNED NOT NULL COMMENT '학점' CHECK (credits <= 9),
+    category     VARCHAR(20) COMMENT '이수구분 원문 (필수교양, 전공지정(전필) 등)',
     semester_no  TINYINT UNSIGNED NOT NULL COMMENT '수강 학기 (1~8)' CHECK (semester_no BETWEEN 1 AND 8),
     taken_year   SMALLINT UNSIGNED COMMENT '수강 연도',
     taken_term   VARCHAR(4) COMMENT '1, 2, 여름, 겨울' CHECK (taken_term IN ('1', '2', '여름', '겨울')),
-    grade        VARCHAR(2) COMMENT '성적',
+    grade        VARCHAR(2) COMMENT '성적, 수강 중이면 NULL',
+    grade_point  DECIMAL(3,2) COMMENT '평점, 수강 중이면 NULL' CHECK (grade_point BETWEEN 0 AND 4.5),
+    in_progress  BOOLEAN NOT NULL DEFAULT FALSE COMMENT '수강 중',
+    sort_order   SMALLINT NOT NULL DEFAULT 0 COMMENT '학기 안 표시 순서',
     source       VARCHAR(10) NOT NULL DEFAULT 'manual' COMMENT '직접 입력(manual) / 가져옴(import)' CHECK (source IN ('manual', 'import')),
     imported_at  DATETIME COMMENT '가져온 일시',
     created_at   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '등록일시',
@@ -415,3 +424,121 @@ CREATE TABLE roadmap_programs (
     CONSTRAINT fk_roadmap_programs_program    FOREIGN KEY (program_id)    REFERENCES programs (id)         ON DELETE CASCADE,
     CONSTRAINT fk_roadmap_programs_competency FOREIGN KEY (competency_id) REFERENCES ncs_competencies (id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='로드맵에 담은 비교과 프로그램';
+
+-- 학생 부가 정보 (개인정보: 검색·CRAG에서 읽지 않음)
+
+CREATE TABLE user_certificates (
+    user_id         BIGINT UNSIGNED NOT NULL COMMENT '사용자 ID',
+    sort_order      SMALLINT NOT NULL COMMENT '표시 순서',
+    name            VARCHAR(100) NOT NULL COMMENT '자격증명',
+    issuer          VARCHAR(100) COMMENT '발급 기관',
+    acquired_label  VARCHAR(50) COMMENT '취득 시기 원문 (2학년 1학기 방학)',
+    PRIMARY KEY (user_id, sort_order),
+    CONSTRAINT fk_user_certificates_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='사용자 자격증';
+
+CREATE TABLE user_programs (
+    user_id       BIGINT UNSIGNED NOT NULL COMMENT '사용자 ID',
+    sort_order    SMALLINT NOT NULL COMMENT '표시 순서',
+    program_id    INT UNSIGNED COMMENT '비교과 프로그램 ID, programs.title과 이름이 정확히 같을 때만 연결 (없으면 NULL)',
+    name          VARCHAR(200) NOT NULL COMMENT '프로그램명 원문',
+    points        SMALLINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '받은 비교과 포인트',
+    period_start  DATE COMMENT '참여 시작일',
+    period_end    DATE COMMENT '참여 종료일',
+    completed     BOOLEAN NOT NULL DEFAULT FALSE COMMENT '이수 완료',
+    PRIMARY KEY (user_id, sort_order),
+    KEY idx_user_programs_program (program_id),
+    CONSTRAINT fk_user_programs_user    FOREIGN KEY (user_id)    REFERENCES users (id)    ON DELETE CASCADE,
+    CONSTRAINT fk_user_programs_program FOREIGN KEY (program_id) REFERENCES programs (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='사용자 비교과 이수 이력';
+
+-- 학생 직무분석 (개인정보: 검색·CRAG에서 읽지 않음, companies만 공개 정보)
+
+CREATE TABLE user_job_analyses (
+    user_id       BIGINT UNSIGNED PRIMARY KEY COMMENT '사용자 ID',
+    status_label  VARCHAR(100) NOT NULL COMMENT '화면용 상태 문구 (2학년 2학기까지 이수 (70학점, 평점 3.23))',
+    summary       TEXT COMMENT '한 줄 요약',
+    updated_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '계산일시',
+    CONSTRAINT fk_user_job_analyses_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='사용자 직무분석 요약';
+
+CREATE TABLE user_competencies (
+    user_id     BIGINT UNSIGNED NOT NULL COMMENT '사용자 ID',
+    ncs_code    VARCHAR(10) NOT NULL COMMENT 'NCS 세분류 코드 (ncs_duties.code와 같은 체계, FK 없음)',
+    name        VARCHAR(100) NOT NULL COMMENT '역량명 (NCS 세분류명)',
+    level       TINYINT UNSIGNED NOT NULL COMMENT '역량 수준 (0~100)' CHECK (level <= 100),
+    grid_row    TINYINT UNSIGNED NOT NULL COMMENT '화면 배치 행',
+    grid_col    TINYINT UNSIGNED NOT NULL COMMENT '화면 배치 열',
+    sort_order  SMALLINT NOT NULL DEFAULT 0 COMMENT '표시 순서',
+    PRIMARY KEY (user_id, ncs_code),
+    CONSTRAINT fk_user_competencies_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='사용자 직무 역량';
+
+CREATE TABLE user_competency_courses (
+    user_id      BIGINT UNSIGNED NOT NULL COMMENT '사용자 ID',
+    ncs_code     VARCHAR(10) NOT NULL COMMENT 'NCS 세분류 코드',
+    course_code  VARCHAR(20) NOT NULL COMMENT '근거 과목 학수번호',
+    course_id    INT UNSIGNED COMMENT '과목 ID, 과목 목록에 없으면 NULL',
+    sort_order   SMALLINT NOT NULL DEFAULT 0 COMMENT '표시 순서',
+    PRIMARY KEY (user_id, ncs_code, course_code),
+    CONSTRAINT fk_user_competency_courses_competency FOREIGN KEY (user_id, ncs_code) REFERENCES user_competencies (user_id, ncs_code) ON DELETE CASCADE,
+    CONSTRAINT fk_user_competency_courses_course     FOREIGN KEY (course_id) REFERENCES courses (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='사용자 직무 역량의 근거 과목';
+
+CREATE TABLE user_common_competencies (
+    user_id         BIGINT UNSIGNED NOT NULL COMMENT '사용자 ID',
+    competency_key  VARCHAR(30) NOT NULL COMMENT '공통 역량 키 (communication, teamwork 등, ncs_competencies와 별개)',
+    name            VARCHAR(30) NOT NULL COMMENT '공통 역량명 (의사소통 등)',
+    level           TINYINT UNSIGNED NOT NULL COMMENT '역량 수준 (0~100)' CHECK (level <= 100),
+    evidence        TEXT COMMENT '근거 설명',
+    sort_order      SMALLINT NOT NULL DEFAULT 0 COMMENT '표시 순서',
+    PRIMARY KEY (user_id, competency_key),
+    CONSTRAINT fk_user_common_competencies_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='사용자 공통 역량';
+
+CREATE TABLE companies (
+    id           SMALLINT UNSIGNED AUTO_INCREMENT PRIMARY KEY COMMENT '기업 ID',
+    code         VARCHAR(50) NOT NULL COMMENT '프론트용 키 (sk-hynix)',
+    name         VARCHAR(100) NOT NULL COMMENT '기업명',
+    industry     VARCHAR(100) COMMENT '업종',
+    website      VARCHAR(255) COMMENT '홈페이지',
+    description  TEXT COMMENT '기업 소개 (공개 사업 내용 요약)',
+    UNIQUE KEY uq_companies_code (code)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='기업 (공개 정보)';
+
+CREATE TABLE user_company_matches (
+    id            BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY COMMENT '추천 ID',
+    user_id       BIGINT UNSIGNED NOT NULL COMMENT '사용자 ID',
+    company_id    SMALLINT UNSIGNED NOT NULL COMMENT '기업 ID',
+    role          VARCHAR(100) NOT NULL COMMENT '추천 직무 (같은 기업도 학생마다 다를 수 있음)',
+    pick          BOOLEAN NOT NULL DEFAULT FALSE COMMENT '부기픽 (대표 추천)',
+    advice        TEXT COMMENT '조언 문구',
+    certificates  JSON NOT NULL COMMENT '권장 자격증 문자열 배열',
+    next_steps    JSON NOT NULL COMMENT '다음 할 일 문자열 배열 (졸업예정자용, 없으면 [])',
+    sort_order    SMALLINT NOT NULL DEFAULT 0 COMMENT '표시 순서',
+    UNIQUE KEY uq_user_company_matches (user_id, company_id),
+    KEY idx_user_company_matches_company (company_id),
+    CONSTRAINT fk_user_company_matches_user    FOREIGN KEY (user_id)    REFERENCES users (id)     ON DELETE CASCADE,
+    CONSTRAINT fk_user_company_matches_company FOREIGN KEY (company_id) REFERENCES companies (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='사용자별 추천 기업';
+
+CREATE TABLE user_company_requirements (
+    match_id        BIGINT UNSIGNED NOT NULL COMMENT '추천 ID',
+    competency_key  VARCHAR(30) NOT NULL COMMENT 'NCS 세분류 코드(user_competencies.ncs_code) 또는 공통 역량 키',
+    required        TINYINT UNSIGNED NOT NULL COMMENT '기업 요구 수준 (0~100)' CHECK (required <= 100),
+    sort_order      SMALLINT NOT NULL DEFAULT 0 COMMENT '표시 순서',
+    PRIMARY KEY (match_id, competency_key),
+    CONSTRAINT fk_user_company_requirements_match FOREIGN KEY (match_id) REFERENCES user_company_matches (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='추천 기업의 역량 요구 수준';
+
+CREATE TABLE user_company_courses (
+    match_id     BIGINT UNSIGNED NOT NULL COMMENT '추천 ID',
+    course_code  VARCHAR(20) NOT NULL COMMENT '추천 과목 학수번호',
+    course_id    INT UNSIGNED COMMENT '과목 ID, 과목 목록에 없으면 NULL',
+    course_name  VARCHAR(100) NOT NULL COMMENT '과목명',
+    semester_no  TINYINT UNSIGNED NOT NULL COMMENT '들을 학기 (1~8)' CHECK (semester_no BETWEEN 1 AND 8),
+    sort_order   SMALLINT NOT NULL DEFAULT 0 COMMENT '표시 순서',
+    PRIMARY KEY (match_id, course_code),
+    CONSTRAINT fk_user_company_courses_match  FOREIGN KEY (match_id)  REFERENCES user_company_matches (id) ON DELETE CASCADE,
+    CONSTRAINT fk_user_company_courses_course FOREIGN KEY (course_id) REFERENCES courses (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='추천 기업을 위한 추천 과목';

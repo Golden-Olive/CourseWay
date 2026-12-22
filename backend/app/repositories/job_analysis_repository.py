@@ -1,12 +1,20 @@
 """직무분석 데이터 접근 (Repository 패턴)
 
-- 직무분석 데이터는 지금 JSON 파일(backend/input/job_analysis_fake.json)에서 읽음
-- 라우터는 JobAnalysisRepository 인터페이스만 알고, 나중에 DB나 실제 분석 결과로 바꿔도 라우터는 그대로
+- API는 DB 저장소(DbJobAnalysisRepository: user_job_analyses, user_competencies, user_company_matches 등)를 씀
+  (데이터는 python -m app.user_import 로 input/job_analysis_fake.json에서 적재)
+- JSON 저장소(JsonJobAnalysisRepository)는 DB 없이 돌리는 테스트용으로 남겨 둠
+- 라우터는 JobAnalysisRepository 인터페이스만 앎
+- 개인정보 표라 검색·CRAG 저장소에서는 읽지 않음
 """
 import json
+from collections import defaultdict
 from pathlib import Path
 from typing import Protocol
 
+from sqlalchemy import text
+from sqlalchemy.engine import Engine
+
+from app.repositories.student_repository import semester_label
 from app.domain.models import (
     CommonCompetency,
     CompanyMatch,
@@ -87,3 +95,91 @@ class JsonJobAnalysisRepository:
             ),
             next_steps=tuple(raw.get("next_steps", [])),
         )
+
+
+# ======================================================================
+# DB 저장소
+#   - 이름은 users, 전공은 user_tracks, 보유 자격증은 user_certificates에서 가져옴 (직무분석 표에 중복 저장 안 함)
+#   - 직무분석 요약(user_job_analyses)이 없으면 None
+#   - 모든 목록은 sort_order 순 (JSON 순서 그대로)
+# ======================================================================
+class DbJobAnalysisRepository:
+    def __init__(self, engine: Engine):
+        self._engine = engine
+
+    def get_job_analysis(self, student_id: str) -> JobAnalysis | None:
+        with self._engine.connect() as conn:
+            head = conn.execute(text(
+                "SELECT u.id, u.login_id, u.name, a.status_label, a.summary "
+                "FROM users u JOIN user_job_analyses a ON a.user_id = u.id WHERE u.login_id = :id"
+            ), {"id": student_id}).first()
+            if head is None:
+                return None
+            uid = {"uid": head.id}
+            majors = conn.execute(text(
+                "SELECT t.name FROM user_tracks ut JOIN tracks t ON t.id = ut.track_id "
+                "WHERE ut.user_id = :uid ORDER BY ut.priority"), uid).scalars().all()
+            certificates = conn.execute(text(
+                "SELECT name FROM user_certificates WHERE user_id = :uid ORDER BY sort_order"), uid).scalars().all()
+            competencies = conn.execute(text(
+                "SELECT ncs_code, name, level, grid_row, grid_col FROM user_competencies "
+                "WHERE user_id = :uid ORDER BY sort_order"), uid).all()
+            evidence = defaultdict(list)
+            for r in conn.execute(text(
+                    "SELECT ncs_code, course_code FROM user_competency_courses "
+                    "WHERE user_id = :uid ORDER BY ncs_code, sort_order"), uid):
+                evidence[r.ncs_code].append(r.course_code)
+            common = conn.execute(text(
+                "SELECT competency_key, name, level, evidence FROM user_common_competencies "
+                "WHERE user_id = :uid ORDER BY sort_order"), uid).all()
+            matches = conn.execute(text(
+                "SELECT m.id, c.code, c.name, m.role, c.industry, c.website, c.description, m.pick, m.certificates, "
+                "m.advice, m.next_steps FROM user_company_matches m JOIN companies c ON c.id = m.company_id "
+                "WHERE m.user_id = :uid ORDER BY m.sort_order"), uid).all()
+            requirements, courses = defaultdict(list), defaultdict(list)
+            for r in conn.execute(text(
+                    "SELECT r.match_id, r.competency_key, r.required FROM user_company_requirements r "
+                    "JOIN user_company_matches m ON m.id = r.match_id WHERE m.user_id = :uid "
+                    "ORDER BY r.match_id, r.sort_order"), uid):
+                requirements[r.match_id].append(CompanyRequirement(id=r.competency_key, required=r.required))
+            for r in conn.execute(text(
+                    "SELECT k.match_id, k.course_code, k.course_name, k.semester_no FROM user_company_courses k "
+                    "JOIN user_company_matches m ON m.id = k.match_id WHERE m.user_id = :uid "
+                    "ORDER BY k.match_id, k.sort_order"), uid):
+                courses[r.match_id].append(RecommendedCourse(
+                    code=r.course_code, name=r.course_name,
+                    semester=semester_label(r.semester_no)))
+
+        return JobAnalysis(
+            student_id=head.login_id,
+            name=head.name,
+            status=head.status_label,
+            majors=tuple(majors),
+            summary=head.summary or "",
+            competencies=tuple(
+                Competency(id=c.ncs_code, ncs_code=c.ncs_code, name=c.name, level=c.level,
+                           grid=(c.grid_row, c.grid_col), evidence_courses=tuple(evidence[c.ncs_code]))
+                for c in competencies
+            ),
+            common_competencies=tuple(
+                CommonCompetency(id=c.competency_key, name=c.name, level=c.level, evidence=c.evidence or "")
+                for c in common
+            ),
+            owned_certificates=tuple(certificates),
+            companies=tuple(
+                CompanyMatch(
+                    id=m.code, name=m.name, role=m.role, industry=m.industry or "", website=m.website or "",
+                    description=m.description or "", pick=bool(m.pick), certificates=tuple(_json_list(m.certificates)),
+                    advice=m.advice or "", requirements=tuple(requirements[m.id]),
+                    recommended_courses=tuple(courses[m.id]), next_steps=tuple(_json_list(m.next_steps)),
+                )
+                for m in matches
+            ),
+        )
+
+
+def _json_list(value) -> list[str]:
+    """MySQL JSON 칼럼은 드라이버에 따라 문자열로 올 수 있음"""
+    if value is None:
+        return []
+    return json.loads(value) if isinstance(value, (str, bytes)) else list(value)

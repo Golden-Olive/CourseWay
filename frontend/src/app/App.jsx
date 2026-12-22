@@ -1,5 +1,6 @@
-import { lazy, Suspense, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { currentUser, logout } from '../features/auth/authService.js'
+import { AUTH_EXPIRED_EVENT } from '../shared/api/session.js'
 import Header from '../shared/components/Header.jsx'
 import StartPage, { replayIntro } from '../pages/StartPage.jsx'
 import StartFlow from '../features/roadmap/components/start/StartFlow.jsx'
@@ -44,6 +45,16 @@ export default function App() {
 
   // 볼 수 있는 로드맵이 이미 있을 때만 모달을 닫을 수 있다(바깥 클릭·Esc). 없으면 골라야 한다
   const canClose = !!(picked?.jobId ?? (user && loadPlan(user.studentId).jobId))
+
+  // 로그인 토큰이 만료되면(서버 401) 로그아웃 상태로 바꾸고 로그인 창을 다시 띄운다
+  useEffect(() => {
+    const onExpired = () => {
+      setUser(null)
+      setLoginOpen(true)
+    }
+    window.addEventListener(AUTH_EXPIRED_EVENT, onExpired)
+    return () => window.removeEventListener(AUTH_EXPIRED_EVENT, onExpired)
+  }, [])
 
   function finishStart(choice) {
     setStarting(false)

@@ -9,7 +9,10 @@ from app.repositories.roadmap_repository import RoadmapRepository
 from app.repositories.student_repository import StudentRepository
 from ...services.build_service import RoadmapBuildService
 from ...services.roadmap_service import NotFoundError, RoadmapService
-from ..deps import get_build_service, get_repository, get_sangsang_maker, get_service, get_student_repository
+from ..deps import (
+    ensure_own, get_build_service, get_current_student_id, get_repository, get_sangsang_maker, get_service,
+    get_student_repository,
+)
 from ..schemas.roadmap import BuildStatusResponse, RoadmapResponse, SemesterDetailResponse, StudentRoadmapRequest
 
 logger = logging.getLogger(__name__)
@@ -53,6 +56,7 @@ def get_roadmap(
 # 화면 1 (로그인): 들은 학기는 학생 데이터 그대로, 남은 학기는 DB 로드맵
 #   POST /roadmap   본문: {"studentId": "2471256", "job": "로봇 개발자"}
 #   - 학번은 주소와 로그에 남기지 않음 (POST /students/courses와 같은 규칙)
+#   - Authorization: Bearer 토큰 필수 (없으면 401), 본문 학번이 본인이 아니면 403
 #   - 없는 학번이면 분석을 시작하지 않고 404
 # ======================================================================
 @router.post(
@@ -63,12 +67,14 @@ def get_roadmap(
 def get_student_roadmap(
     body: StudentRoadmapRequest,
     background_tasks: BackgroundTasks,
+    current_id: str = Depends(get_current_student_id),
     students: StudentRepository = Depends(get_student_repository),
     service: RoadmapService = Depends(get_service),
     repo: RoadmapRepository = Depends(get_repository),
     builds: RoadmapBuildService = Depends(get_build_service),
     sangsang=Depends(get_sangsang_maker),
 ):
+    ensure_own(body.studentId, current_id)
     student = students.get_student(body.studentId)
     if student is None:
         raise HTTPException(status_code=404, detail=f"학생을 찾을 수 없습니다: {body.studentId}")

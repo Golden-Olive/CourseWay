@@ -10,10 +10,14 @@
 | 200  | 정상                                                                                                                        |
 | 202  | 직업 분석 중 `{"job", "status", "detail"}` — 뒤에서 분석을 시작했다 (약 45초). 상태 API가 `ready`면 같은 요청을 다시 보낸다 |
 | 400  | 잘못된 값 (예: 트랙 세트 규칙 위반)                                                                                         |
-| 401  | 로그인 실패                                                                                                                 |
+| 401  | 로그인 실패, 또는 로그인이 필요한 API에 토큰이 없거나 만료·위조됨 (`WWW-Authenticate: Bearer`)                              |
+| 403  | 다른 학생의 학번으로 요청함 (본인 것만 조회 가능)                                                                           |
 | 404  | 없는 직업·학생                                                                                                              |
 | 422  | 필수 값 빠짐 (FastAPI 기본 검증 오류)                                                                                       |
-| 503  | 서버 준비 불가 (DB 접속 정보·OpenAI 키·그래프 파일이 없음). 서버는 켜지고 해당 API만 503                                    |
+| 503  | 서버 준비 불가 (DB 접속 정보·OpenAI 키·그래프 파일·`JWT_SECRET`이 없음). 서버는 켜지고 해당 API만 503                      |
+
+- **로그인이 필요한 API**(`GET /students/me`, `POST /students/courses`, `POST /students/job-analysis`, `POST /roadmap`)는 `POST /students/login`이 준 토큰을 헤더 `Authorization: Bearer <accessToken>`로 보낸다. 본문의 `studentId`는 토큰의 학번과 같아야 한다
+- 그 밖의 API(`/sangsang/*`, `GET /roadmap`, `/fields`, `/search` 등)는 토큰 없이 쓴다
 
 - 분석 상태 `status`: `ready`(끝남) / `processing`(분석 중) / `failed`(실패, 다시 요청하면 다시 시도) / `not_started`
 - 직업 분석은 직업마다 한 번만 한다. 미리 해 두면(`python -m app.data_pipeline --warm`) 202 없이 바로 온다
@@ -33,7 +37,8 @@
 | 로드맵                  | `GET /roadmap/semester?job=&semester=` | 한 학기 과목 + 과목별 관련 직무           |
 | 로드맵                  | `GET /roadmap/duties?job=`             | 직업에 필요한 직무                        |
 | 직업 선택               | `GET /fields`                          | 직업 분야 + 분야별 직업                   |
-| 학생                    | `POST /students/login`                 | 로그인                                    |
+| 학생                    | `POST /students/login`                 | 로그인 (토큰 발급)                        |
+| 학생                    | `GET /students/me`                     | 로그인한 학생 정보                        |
 | 학생                    | `POST /students/courses`               | 들은 과목 (학기별)                        |
 | 학생                    | `POST /students/job-analysis`          | 직무 분석 (역량·기업)                     |
 | 검색                    | `POST /search`                         | 질문 → 답변 + 카드                        |
@@ -171,7 +176,7 @@
 | 요청                                                             | 정상                                  | 그 밖                             |
 | ---------------------------------------------------------------- | ------------------------------------- | --------------------------------- |
 | `GET /roadmap?job=SW 개발자`                                     | 200 로드맵                            | 분석 전 202, 없는 직업 404        |
-| `POST /roadmap` 본문 `{"studentId": "학번", "job": "SW 개발자"}` | 200 로드맵 (들은 학기는 학생 기록)    | 분석 전 202, 없는 학생·직업 404   |
+| `POST /roadmap` 본문 `{"studentId": "학번", "job": "SW 개발자"}` | 200 로드맵 (들은 학기는 학생 기록)    | 분석 전 202, 없는 학생·직업 404, 토큰 없음 401, 남의 학번 403 |
 | `GET /roadmap/status?job=SW 개발자`                              | 200 `{"job", "status", "detail"}`     | 없는 직업 404                     |
 | `GET /roadmap/semester?job=SW 개발자&semester=2-2`               | 200 그 학기 과목 + 관련 직무          | 없는 직업 404, 학기 형식 틀림 422 |
 | `GET /roadmap/duties?job=SW 개발자`                              | 200 필요한 직무 (분석 전이면 빈 배열) | 없는 직업 404                     |
@@ -276,16 +281,21 @@
 
 ## 학생 API (`/students`)
 
-| 요청                                                    | 정상                   | 그 밖                    |
-| ------------------------------------------------------- | ---------------------- | ------------------------ |
-| `POST /students/login` 본문 `{"studentId", "password"}` | 200 학생 정보          | 아이디·비밀번호 틀림 401 |
-| `POST /students/courses` 본문 `{"studentId"}`           | 200 들은 과목 (학기순) | 없는 학생 404            |
-| `POST /students/job-analysis` 본문 `{"studentId"}`      | 200 역량·기업 분석     | 데이터 없음 404          |
+| 요청                                                    | 인증 | 정상                   | 그 밖                                         |
+| ------------------------------------------------------- | ---- | ---------------------- | --------------------------------------------- |
+| `POST /students/login` 본문 `{"studentId", "password"}` | 없음 | 200 토큰 + 학생 정보   | 아이디·비밀번호 틀림 401                      |
+| `GET /students/me`                                      | 토큰 | 200 학생 정보          | 토큰 없음·만료 401                            |
+| `POST /students/courses` 본문 `{"studentId"}`           | 토큰 | 200 들은 과목 (학기순) | 토큰 없음 401, 남의 학번 403, 없는 학생 404   |
+| `POST /students/job-analysis` 본문 `{"studentId"}`      | 토큰 | 200 역량·기업 분석     | 토큰 없음 401, 남의 학번 403, 데이터 없음 404 |
 
 - 학번은 주소에 넣지 않고 본문으로 보낸다 (문자열만, 숫자·빈 문자열은 422)
-- 데이터: `input/students_fake.json` (DB 없이 동작)
+- 데이터: DB `users`, `user_*` 표 (`python -m app.user_import`로 `input/students_fake.json`, `input/job_analysis_fake.json`을 적재)
+- 가상 학생의 초기 비밀번호는 `test1234` (DB에는 해시로만 저장)
+- 아이디가 없는 경우와 비밀번호가 틀린 경우는 같은 401 메시지로 응답한다
+- 토큰은 JWT(HS256), 기본 120분 유효 (`JWT_EXPIRE_MINUTES`). 만료되면 다시 로그인한다 (갱신 토큰 없음)
+- 토큰에는 학번만 들어 있다 (`sub`). 프론트는 로그인 응답을 `sessionStorage`에 저장하고, 401을 받으면 로그아웃시킨다
 
-응답 예시: `POST /students/login`
+응답 예시: `POST /students/login` (`GET /students/me`는 `accessToken`, `tokenType`, `expiresIn`을 뺀 같은 모양)
 
 ```json
 {
@@ -295,7 +305,10 @@
   "grade": 3,
   "semester": 1,
   "finishedAll": false,
-  "tracks": { "first": "모바일소프트웨어트랙", "second": "빅데이터트랙" }
+  "tracks": { "first": "모바일소프트웨어트랙", "second": "빅데이터트랙" },
+  "accessToken": "eyJhbGciOiJIUzI1NiIs...",
+  "tokenType": "bearer",
+  "expiresIn": 7200
 }
 ```
 
