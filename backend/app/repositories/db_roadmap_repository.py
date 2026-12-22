@@ -288,6 +288,12 @@ class DBRoadmapRepository:
         )
         return [r.name for r in rows]
 
+    def track_groups(self) -> dict[str, str]:
+        """트랙 코드 → 소속 이름 (tracks.department_id → departments.name, track_import가 CSV group을 넣음)"""
+        rows = self._all("SELECT t.code, d.name FROM tracks t JOIN departments d ON d.id = t.department_id "
+                         "WHERE t.code IS NOT NULL")
+        return {r.code: r.name for r in rows}
+
     def mark_job_processed(self, job_id: str) -> None:
         # 트랙 조합(job_track_matches)이 있으면 분석 끝남으로 보기 때문에 따로 쓸 것 없음
         logger.info("    [DB] 직업 %s 분석 끝남 (트랙 조합 저장으로 표시됨)", job_id)

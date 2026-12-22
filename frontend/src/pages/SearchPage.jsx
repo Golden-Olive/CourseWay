@@ -7,8 +7,8 @@ import { SearchCards } from '../features/search/components/SearchCards.jsx'
 const PanelIcon = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="3" /><path d="M9.5 4.5v15" /></svg>
 )
-const ClockIcon = () => (
-  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /></svg>
+const BulbIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4" /><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z" /></svg>
 )
 const SendIcon = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6" /></svg>
@@ -47,7 +47,7 @@ function Composer({ big, placeholder, onSend, autoFocus }) {
   )
 }
 
-function Answer({ a, onAsk, onRoadmap }) {
+function Answer({ a, onAsk, onRoadmap, onBuilt }) {
   return (
     <div className="ans">
       <div className="ans-av" role="img" aria-label="길부기" />
@@ -56,7 +56,7 @@ function Answer({ a, onAsk, onRoadmap }) {
           <p>
             {a.text.map((s, i) => (s.em ? <b key={i}>{s.t}</b> : <span key={i}>{s.t}</span>))}
           </p>
-          <SearchCards cards={a.cards} onRoadmap={onRoadmap} />
+          <SearchCards cards={a.cards} onRoadmap={onRoadmap} onBuilt={onBuilt} />
         </div>
         {a.followUps?.length > 0 && (
           <div className="follow">
@@ -94,20 +94,36 @@ export default function SearchPage({ user, seed, conversations, setConversations
 
   // 서버(POST /search)에 물어 답 하나를 채운다. 기다리는 동안에는 loading으로 "답을 찾는 중"을 보여 준다
   // - 대화마다 서버 context(이어 묻기 값, 예: "3학년은요?"의 직업)를 따로 저장한다
+  // - 물을 때의 context를 메시지에 남겨 둔다 (로드맵을 다 만든 뒤 같은 질문을 다시 물을 때 씀)
   async function fill(convId, index, q, context) {
-    updateMessage(convId, index, { loading: true })
+    updateMessage(convId, index, { loading: true, asked: context })
     const answer = await askSearch(q, context)
     updateMessage(convId, index, { answer, loading: false }, answer.context)
   }
 
+  // 만드는 중 카드가 로드맵을 다 만들면 같은 질문을 다시 물어 저장된 로드맵 답으로 바꾼다 → 바꿨으면 true
+  // - 다시 받은 답이 오류이거나 또 만드는 중이면 바꾸지 않는다 (카드가 "만들었어요"로 바뀜)
+  // - 대화의 이어 묻기 값(context)은 마지막 질문일 때만 새 답의 값으로 바꾼다
+  async function refresh(convId, index) {
+    const conv = conversations.find((c) => c.id === convId)
+    const m = conv?.messages[index]
+    if (!m) return false
+    const answer = await askSearch(m.question, m.asked ?? null)
+    if (answer.route === 'error' || answer.cards.some((c) => c.kind === 'building')) return false
+    updateMessage(convId, index, { answer }, index === conv.messages.length - 1 ? answer.context : undefined)
+    return true
+  }
+
   // 질문을 대화에 붙이고(대화가 없으면 새로 만든다), 서버 답이 오면 채운다. 이어서 물은 대화는 목록 맨 위로 올린다
   // 앞 답을 기다리는 동안에는 같은 대화에 새 질문을 받지 않는다 (이어 묻기 context가 꼬이지 않게)
-  function ask(q) {
-    if (active?.messages.some((m) => m.loading)) return
-    const conv = active ?? newConversation(q)
+  // fresh: 지금 대화에 붙이지 않고 새 대화로 묻는다 (추천 질문)
+  function ask(q, fresh = false) {
+    const cur = fresh ? null : active
+    if (cur?.messages.some((m) => m.loading)) return
+    const conv = cur ?? newConversation(q)
     const index = conv.messages.length
     setConversations((list) => [
-      { ...conv, group: '오늘', messages: [...conv.messages, { question: q, answer: null, loading: true }] },
+      { ...conv, group: '오늘', messages: [...conv.messages, { question: q, answer: null, loading: true, asked: conv.context ?? null }] },
       ...list.filter((c) => c.id !== conv.id),
     ])
     if (conv.id !== activeId) pushNav({ chat: conv.id }) // 새 대화는 기록 한 칸
@@ -117,8 +133,11 @@ export default function SearchPage({ user, seed, conversations, setConversations
   }
 
   // 대화를 다시 연다: 기록만 보여 주고 서버에 새로 묻지 않는다 (이어서 물으려면 아래 입력창 사용)
+  // 추천 질문은 열 기록이 없으므로 새 대화로 바로 묻는다
   function openConversation(id) {
     if (id !== activeId) pushNav({ chat: id })
+    const picked = conversations.find((c) => c.id === id)
+    if (picked?.suggested) return ask(picked.title, true)
     setActiveId(id)
     setOpen(true)
   }
@@ -204,7 +223,7 @@ export default function SearchPage({ user, seed, conversations, setConversations
                     <div className="ans-bubble typing" aria-label="답변을 찾는 중"><i /><i /><i /></div>
                   </div>
                 ) : m.answer ? (
-                  <Answer a={m.answer} onAsk={ask} onRoadmap={onRoadmap} />
+                  <Answer a={m.answer} onAsk={ask} onRoadmap={onRoadmap} onBuilt={() => refresh(active.id, i)} />
                 ) : (
                   <div className="ans">
                     <div className="ans-av" aria-hidden="true" />
@@ -230,10 +249,11 @@ export default function SearchPage({ user, seed, conversations, setConversations
           </h2>
           <p>과목, 트랙, 직업, 졸업 학점까지 길부기가 찾아 드릴게요</p>
           <Composer big autoFocus placeholder="예) 웹 개발자가 되고 싶은데, 2학년 때 어떤 과목을 들으면 좋을까?" onSend={ask} />
-          {conversations.length > 0 && (
-            <div className="s-recent" aria-label="최근 대화">
-              <ClockIcon />
-              {conversations.slice(0, 3).map((c) => (
+          {/* 추천 질문 (mocks/searchAnswers.json): 누르면 새 대화로 바로 묻는다 */}
+          {conversations.some((c) => c.suggested) && (
+            <div className="s-recent" aria-label="추천 질문">
+              <BulbIcon />
+              {conversations.filter((c) => c.suggested).slice(0, 3).map((c) => (
                 // 짧은 제목은 그대로 두고, 입력창 폭을 넘치면 긴 제목만 줄여서 ... 으로 생략한다
                 <button key={c.id} style={{ flexShrink: c.title.length > 16 ? 1 : 0 }} onClick={() => openConversation(c.id)} title={c.title}>{c.title}</button>
               ))}

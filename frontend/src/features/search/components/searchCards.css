@@ -47,3 +47,23 @@
 .sc-variant-head b { font-size: 1.25rem; color: #0b2a6b; }
 .sc-variant-head small { font-size: 1rem; color: #8a95aa; }
 .sc-variant-head + .sc-info { margin-top: 0.5rem; }
+
+/* 로드맵 만드는 중 카드 */
+.sc-building { margin-top: 1rem; display: flex; align-items: center; gap: 0.8333rem; flex-wrap: wrap; padding: 1.1667rem 1.3333rem; background: #fff; border-radius: 1rem; font-size: 1.1667rem; color: #26304a; }
+.sc-building p { margin: 0; line-height: 1.5; }
+.sc-building button { margin-left: auto; padding: 0.4167rem 1rem; border: 0; border-radius: 99rem; background: var(--blue); color: #fff; font-size: 1.0833rem; font-weight: 700; cursor: pointer; }
+.sc-dots { display: inline-flex; gap: 0.3333rem; }
+.sc-dots i { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--blue); animation: sc-dot 1.2s infinite ease-in-out; }
+.sc-dots i:nth-child(2) { animation-delay: 0.2s; }
+.sc-dots i:nth-child(3) { animation-delay: 0.4s; }
+@keyframes sc-dot { 0%, 80%, 100% { opacity: 0.25; transform: scale(0.8); } 40% { opacity: 1; transform: scale(1); } }
+.sc-build-tracks { margin-top: 0.6667rem; }
+
+/* 비교과 목록 카드 */
+.sc-progs { margin-top: 1rem; padding: 1.1667rem 1.3333rem; background: #fff; border-radius: 1rem; }
+.sc-prog-label { display: block; margin-bottom: 0.5rem; font-size: 1.1667rem; color: #0b2a6b; }
+.sc-progs ul { list-style: none; display: grid; gap: 0.6667rem; }
+.sc-progs li { display: flex; flex-direction: column; gap: 0.1667rem; }
+.sc-progs a, .sc-progs span { font-size: 1.1667rem; font-weight: 600; color: var(--ink); text-decoration: none; }
+.sc-progs a:hover { color: var(--blue); text-decoration: underline; }
+.sc-progs small { font-size: 1rem; color: #8a95aa; }

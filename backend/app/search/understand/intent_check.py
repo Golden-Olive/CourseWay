@@ -55,7 +55,7 @@ MIN_COURSE_KEY = 3   # 질문 속 과목 이름으로 볼 최소 글자 수 (공
 COMPARE_WORDS = ("차이", "비교", "왜", "vs", "뭐가 더", "장단점")
 SLOT_INTENTS = {Intent.SEMESTER_COURSES, Intent.ROADMAP, Intent.TRACK_COURSES, Intent.COURSE_INFO,
                 Intent.JOB_INFO, Intent.DUTY_INFO}
-TRUSTED_OPEN = {Intent.JOB_FINDER, Intent.SCHOOL_INFO}
+TRUSTED_OPEN = {Intent.JOB_FINDER, Intent.SCHOOL_INFO, Intent.EXTRACURRICULAR}
 
 # ----------------------------------------------------------------------
 # 종류별 예시 질문 (채점 질문 tests/search_eval/cases.py와 겹치면 안 됨 → check_offline이 확인)
@@ -107,6 +107,12 @@ INTENT_EXAMPLES: dict[Intent, list[str]] = {
         "네트워크엔지니어링 직무는 어떤 직업이랑 연결돼?", "UI/UX엔지니어링 직무 배우는 것",
         "정보기술기획 직무 설명", "보안엔지니어링 직무 능력단위",
     ],
+    Intent.EXTRACURRICULAR: [
+        "취업 준비에 도움 되는 비교과 프로그램", "지금 모집 중인 비교과 알려줘", "비교과 포인트 높은 프로그램 뭐 있어?",
+        "인공지능 개발자한테 좋은 비교과", "개발 역량 키우는 비교과 추천", "이번 달 마감하는 비교과",
+        "의사소통 능력 기르는 비교과 있어?", "SW 개발자 준비하면서 참여할 만한 프로그램", "비교과 뭐 들으면 좋아?",
+        "리더십 키우는 학교 프로그램",
+    ],
     Intent.SCHOOL_INFO: [
         "졸업 요건이 뭐야?", "전과 신청은 언제 해?", "장학금 기준 알려줘", "계절학기 몇 학점까지 들을 수 있어?",
         "부전공 하려면 어떻게 해?", "수강신청 기간 언제야?", "재수강 규정 알려줘", "학점 포기 제도 있어?",
@@ -130,6 +136,7 @@ INTENT_DESC = {
     Intent.JOB_FINDER: "하고 싶은 일·관심사에 맞는 직업 찾기",
     Intent.JOB_INFO: "특정 직업이 하는 일, 필요한 직무·역량",
     Intent.DUTY_INFO: "NCS 직무(세분류)의 내용, 배우는 것, 관련 과목·직업",
+    Intent.EXTRACURRICULAR: "비교과 프로그램 추천·찾기 (직업에 도움 되는 것, 신청 가능한 것, 포인트)",
     Intent.SCHOOL_INFO: "학교 제도·규정 (졸업 학점, 복수전공, 휴학, 장학금 등)",
     Intent.KNOWLEDGE: "그 밖의 개념·비교·진로 설명",
 }

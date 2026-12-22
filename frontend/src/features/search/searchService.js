@@ -35,7 +35,8 @@ export function newConversation(question) {
   return { id: `c${Date.now()}`, group: '오늘', title: question, context: null, messages: [] }
 }
 
-// 샘플 대화: 데모 질문은 정해진 답을 넣고, 나머지는 답을 비워 둔다 (대화를 열 때 서버에 물어 채운다)
+// 추천 질문 (mocks/searchAnswers.json conversations): 시작 화면과 왼쪽 목록의 '추천 질문'에 보인다
+// - suggested: 누르면 저장된 답을 여는 대신 새 대화로 서버에 바로 묻는다 (SearchPage.openConversation)
 export const SAMPLE_CONVERSATIONS = data.conversations.map((c) => ({
   ...c,
   title: c.messages[0].question,

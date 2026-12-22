@@ -81,7 +81,8 @@ export function toCatalog(road, jobSets) {
   return LABELS.map((label) =>
     (road.semesters.find((s) => s.semester === label)?.courses ?? []).map((c) => {
       const kinds = kindsOf(c, road.tracks, mine.get(c.code))
-      return { code: c.code, name: c.name, credits: c.credit, kinds, required: kinds.some((k) => REQUIRED.has(k.type)), units: units.get(c.code) ?? [] }
+      // description: 과목 설명(서버 input/courses.json의 강의계획서 개요). 학기 상세의 '과목 설명'에 쓴다
+      return { code: c.code, name: c.name, credits: c.credit, kinds, description: c.description ?? '', required: kinds.some((k) => REQUIRED.has(k.type)), units: units.get(c.code) ?? [] }
     }),
   )
 }

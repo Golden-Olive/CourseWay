@@ -106,6 +106,9 @@ class GraphRepository(Protocol):
     def duties_of_required_units(self, job_name: str) -> list[tuple[str, str]]:
         """직업이 요구하는 능력단위가 속한 직무 목록 (직업 -REQUIRES-> 능력단위 <-INCLUDES- 직무)"""
 
+    def jobs_of_duty(self, duty_code: str) -> list[str]:
+        """직무 → 직업 이름 (직업 -IN_SEGMENT-> 직무, 또는 직업이 요구하는 능력단위가 이 직무에 속함) — 위 두 함수의 반대 방향"""
+
     def units_of_duty(self, duty_code: str) -> list[str]:
         """직무에 속한 능력단위 이름 목록 (INCLUDES)"""
 
@@ -210,6 +213,14 @@ class InMemoryGraphRepository:
         return self._as_duties(
             e.src for u in units for e in self._in.get(u, []) if e.rel == Rel.INCLUDES
         )
+
+    def jobs_of_duty(self, duty_code: str) -> list[str]:
+        nid = self._duty_ids.get(duty_code)
+        if not nid:
+            return []
+        direct = {e.src for e in self._in.get(nid, []) if e.rel == Rel.IN_SEGMENT}
+        by_unit = {e.src for u in self._unit_ids_of_duty(duty_code) for e in self._in.get(u, []) if e.rel == Rel.REQUIRES}
+        return sorted({self.nodes[j].name for j in direct | by_unit if j in self.nodes})
 
     def _unit_ids_of_duty(self, duty_code: str) -> list[str]:
         nid = self._duty_ids.get(duty_code)

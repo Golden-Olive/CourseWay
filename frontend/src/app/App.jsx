@@ -90,6 +90,17 @@ export default function App() {
     setPage('search')
   }
 
+  // 검색 카드의 '상상로드에서 전체 보기': 카드의 직업을 고른 상태로 상상로드를 연다
+  // - 트랙 세트는 정하지 않음 → 상상로드가 1위 세트로 열고, 같은 직업을 이미 보고 있었으면 그 계획을 그대로 둔다
+  // - 로드맵이 아직 없으면 상상로드 화면이 분석·로드맵 만들기를 이어서 한다 (서버가 같은 작업은 한 번만 함)
+  function openRoadmapFor(job) {
+    if (!job?.code) return handleRoadmap()
+    setStarting(false)
+    setPicked({ jobId: job.code, set: null })
+    setRoadKey((k) => k + 1)
+    setPage('roadmap')
+  }
+
   function handleGuide() {
     setPage('guide')
   }
@@ -123,7 +134,7 @@ export default function App() {
           <JobAnalysisPage key={user?.studentId ?? 'guest'} user={user} />
         </Suspense>
       ) : page === 'search' ? (
-        <SearchPage key={search.key} user={user} seed={search.seed} conversations={conversations} setConversations={setConversations} onRoadmap={handleRoadmap} />
+        <SearchPage key={search.key} user={user} seed={search.seed} conversations={conversations} setConversations={setConversations} onRoadmap={openRoadmapFor} />
       ) : page === 'roadmap' ? (
         <RoadmapPage key={`${user?.studentId ?? 'guest'}-${roadKey}`} user={user} picked={picked} starting={starting} onNeedStart={() => setStarting(true)} />
       ) : (

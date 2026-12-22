@@ -12,7 +12,7 @@ from .answer.writer import AnswerWriter
 from .cache import CachedSearchService
 from .handlers import (
     CourseInfoHandler, DutyInfoHandler, GeneralKnowledgeHandler, JobFinderHandler, JobInfoHandler, EvidenceSource,
-    KnowledgeHandler, RoadmapHandler,
+    ExtracurricularHandler, KnowledgeHandler, RoadmapHandler,
     SchoolInfoHandler, SemesterCoursesHandler, TrackCoursesHandler,
 )
 from .models import Intent
@@ -35,7 +35,9 @@ def build_search_service(
     cache_size: int = 200,
     embedder: Embedder | None = None,
     index: SearchIndex | None = None,
+    extracurricular=None,
 ) -> CachedSearchService:
+    """extracurricular: 비교과 추천 서비스 (app.competency, 없으면 비교과 질문은 CRAG·일반 지식으로 넘어감)"""
     if embedder is not None and index is not None and (embedder.model, embedder.dimensions) != (index.model, index.dimensions):
         logger.warning("    [검색] 색인(%s, %d차원)과 임베딩 설정(%s, %d차원)이 달라 임베딩 검색은 끔 → python -m app.search.index_build 다시 실행",
                        index.model, index.dimensions, embedder.model, embedder.dimensions)
@@ -50,6 +52,7 @@ def build_search_service(
         Intent.JOB_FINDER: JobFinderHandler(sources, llm),
         Intent.JOB_INFO: JobInfoHandler(sources),
         Intent.DUTY_INFO: DutyInfoHandler(sources),
+        Intent.EXTRACURRICULAR: ExtracurricularHandler(sources, extracurricular),
     }
     general = GeneralKnowledgeHandler()                           # 모두 못 찾으면 AI 일반 지식 (맨 끝)
     router = HandlerRouter(build_routes(db, KnowledgeHandler(pipeline_factory), SchoolInfoHandler(web), general))

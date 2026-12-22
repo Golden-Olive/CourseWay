@@ -4,6 +4,8 @@
 - ready       : 분석 끝남 → 로드맵 바로 반환
 - processing  : 지금 분석 중 → 화면은 "분석 중" 표시
 - failed      : 마지막 분석이 실패함 (다시 요청하면 다시 시도)
+                오류 없이 끝났는데 저장된 결과(트랙 세트)가 없어도 실패 (예: 직무를 0개 찾음)
+                → not_started로 남으면 화면이 분석 끝을 못 알아채고 계속 기다림
 - not_started : 아직 분석 요청이 없었음
 """
 import logging
@@ -14,6 +16,7 @@ from app.domain.models import Job
 from app.repositories.roadmap_repository import RoadmapRepository
 
 logger = logging.getLogger(__name__)
+NO_RESULT = "이 직업과 이어지는 직무·트랙을 찾지 못했습니다 (지식그래프에 이 직업 정보가 없을 수 있음)"
 
 
 class RoadmapBuildService:
@@ -68,6 +71,9 @@ class RoadmapBuildService:
             report = self._builder.ensure(job)
             if not report.done:
                 self._errors[job.id] = f"실패한 과목: {', '.join(report.failed)}"
+            elif not self._repo.is_job_processed(job.id):
+                logger.warning("[실시간 분석] %s: 끝났지만 저장된 결과 없음 → 실패로 표시", job.name)
+                self._errors[job.id] = NO_RESULT
         except Exception as e:
             logger.warning("[실시간 분석] %s 실패: %s", job.name, e)
             self._errors[job.id] = str(e)

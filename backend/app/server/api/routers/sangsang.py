@@ -26,12 +26,13 @@ from app.repositories.course_catalog import CourseCatalog
 from ..deps import get_build_service, get_course_catalog_or_none, get_repository, get_sangsang_service
 from ..schemas.roadmap import BuildStatusResponse
 from ..schemas.sangsang import (CourseDutyOut, EvidenceOut, JobMatchOut, JobSetsResponse, DutyOut, RoadmapCourseOut,
-                                RoadmapSemesterOut, SetRoadmapResponse, TrackJobsResponse, TrackRef, TrackSetOut,
-                                TracksResponse)
+                                RoadmapSemesterOut, SetRoadmapResponse, TrackJobsResponse, TrackOptionOut, TrackRef,
+                                TrackSetOut, TracksResponse)
 from .roadmap import STATUS_DETAIL
 
 router = APIRouter(prefix="/sangsang", tags=["sangsang"])
 ANALYZING = {202: {"model": BuildStatusResponse, "description": "직업 분석 중 (status로 확인 후 다시 요청)"}}
+UNKNOWN_GROUP = "미분류"   # 소속을 모르는 트랙·학과 (화면은 "기타"로 표시)
 
 
 # ----------------------------------------------------------------------
@@ -112,11 +113,19 @@ def _ratio(score: float, top: float) -> float:
 # 트랙으로 시작 1: 고를 수 있는 트랙·학과
 #   GET /sangsang/tracks
 # ======================================================================
+#   - 목록(어떤 트랙·학과를 고를 수 있나)은 지금처럼 상상로드 서비스, 소속(group)은 DB에서 트랙 코드로 찾음
+#   - DB에 없는 코드는 빼지 않고 group "미분류"
 @router.get("/tracks", response_model=TracksResponse)
-def get_tracks(service: SangsangRoadService = Depends(get_sangsang_service)):
+def get_tracks(service: SangsangRoadService = Depends(get_sangsang_service),
+               repo: RoadmapRepository = Depends(get_repository)):
     tracks, departments = service.track_options()
-    return TracksResponse(tracks=[TrackRef(code=c, name=n) for c, n in tracks],
-                          departments=[TrackRef(code=c, name=n) for c, n in departments])
+    get_groups = getattr(repo, "track_groups", None)
+    groups = get_groups() if get_groups else {}
+
+    def out(items):
+        return [TrackOptionOut(code=c, name=n, group=groups.get(c) or UNKNOWN_GROUP) for c, n in items]
+
+    return TracksResponse(tracks=out(tracks), departments=out(departments))
 
 
 # ======================================================================

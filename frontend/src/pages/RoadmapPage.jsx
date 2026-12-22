@@ -58,10 +58,12 @@ const LEGEND = [
 ]
 
 // 과목 나열 순서(KIND_RANK): 전필(전기 포함) → 전선 → 교필 → 그 밖. 트랙마다 다르면 가장 앞선 구분을 따른다.
-
 // 시작 모달에서 고른 직업·트랙 세트를 저장된 계획에 반영한다. 로드맵 과목은 (직업, 세트)마다 다르므로 바뀌면 다시 전체 선택부터.
+// set이 없으면(검색에서 직업만 골라 옴) 같은 직업을 보던 계획은 그대로 두고(via만 갱신), 다른 직업이면 1위 세트로 새로 시작한다
 const withPicked = (plan, { jobId, set, via }) =>
-  jobId === plan.jobId && set === plan.set ? { ...plan, via } : { ...plan, jobId, set, via, selected: [], custom: false }
+  jobId === plan.jobId && (set == null || set === plan.set)
+    ? { ...plan, via }
+    : { ...plan, jobId, set, via, selected: [], custom: false }
 
 // 상상로드를 받는 동안·받지 못했을 때의 안내 문구
 const NOTICE = {
@@ -357,7 +359,7 @@ export default function RoadmapPage({ user, picked, starting = false, onNeedStar
     (s < current
       ? completed.filter((c) => c.semester === LABELS[s]).map((c) => {
           const road = courseByName.get(c.name)
-          return { name: c.name, credits: c.credits, kinds: road?.kinds.length ? road.kinds : kindsFromCategory(c.category), units: unitsByCode.get(c.code) ?? [] }
+          return { name: c.name, credits: c.credits, kinds: road?.kinds.length ? road.kinds : kindsFromCategory(c.category), description: road?.description ?? '', units: unitsByCode.get(c.code) ?? [] }
         })
       : catalog[s]
     ).slice().sort(byKind)
