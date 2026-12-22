@@ -14,6 +14,7 @@ from fastapi.testclient import TestClient
 from app.main import app
 from app.repositories.job_analysis_repository import JsonJobAnalysisRepository
 from app.server.api import deps
+from tests.auth_helpers import auth_header, patch_jwt_env
 
 
 def _company(company_id, **extra):
@@ -74,6 +75,7 @@ class JsonJobAnalysisRepositoryTest(JobAnalysisTestBase):
 class JobAnalysisApiTest(JobAnalysisTestBase):
     def setUp(self):
         super().setUp()
+        patch_jwt_env(self)
         app.dependency_overrides[deps.get_job_analysis_repository] = lambda: self.repo
         self.client = TestClient(app)
 
@@ -81,8 +83,9 @@ class JobAnalysisApiTest(JobAnalysisTestBase):
         app.dependency_overrides.clear()
         super().tearDown()
 
-    def _post(self, json=None):
-        return self.client.post("/students/job-analysis", json=json)
+    def _post(self, json=None, as_student="2471001"):
+        headers = auth_header(as_student) if as_student else {}
+        return self.client.post("/students/job-analysis", json=json, headers=headers)
 
     def test_ok(self):
         r = self._post({"studentId": "2471001"})
@@ -109,9 +112,15 @@ class JobAnalysisApiTest(JobAnalysisTestBase):
         self.assertEqual(second["nextSteps"], ["코딩테스트 대비"])
 
     def test_unknown_student_404(self):
-        r = self._post({"studentId": "9999999"})
+        r = self._post({"studentId": "9999999"}, as_student="9999999")
         self.assertEqual(r.status_code, 404)
         self.assertEqual(r.json()["detail"], "직무분석 데이터를 찾을 수 없습니다: 9999999")
+
+    def test_no_token_401(self):
+        self.assertEqual(self._post({"studentId": "2471001"}, as_student=None).status_code, 401)
+
+    def test_other_student_403(self):
+        self.assertEqual(self._post({"studentId": "2471001"}, as_student="2471002").status_code, 403)
 
     def test_bad_body_422(self):
         self.assertEqual(self._post({}).status_code, 422)                      # studentId 없음
@@ -120,29 +129,25 @@ class JobAnalysisApiTest(JobAnalysisTestBase):
         self.assertEqual(self._post().status_code, 422)                        # 본문 자체 없음
 
 
-class JobAnalysisFileErrorTest(JobAnalysisTestBase):
-    """실제 의존성(deps)을 그대로 쓰고 파일 경로만 바꿔서 확인"""
+class JobAnalysisDbConfigErrorTest(JobAnalysisTestBase):
+    """실제 의존성(deps)을 그대로 쓰고 DB 접속 정보만 없다고 가정"""
 
     def setUp(self):
         super().setUp()
+        patch_jwt_env(self)
         deps._job_analysis_repository.cache_clear()
+        deps._db_engine.cache_clear()
         self.client = TestClient(app)
 
     def tearDown(self):
         deps._job_analysis_repository.cache_clear()
+        deps._db_engine.cache_clear()
         super().tearDown()
 
-    def _status_with(self, path):
-        with patch.object(deps, "JOB_ANALYSIS_JSON", path):
-            return self.client.post("/students/job-analysis", json={"studentId": "2471001"}).status_code
-
-    def test_missing_file_503(self):
-        self.assertEqual(self._status_with(self.dir / "none.json"), 503)
-
-    def test_broken_file_503(self):
-        broken = self.dir / "broken.json"
-        broken.write_text("{", encoding="utf-8")
-        self.assertEqual(self._status_with(broken), 503)
+    def test_missing_db_config_503(self):
+        with patch("app.repositories.roadmap_repository.create_db_engine", side_effect=RuntimeError("DB 없음")):
+            r = self.client.post("/students/job-analysis", json={"studentId": "2471001"}, headers=auth_header("2471001"))
+        self.assertEqual(r.status_code, 503)
 
 
 if __name__ == "__main__":

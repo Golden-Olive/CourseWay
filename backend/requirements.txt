@@ -5,6 +5,7 @@ ddgs
 httpx
 SQLAlchemy
 PyMySQL[rsa]
+PyJWT
 openai
 numpy
 tiktoken

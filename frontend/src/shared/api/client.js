@@ -1,4 +1,7 @@
 // 서버(FastAPI) 호출 공통 함수. 개발 중에는 vite.config.js의 proxy가 /api 요청을 http://localhost:8000 으로 넘긴다.
+// 로그인했으면 모든 요청에 Authorization: Bearer <토큰>을 붙이고, 401이 오면 로그인 정보를 지운다 (AUTH_EXPIRED_EVENT)
+import { accessToken, expireSession, withAuth } from './session.js'
+
 const BASE = import.meta.env.VITE_API_BASE ?? ''
 const TIMEOUT_MS = 4000
 
@@ -29,8 +32,10 @@ async function request(url, init, timeout = TIMEOUT_MS) {
   const ctrl = new AbortController()
   const timer = setTimeout(() => ctrl.abort(), timeout)
   try {
-    const res = await fetch(`${BASE}${url}`, { ...init, signal: ctrl.signal })
+    const token = accessToken()
+    const res = await fetch(`${BASE}${url}`, { ...init, headers: withAuth(init.headers, token), signal: ctrl.signal })
     if (!res.ok) {
+      if (res.status === 401) expireSession(token)   // 토큰 없이 보낸 요청(로그인 실패 등)은 아무것도 안 함
       const body = await res.json().catch(() => null)
       throw new ApiError(body?.detail ?? `HTTP ${res.status}`, res.status)
     }
