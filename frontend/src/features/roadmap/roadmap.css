@@ -887,8 +887,7 @@ button.course:hover .ck { border-color: #aab3c3; }
 
 /* ---- 12-21 수정3: 과목 박스 오른쪽 끝 = 학점 글자 끝 = PDF 저장 글자 끝 ---- */
 /* 스크롤바가 자리를 차지해 박스가 좁아지지 않게 숨기고(휠 스크롤은 됨), 좌우 여백을 없앤다 */
-.rm-left .semesters.plan-b > .sem ul { margin-inline: 0; padding-inline: 0; scrollbar-width: none; }
-.rm-left .semesters.plan-b > .sem ul::-webkit-scrollbar { display: none; }
+.rm-left .semesters.plan-b > .sem ul { margin-inline: 0; padding-inline: 0; }
 .rm-left .semesters.plan-b > .sem header { padding-right: 0; }
 .rm-hellorow .save-img { margin-right: 1.4167rem; }
 
@@ -919,3 +918,11 @@ button.course:hover .ck { border-color: #aab3c3; }
 /* 이수구분 강조: 선택 여부(.on)와 상관없이 같은 색으로 칠한다 (선택 해제한 과목, 비로그인 포함) */
 .rm-left .semesters.plan-b.focusing li.hit > .course.course,
 .rm-left .semesters.plan-b.focusing li.hit > button.course:not(.on) { background: color-mix(in srgb, var(--k) 12%, #fff); border-color: transparent; border-style: solid; color: var(--ink); font-weight: 600; box-shadow: none; }
+
+/* 학기 과목 목록 스크롤바: 평소엔 안 보이고 마우스를 올렸을 때만 보인다.
+   스크롤바 자리(gutter)를 늘 잡아 두어서 박스 폭은 바뀌지 않고, 스크롤바 오른쪽 끝 = 학기 카드 오른쪽 끝(학점 글자 끝) */
+.rm-left .semesters.plan-b > .sem ul { margin-right: 0; padding-right: 0.5rem; scrollbar-width: thin; scrollbar-gutter: stable; scrollbar-color: transparent transparent; }
+.rm-left .semesters.plan-b > .sem ul:hover { scrollbar-color: #c5cddc transparent; }
+/* "N학점" 글자와 PDF 버튼 글자의 오른쪽 끝을 과목 박스 오른쪽 끝에 맞춘다 (박스 오른쪽 = 스크롤바 자리 + 여백만큼 안쪽) */
+.rm-left .semesters.plan-b > .sem header { padding-right: 1.3333rem; }
+.rm-hellorow .save-img { margin-right: 2.75rem; }
