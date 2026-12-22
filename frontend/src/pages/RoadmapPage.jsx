@@ -703,7 +703,7 @@ export default function RoadmapPage({ user, picked, starting = false, onNeedStar
         <ChangeSidebar
           open={changing}
           onToggle={setChanging}
-          startTab={plan.via === 'track' ? 'jobs' : 'tracks'}
+          kind={plan.via === 'track' ? 'jobs' : 'tracks'}
           jobId={plan.jobId}
           jobName={job.name}
           set={api?.road?.set ?? plan.set ?? null}

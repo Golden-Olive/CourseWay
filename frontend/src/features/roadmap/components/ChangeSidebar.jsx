@@ -5,29 +5,28 @@ import ScoreBar from './start/ScoreBar.jsx'
 // 상상로드 왼쪽에서 열리는 '로드맵 변경' 사이드바. 화면을 떠나지 않고 트랙 조합이나 직업을 바꾼다.
 //   트랙 조합 탭: 지금 직업의 추천 세트 (이미 받아 둔 jobSets를 그대로 쓴다)
 //   직업 탭: 지금 세트의 추천 직업 (GET /sangsang/track/jobs, 탭을 처음 열 때만 요청)
-//   startTab: 처음 열 때 보일 탭. 직업으로 시작했으면 'tracks', 트랙으로 시작했으면 'jobs'
+//   kind: 무엇을 고르는 사이드바인지. 직업으로 시작했으면 'tracks'(추천 트랙 조합), 트랙으로 시작했으면 'jobs'(추천 직업)
 //   onApply({ set }) 또는 onApply({ jobId }): 아래 버튼을 눌러 바꿀 때, onRestart: 처음부터 새로 만들기
-const TABS = [['tracks', '트랙 조합'], ['jobs', '직업']]
 const TIP_EDGE = 120 // 말풍선이 화면 위아래에 붙지 않게 두는 여백(px)
 
-export default function ChangeSidebar({ open, onToggle, startTab = 'tracks', jobId, jobName, set, setName, sets, onApply, onRestart }) {
-  const [tab, setTab] = useState(startTab)
+export default function ChangeSidebar({ open, onToggle, kind = 'tracks', jobId, jobName, set, setName, sets, onApply, onRestart }) {
   const [pick, setPick] = useState(null) // 고른 카드. null이면 지금 적용된 것
   const [jobs, setJobs] = useState(null) // 직업 탭 { list, failed }
   const [tip, setTip] = useState(null) // 말풍선 { text, top }
 
-  // 닫으면 고른 것과 탭을 처음 상태로 되돌린다
+  // 닫으면 고른 것을 처음 상태로 되돌린다
   useEffect(() => {
     if (open) return
     setPick(null)
     setTip(null)
-    setTab(startTab)
-  }, [open, startTab])
+  }, [open])
   useEffect(() => setJobs(null), [set]) // 세트가 바뀌면 추천 직업을 다시 받는다
 
-  // 직업 탭을 처음 열 때만 추천 직업을 받아 온다 (같은 세트의 요청은 recommendApi가 기억한다)
+  const onTracks = kind === 'tracks'
+
+  // 추천 직업을 고르는 사이드바면 처음 열 때만 받아 온다 (같은 세트의 요청은 recommendApi가 기억한다)
   useEffect(() => {
-    if (!open || tab !== 'jobs' || jobs || !set) return
+    if (!open || onTracks || jobs || !set) return
     let alive = true
     getJobMatches(set)
       .then((list) => alive && setJobs({ list, failed: false }))
@@ -38,7 +37,7 @@ export default function ChangeSidebar({ open, onToggle, startTab = 'tracks', job
     return () => {
       alive = false
     }
-  }, [open, tab, jobs, set])
+  }, [open, onTracks, jobs, set])
 
   useEffect(() => {
     if (!open) return
@@ -47,7 +46,6 @@ export default function ChangeSidebar({ open, onToggle, startTab = 'tracks', job
     return () => window.removeEventListener('keydown', onKey)
   }, [open, onToggle])
 
-  const onTracks = tab === 'tracks'
   const cards = onTracks
     ? (sets ?? []).map((s) => ({
         id: s.set,
@@ -70,12 +68,6 @@ export default function ChangeSidebar({ open, onToggle, startTab = 'tracks', job
     const r = el.getBoundingClientRect()
     setTip({ text: card.reason, top: Math.min(Math.max((r.top + r.bottom) / 2, TIP_EDGE), window.innerHeight - TIP_EDGE) })
   }
-  const toTab = (k) => {
-    setTab(k)
-    setPick(null)
-    setTip(null)
-  }
-
   return (
     <>
       {open && <div className="cs-dim" onMouseDown={() => onToggle(false)} />}
@@ -88,13 +80,6 @@ export default function ChangeSidebar({ open, onToggle, startTab = 'tracks', job
         <div className="cs-in" aria-hidden={!open} {...(open ? {} : { inert: '' })}>
           <div className="cs-top">
             <h2>로드맵 변경</h2>
-            <div className="cs-seg" role="tablist">
-              {TABS.map(([key, label]) => (
-                <button key={key} type="button" role="tab" aria-selected={tab === key} className={tab === key ? 'on' : undefined} onClick={() => toTab(key)}>
-                  {label}
-                </button>
-              ))}
-            </div>
           </div>
 
           <p className="cs-base">

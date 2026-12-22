@@ -12,17 +12,13 @@
 .cs:not(.open) .cs-tab svg { transform: scaleX(-1); }
 .cs-tab:hover { color: var(--blue); border-color: var(--blue); }
 
-/* 제목과 두 쪽 탭을 한 줄에 둔다 (닫기는 오른쪽 손잡이가 겸한다) */
-.cs-top { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 0.8333rem; padding: 1.5rem 1.6667rem 0; }
+/* 제목만 둔다 (닫기는 오른쪽 손잡이가 겸한다) */
+.cs-top { flex: none; display: flex; align-items: center; padding: 1.5rem 1.6667rem 0; }
 .cs-top h2 { font-size: 1.6667rem; line-height: 3rem; font-weight: 700; color: #111827; }
 .cs-x { width: 2.3333rem; height: 2.3333rem; display: grid; place-items: center; border-radius: 50%; color: #475569; }
 .cs-x:hover { background: #eef1f7; }
 .cs-x svg { width: 1.3333rem; height: 1.3333rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
 
-/* 두 쪽 탭 */
-.cs-seg { flex: none; width: 12rem; height: 3rem; display: grid; grid-template-columns: 1fr 1fr; padding: 0.4167rem; border-radius: 0.6667rem; background: #f1f5f9; }
-.cs-seg button { border-radius: 0.5rem; font-size: 1.0833rem; font-weight: 600; color: #64748b; transition: background-color 150ms ease, color 150ms ease; }
-.cs-seg button.on { background: #fff; color: var(--blue); font-weight: 700; }
 
 /* 지금 기준이 되는 직업(또는 트랙 조합) */
 .cs-base { flex: none; display: flex; align-items: baseline; justify-content: space-between; gap: 0.8333rem; margin: 1.3333rem 1.6667rem 0; padding-bottom: 1.1667rem; border-bottom: 1px solid #eef1f7; }
@@ -77,6 +73,6 @@
 .cs-new:hover { color: var(--blue); text-decoration: underline; text-underline-offset: 0.25rem; }
 
 @media (prefers-reduced-motion: reduce) {
-  .cs, .cs-tab svg, .cs-seg button, .cs-card, .cs-go { transition: none; }
+  .cs, .cs-tab svg, .cs-card, .cs-go { transition: none; }
   .cs-dim, .cs-tip { animation: none; }
 }
