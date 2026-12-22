@@ -1,0 +1,75 @@
+/* 상상로드 시작 모달: 진입 화면, 트랙 선택 안내, 추천 결과 캐러셀 (1rem = 12px, 1440px 화면 기준. 공통 프레임은 base.css의 .modal-frame) */
+
+/* 진입 화면 */
+.entry { padding-top: 2.8333rem; display: flex; flex-direction: column; align-items: center; }
+.entry h2 { font-size: 2.5rem; line-height: 3.3333rem; font-weight: 800; color: #0f172a; }
+.entry-list { margin-top: 3.0833rem; display: grid; grid-template-columns: 26.6667rem 26.6667rem; gap: 2rem; }
+.entry-card { position: relative; height: 8.6667rem; padding: 0 2rem; border: 1px solid #d1d5db; border-radius: 0.6667rem; background: #fff; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 0.5rem; text-align: left; transition: border-color .2s, box-shadow .2s; }
+.entry-card.main { border-color: #0f5be8; }
+.entry-card:hover { border-color: #0f5be8; box-shadow: 0 0.5rem 1.5rem rgba(15, 91, 232, .12); }
+.entry-card b { font-size: 1.6667rem; font-weight: 700; color: #475569; }
+.entry-card.main b { color: #0f172a; }
+.entry-card span { font-size: 1.0833rem; color: #64748b; }
+.entry-card em { position: absolute; top: 2.25rem; right: 2rem; padding: 0.3333rem 1rem; border-radius: 1rem; background: #0f5be8; color: #fff; font-size: 1rem; font-weight: 700; font-style: normal; }
+
+/* 트랙 선택: 고른 트랙 표시와 3번째 트랙 안내 */
+.jp-path .picked { display: flex; align-items: center; gap: 0.6667rem; }
+.jp-path .hint { color: #a3abbb; }
+/* 고른 트랙이 들어 있는 구분: 지금 펼친 구분(.on)보다 옅게 */
+.jp-col li.has-picked { background: #f5f8ff; color: #0f5be8; }
+.jp-col li.has-picked .n { color: #0f5be8; }
+.jp-col li.has-picked .chev { stroke: #0f5be8; }
+.jp-res li.on b { color: #0f5be8; }
+.jp-toast { position: absolute; left: 50%; bottom: 9rem; transform: translateX(-50%); padding: 1rem 1.6667rem; border-radius: 0.6667rem; background: #1e293b; color: #fff; font-size: 1.1667rem; font-weight: 600; white-space: nowrap; animation: toast-in .25s ease both; }
+@keyframes toast-in { from { opacity: 0; transform: translate(-50%, 0.6667rem); } }
+
+/* 추천 결과 */
+.match { position: relative; height: 100%; padding-top: 4rem; }
+.match-top { display: flex; align-items: center; justify-content: space-between; gap: 2rem; padding: 0 3.6667rem 0 4.3333rem; }
+.match-top h2 { font-size: 2.3333rem; font-weight: 800; line-height: 1.3; color: #111827; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.match-top em { font-style: normal; color: #0f5be8; }
+.match-back { flex: none; display: flex; align-items: center; gap: 0.3333rem; font-size: 1.1667rem; color: #374151; }
+.match-back:hover { color: #0f5be8; }
+.match-back svg { width: 2rem; height: 2rem; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; fill: none; }
+.match-desc { margin-top: 0.6667rem; padding: 0 4.3333rem; font-size: 1.1667rem; line-height: 1.7143; color: #6b7280; }
+.match-empty { position: absolute; inset: 10rem 4rem 6rem; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2rem; font-size: 1.3333rem; color: #5b6375; }
+.match-empty .jp-go { margin: 0; }
+
+/* 캐러셀: 카드 272×361, 간격 22, 왼쪽 여백 52 → 3개가 온전히, 4번째는 30px만 보인다 */
+.mc { --card: 22.6667rem; --gap: 1.8333rem; --move: .45s cubic-bezier(.22, 1, .36, 1); }
+.mc-view { position: absolute; left: 0; right: 0; top: 13.8333rem; overflow: hidden; padding: 0.1667rem 0; }
+.mc-list { list-style: none; display: flex; gap: var(--gap); padding-left: 4.3333rem; transform: translateX(calc(var(--start) * (var(--card) + var(--gap)) * -1)); transition: transform var(--move); }
+.mc-list li { --fill: #475569; flex: none; transition: opacity var(--move); }
+.mc-list li:nth-child(1) { --fill: #0f5be8; }
+.mc-list li:nth-child(2) { --fill: #1e293b; }
+.mc-list li:nth-child(n + 4) { --fill: #64748b; }
+.mc-list li.off { opacity: .55; }
+.mc-card { width: var(--card); height: 30.0833rem; padding: 2.1667rem 1.9167rem 0; border: 1px solid #e5e7eb; border-radius: 0.6667rem; background: #fff; display: flex; flex-direction: column; text-align: left; transition: border-color .2s, background .2s; }
+.mc-list li:nth-child(1) .mc-card { border-color: #0f5be8; }
+.mc-card:hover { border-color: #0f5be8; background: #f8faff; }
+.mc-card:focus-visible { outline-offset: -0.1875rem; }
+.mc-head { height: 6.3333rem; display: flex; flex-direction: column; gap: 0.5rem; }
+.mc-track { display: flex; align-items: center; height: 2.6667rem; }
+.mc-track small { flex: none; width: 3.6667rem; font-size: 1rem; color: #6b7280; }
+.mc-track b { font-size: 1.3333rem; line-height: 1.1; letter-spacing: -.02em; font-weight: 700; color: #111827; }
+.mc-job { font-size: 1.5833rem; line-height: 1.25; font-weight: 700; color: #111827; }
+.mc-sub { font-size: 1rem; color: #6b7280; }
+.score { display: flex; align-items: center; gap: 1rem; margin-top: 0.8333rem; font-size: 1.0833rem; line-height: 1.6667rem; color: #6b7280; }
+.score-cells { display: flex; gap: 0.3333rem; }
+.score-cells > i { width: 1.0833rem; height: 0.6667rem; border-radius: 0.1667rem; background: #e5e7eb; overflow: hidden; }
+.score-cells > i > i { display: block; height: 100%; background: var(--fill); }
+.mc-line { flex: none; margin-top: 1.8333rem; border-top: 1px solid #f1f5f9; }
+.mc-title { margin-top: 2rem; font-size: 1.125rem; line-height: 2rem; font-weight: 700; color: #111827; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mc-reason { margin-top: 0.8333rem; font-size: 1.125rem; line-height: 2rem; color: #475569; text-align: justify; text-indent: 0; word-break: normal; }
+.mc-arrow { position: absolute; top: 50%; margin-top: -1.5rem; width: 3rem; height: 3rem; border: 1px solid #cbd5e1; border-radius: 50%; background: #fff; color: #0f172a; }
+.mc-arrow.prev { left: 0.1667rem; }
+.mc-arrow.next { right: 0.1667rem; }
+.mc-arrow svg { display: block; width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.mc-arrow:hover:enabled { border-color: #0f5be8; color: #0f5be8; }
+.mc-arrow:disabled { opacity: .4; cursor: default; }
+.mc-bar { position: absolute; left: 50%; bottom: 3.8333rem; width: 10rem; height: 0.3333rem; margin-left: -5rem; border-radius: 0.1667rem; background: #e2e8f0; overflow: hidden; }
+.mc-bar i { display: block; height: 100%; border-radius: inherit; background: #0f5be8; width: calc(100% * var(--shown) / var(--count)); transform: translateX(calc(100% * var(--start) / var(--shown))); transition: transform var(--move); }
+@media (prefers-reduced-motion: reduce) {
+  .mc-list, .mc-list li, .mc-bar i { transition: none; }
+  .jp-toast { animation: none; }
+}

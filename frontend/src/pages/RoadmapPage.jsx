@@ -4,6 +4,8 @@ import { loadPlan, savePlan } from '../features/roadmap/planStore.js'
 import JobPicker from '../features/roadmap/components/JobPicker.jsx'
 import RoadBar from '../features/roadmap/components/RoadBar.jsx'
 import SemesterDetail from '../features/roadmap/components/SemesterDetail.jsx'
+import ModalContainer from '../shared/components/ModalContainer.jsx'
+import { byName } from '../shared/sort.js'
 import { SITE } from '../shared/config/site.js'
 import { saveRoadmapPdf } from '../features/roadmap/exportImage.js'
 import { isFilled, isMajor, KIND_RANK, kindsFromCategory } from '../features/roadmap/kinds.js'
@@ -51,13 +53,27 @@ const LEGEND = [
 ]
 
 // 과목 나열 순서(KIND_RANK): 전필(전기 포함) → 전선 → 교필 → 그 밖. 트랙마다 다르면 가장 앞선 구분을 따른다.
-const nameGroup = (n) => (/^[가-힣]/.test(n) ? 0 : /^[A-Za-z]/.test(n) ? 1 : 2)
 
-export default function RoadmapPage({ user }) {
+// 시작 모달에서 고른 직업·트랙 조합을 저장된 계획에 반영한다. 직업이 바뀌면 과목은 다시 전체 선택부터.
+//   tracks: 고른 트랙 조합. 서버 로드맵(GET·POST /roadmap)은 아직 직업만 받으므로 과목에는 반영되지 않는다
+const withPicked = (plan, picked) => ({
+  ...plan,
+  ...(picked.jobId !== plan.jobId && { jobId: picked.jobId, selected: [], custom: false }),
+  tracks: picked.tracks,
+})
+
+export default function RoadmapPage({ user, picked }) {
   // user가 없으면 로그인 없이 쓰는 모드: 1-1부터 4-2까지 모두 고를 수 있고, 저장하지 않고 이미지로만 내보낸다
   const guest = !user
-  const [plan, setPlan] = useState(() => (guest ? { jobId: null, selected: [] } : loadPlan(user.studentId)))
+  const [plan, setPlan] = useState(() => {
+    const base = guest ? { jobId: null, selected: [] } : loadPlan(user.studentId)
+    return picked ? withPicked(base, picked) : base
+  })
+  useEffect(() => {
+    if (picked && !guest) savePlan(user.studentId, plan)
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const [picking, setPicking] = useState(() => !plan.jobId)
+  const [closeTries, setCloseTries] = useState(0) // 직업 없이 선택 창을 닫으려 한 횟수. 누를 때마다 알림이 다시 흔들린다
   const [saved, setSaved] = useState(false)
   const [legendOpen, setLegendOpen] = useState(true) // 오른쪽 '이수구분 보는 법' 펼침 여부
   const [focusKind, setFocusKind] = useState(null) // 범례에서 고른 구분 키. 그 과목들을 강조한다
@@ -238,8 +254,10 @@ export default function RoadmapPage({ user }) {
       setSaved(true)
     }
   }
+  // 이미 고른 직업이 없으면 닫지 않고 직업을 먼저 고르라는 알림을 띄운다
+  const closePicker = () => (job ? setPicking(false) : setCloseTries((n) => n + 1))
   const pickJob = (jobId) => {
-    if (jobId !== plan.jobId) update({ ...plan, jobId, selected: [], custom: false }) // 직업을 바꾸면 다시 전체 선택부터
+    if (jobId !== plan.jobId) update({ ...plan, jobId, selected: [], custom: false, tracks: null }) // 직업을 바꾸면 다시 전체 선택부터
     setPicking(false)
   }
   const toggle = (name) =>
@@ -250,8 +268,6 @@ export default function RoadmapPage({ user }) {
   const toggleAll = () =>
     update({ ...plan, custom: true, selected: allOn ? [...selected].filter((n) => !pickable.includes(n)) : [...new Set([...selected, ...pickable])] })
 
-  // 가나다순: 한글로 시작하는 과목이 먼저, 그다음 영어로 시작하는 과목, 나머지(숫자 등)는 맨 뒤
-  const byName = (a, b) => nameGroup(a.name) - nameGroup(b.name) || a.name.localeCompare(b.name, 'ko')
   const kindRank = (c) => Math.min(9, ...kindsOf(c).map((k) => KIND_RANK[k.type] ?? 9))
   const byKind = (a, b) => kindRank(a) - kindRank(b) || byName(a, b)
   // 이미 들은 학기: 수강 기록(서버). 이수구분은 이 직업 로드맵에 있는 과목이면 서버 값, 없으면 수강 기록의 구분을 쓴다.
@@ -563,7 +579,11 @@ export default function RoadmapPage({ user }) {
 
       {!job && <div className="rm-empty" />}
       <RoadBar key={'r-' + (job?.id ?? 'none')} labels={LABELS} current={current} focus={detail !== null && !closing ? detail : null} onWalk={setBugiWalking} goal={job ? job.name : '목표 직업'} />
-      {picking && <JobPicker fields={fields?.list ?? null} notice={fields?.failed ? '서버에서 직업 목록을 불러오지 못했어요. 서버가 켜져 있는지 확인해 주세요.' : null} currentJobId={plan.jobId} canClose={!!job} onPick={pickJob} onClose={() => setPicking(false)} />}
+      {picking && (
+        <ModalContainer onClose={closePicker}>
+          <JobPicker fields={fields?.list ?? null} failed={fields?.failed} warn={closeTries} currentJobId={plan.jobId} onPick={pickJob} onClose={closePicker} />
+        </ModalContainer>
+      )}
     </main>
   )
 }
