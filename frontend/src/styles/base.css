@@ -414,3 +414,66 @@ html:has(.guide) .footer { scroll-snap-align: end; }
 .modal.login .submit { height: 4.3333rem; border-radius: 0.3333rem; font-size: 1.25rem; }
 
 /* 시작 선택 모달: 추천 배지는 제목 옆에 */
+.modal.choice { box-shadow: 0 0.6667rem 2rem rgba(18, 26, 48, 0.12); }
+.choice-card b { display: flex; align-items: center; gap: 0.8333rem; }
+.choice-card b .choice-tag { align-self: center; }
+
+/* 사용법: 상상부기 한마디(말풍선)와 그림 위에서 눌러야 할 곳을 알려 주는 깜빡이는 점 */
+.g-say { display: flex; align-items: center; gap: 1.25rem; margin-top: 2rem; }
+.g-say img { height: 8rem; width: auto; flex: none; } /* 막대기를 든 부기(전신): 비율 유지, 배경 없음 */
+.step .g-text .g-say p { margin: 0; padding: .15rem 0 .15rem 1.1rem; border-left: .2rem solid var(--blue); color: #0b3a9e; font-size: 1.5rem; font-weight: 600; line-height: 1.5; }
+.g-say p::before { content: none; }
+.g-imgwrap { position: relative; width: fit-content; max-width: 100%; }
+.g-tap { position: absolute; width: 0; height: 0; pointer-events: none; }
+.g-tap .ring { position: absolute; left: -1.3rem; top: -1.3rem; width: 2.6rem; height: 2.6rem; border-radius: 50%; border: .25rem solid #fff; box-shadow: 0 0 0 .2rem rgba(18, 26, 48, .8), inset 0 0 0 .2rem rgba(18, 26, 48, .8); animation: gRing 1.7s ease-out infinite; } /* 흰 링 + 진한 바깥·안쪽 테두리: 흰색·파랑·회색 어디서나 보인다 */
+.g-tap svg { position: absolute; left: -2.01rem; top: -.58rem; width: 4.6rem; height: 4.6rem; fill: #fff; stroke: #121a30; stroke-width: 1.1; stroke-linejoin: round; filter: drop-shadow(0 .2rem .35rem rgba(0, 0, 0, .4)); transform-origin: 2.01rem .58rem; animation: gTap 1.7s ease-in-out infinite; }
+@keyframes gRing { 0%, 30% { transform: scale(.4); opacity: 0; } 40% { opacity: 1; } 100% { transform: scale(2.2); opacity: 0; } }
+@keyframes gTap { 0%, 100% { transform: translate(.2rem, .5rem); } 35% { transform: translate(0, 0) scale(.92); } 50% { transform: translate(0, 0); } }
+.g-cta { display: inline-block; margin-top: 1.5rem; padding: 0; background: none; color: var(--blue); font-size: 1.625rem; font-weight: 700; text-decoration: underline; text-underline-offset: .4rem; }
+.g-cta::after { content: ' →'; }
+.g-cta:hover, .g-cta:focus-visible { color: #0b44b3; }
+@media (prefers-reduced-motion: reduce) { .g-tap .ring, .g-tap svg { animation: none; } }
+
+/* 사용법: 장면이 이어지는 영상 같은 그림 */
+.g-shots figure.scene { flex: 1 1 100%; }
+.g-scene { position: relative; width: min(100%, calc(40rem * var(--r))); aspect-ratio: var(--r); margin: 0 auto; overflow: hidden; border: 0; border-radius: 0; box-shadow: 0 .1rem .75rem rgba(18, 26, 48, .14); background: #f6f8fc; container-type: inline-size; }
+.g-scene .sc { position: absolute; inset: 0; opacity: 0; transition: opacity .3s; }
+.g-scene .sc.on { opacity: 1; }
+.g-scene img { position: absolute; inset: 0; width: 100%; height: 100%; max-height: none; border: 0; border-radius: 0; object-fit: contain; }
+.g-scene .g-tap .ring, .g-scene .g-tap svg { animation-duration: 1.7s; } /* 장면 길이(GuidePage.jsx의 ms 기본값)와 같은 값 */
+.g-toast { position: absolute; left: 50%; bottom: 7%; transform: translateX(-50%); color: #0b3a9e; font-size: 1.7cqw; font-weight: 700; white-space: nowrap; text-shadow: 0 0 .4rem #fff, 0 0 .8rem #fff, 0 0 1.2rem #fff; animation: gToast .5s .15s both; }
+@keyframes gToast { from { opacity: 0; transform: translate(-50%, 1rem); } to { opacity: 1; transform: translate(-50%, 0); } }
+.g-pp { position: absolute; right: .8rem; top: .6rem; z-index: 2; padding: .3rem; background: none; color: rgba(18, 26, 48, .6); font-size: .9rem; line-height: 1; opacity: 0; transition: opacity .2s; }
+.g-scene:hover .g-pp, .g-pp:focus-visible { opacity: 1; }
+.g-pp:hover { color: #121a30; }
+.g-sdots { position: absolute; left: 50%; bottom: .6rem; z-index: 2; display: flex; gap: .4rem; transform: translateX(-50%); }
+.g-sdots i { width: .5rem; height: .5rem; border-radius: 50%; background: rgba(18, 26, 48, .25); }
+.g-sdots i.on { background: #0f5be8; }
+@media (prefers-reduced-motion: reduce) { .g-scene .sc { transition: none; } .g-toast { animation: none; } }
+
+/* 사진이 아직 없는 단계의 빈칸 */
+.g-blank { display: flex; align-items: center; justify-content: center; width: min(100%, calc(40rem * var(--r))); aspect-ratio: var(--r); margin: 0 auto; border: 0; border-radius: 0; background: #eef2f9; color: #8a96ad; font-size: 1.5rem; font-weight: 600; }
+
+/* 3단계: 아래로 스크롤하는 마우스 아이콘(윤곽선만)과 아래에서 올라오며 바뀌는 비교과 장면 */
+.g-scroll { position: absolute; left: 50%; bottom: 9%; width: 2.6rem; margin-left: -1.3rem; pointer-events: none; opacity: 0; animation: gScrollIn 1.7s ease both; }
+.g-scroll svg { display: block; width: 100%; height: auto; fill: none; stroke: #fff; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 .25rem rgba(18, 26, 48, .9)) drop-shadow(0 0 .1rem rgba(18, 26, 48, .9)); }
+.g-scroll .wheel { animation: gWheel 1.1s ease-in-out infinite; }
+.g-scroll .arr { animation: gArrow 1.1s ease-in-out infinite; opacity: 0; }
+.g-scroll .a2 { animation-delay: .25s; }
+@keyframes gScrollIn { 0%, 25% { opacity: 0; } 40%, 90% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes gWheel { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(3px); } }
+@keyframes gArrow { 0% { opacity: 0; transform: translateY(-3px); } 50% { opacity: 1; } 100% { opacity: 0; transform: translateY(3px); } }
+.g-scene .sc.up { transform: translateY(7%); transition: opacity .3s, transform .5s cubic-bezier(.22, 1, .36, 1); }
+.g-scene .sc.up.on { transform: none; }
+.g-scene .sc-blank { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: #eef2f9; color: #8a96ab; font-size: 1.7cqw; }
+@media (prefers-reduced-motion: reduce) { .g-scroll { display: none; } .g-scene .sc.up { transform: none; transition: none; } }
+
+/* 단계 아래 '다음은 …' 링크와 '진로로드맵 만들러 가기' 링크 사이를 넉넉히 띄운다 */
+button + .g-cta { display: block; margin-top: 2.75rem; }
+
+/* 로그인 여부에 따라 달라지는 곳을 알리는 단계 끝의 작은 한 줄 */
+.g-note { display: block; margin-top: .6rem; font-size: 1.125rem; line-height: 1.5; color: var(--gray); word-break: keep-all; }
+
+/* 첫 화면의 '튜토리얼 다시 보기'와 '사용법은 아래서 확인해부기' 링크를 서로 띄운다 */
+.g-lead > .g-cta { display: block; margin-top: 2.25rem; }
+.g-lead > .g-cta + .scroll-cue { display: flex; margin-top: 3.5rem; }

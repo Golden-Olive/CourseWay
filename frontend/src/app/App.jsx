@@ -8,6 +8,8 @@ import LoginModal from '../features/auth/LoginModal.jsx'
 import { loadPlan } from '../features/roadmap/planStore.js'
 import RoadmapPage from '../pages/RoadmapPage.jsx'
 import GuidePage from '../pages/GuidePage.jsx'
+import RoadmapTour from '../features/tutorial/RoadmapTour.jsx'
+import StartCoach from '../features/tutorial/StartCoach.jsx'
 import Footer from '../shared/components/Footer.jsx'
 import SearchPage from '../pages/SearchPage.jsx'
 import { SAMPLE_CONVERSATIONS } from '../features/search/searchService.js'
@@ -31,6 +33,7 @@ export default function App() {
   const [startKey, setStartKey] = useState(0)
   const [roadKey, setRoadKey] = useState(0)
   const [loginOpen, setLoginOpen] = useState(false)
+  const [tour, setTour] = useState(0) // 튜토리얼 다시 보기 요청 횟수 (0이면 처음 한 번만 자동으로 뜬다)
   const [starting, setStarting] = useState(false) // 상상로드 시작 모달
   const [picked, setPicked] = useState(null) // 시작 모달에서 고른 { jobId, set, data }. 바로 이어서 여는 로드맵에만 쓴다
   // 검색: 홈에서 넘어온 첫 질문(seed)과 최근 대화 목록(대화 단위). 헤더 '검색'을 누르면 시작 화면부터 다시 연다
@@ -111,10 +114,12 @@ export default function App() {
         <RoadmapPage key={`${user?.studentId ?? 'guest'}-${roadKey}`} user={user} picked={picked} starting={starting} onNeedStart={() => setStarting(true)} />
       ) : (
         <>
-          {page === 'guide' ? <GuidePage /> : <StartPage key={startKey} onStart={handleStart} onGuide={handleGuide} onSearch={openSearch} />}
+          {page === 'guide' ? <GuidePage onRoadmap={handleRoadmap} onTour={() => { setTour((t) => t + 1); handleRoadmap() }} /> : <StartPage key={startKey} onStart={handleStart} onGuide={handleGuide} onSearch={openSearch} />}
           {page === 'guide' && <Footer onGuide={handleGuide} onSearch={() => openSearch()} page={page} />}
         </>
       )}
+      {page === 'roadmap' && <RoadmapTour key={tour} force={tour > 0} />}
+      {starting && <StartCoach key={`coach-${tour}`} force={tour > 0} onReplay={() => setTour((t) => t + 1)} />}
       {starting && <StartFlow onDone={finishStart} onClose={canClose && !loginOpen ? () => setStarting(false) : undefined} />}
       {loginOpen && <LoginModal onLogin={handleLogin} onClose={() => setLoginOpen(false)} />}
     </>
