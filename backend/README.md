@@ -52,7 +52,7 @@ mysql < db/schema.sql
 mysql -e "SHOW TABLES FROM CourseWay_DB"
 ```
 
-테이블 21개가 나오면 된다. (26.12.21 수정)
+테이블 29개가 나오면 된다. (26.12.22 수정)
 
 > **주의:** `schema.sql`은 실행할 때마다 `CourseWay_DB`를 지우고 새로 만든다. 들어 있던 데이터도 모두 지워진다.
 
@@ -88,6 +88,30 @@ python -m app.program_import
 - 같은 번호의 프로그램은 갱신하고 새 번호는 추가한다. CSV에서 빠진 프로그램은 DB에 그대로 남는다
 - CSV의 한국 시간을 UTC로 바꿔 저장한다. 화면에 보여 줄 때는 9시간을 더한다
 - `status_filter`는 수집 시점의 값이다. 지금 모집 중인지는 `apply_start`, `apply_end`로 판단한다
+
+### 직무 공통 능력 적재 (`app/competency_import`)
+
+`input/ncs_common_competency.csv`(NCS 직업기초능력)로 `ncs_competency_areas`(영역 7) → `ncs_competencies`(하위능력 21) → `ncs_competency_elements`(요소 63)를 채운다. 다른 테이블에 기대지 않아 DB를 만든 뒤 아무 때나 실행해도 된다.
+
+```bash
+python -m app.competency_import
+```
+
+| 옵션         | 설명                                       |
+| ------------ | ------------------------------------------ |
+| `--dry-run`  | DB에 연결하지 않고 개수와 검증 결과만 출력 |
+| `--csv 경로` | 다른 CSV 파일을 읽음                       |
+
+- 코드(영역코드·하위능력코드·요소코드) 기준으로 갱신·추가한다. CSV에서 빠진 행은 DB에 그대로 남는다
+- 추천·비교과 연결은 하위능력(`ncs_competencies`) 단위로 한다. 아래 테이블은 스키마만 있고 아직 채우는 코드가 없다
+
+| 테이블                       | 내용                                                         |
+| ---------------------------- | ------------------------------------------------------------ |
+| `job_ncs_competencies`       | 직업을 먼저 고른 경우: 직업 → 능력 추천 (점수·순위·이유)     |
+| `track_set_ncs_competencies` | 트랙 세트·학과를 먼저 고른 경우: 트랙 세트·학과 → 능력 추천  |
+| `program_ncs_competencies`   | 비교과 프로그램 ↔ 능력 (점수·이유)                           |
+| `roadmap_ncs_competencies`   | 로드맵에 담은 능력 (`source` = `job` / `track_set`)          |
+| `roadmap_programs`           | 로드맵에 담은 비교과 (`competency_id` = 추천 근거 능력)      |
 
 ## 지식 그래프 구축 (`app/graph`)
 
