@@ -20,7 +20,7 @@
 .ec-col.flash { background: color-mix(in srgb, var(--blue) 8%, transparent); }
 .ec-col > header { flex: none; display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; padding: 0 0.25rem 0.5rem; border-bottom: 0.1667rem solid #dfe5f1; }
 .ec-col h3 { font-size: 1.9167rem; line-height: 1.15; font-weight: 700; color: var(--ink); }
-.ec-count { font-size: 1.0833rem; font-weight: 600; color: #121A30; }
+.ec-count { font-size: 1.0833rem; font-weight: 600; color: #8a95aa; }
 .ec-listwrap { position: relative; flex: 1; min-height: 0; }
 .ec-listwrap::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 3rem; background: linear-gradient(transparent, var(--bg, #f6f8fc)); pointer-events: none; opacity: 0; transition: opacity .2s; }
 .ec-listwrap.more::after { opacity: 1; }
@@ -91,8 +91,9 @@
 @media (prefers-reduced-motion: reduce) { .rm-left.ec-scroll { scroll-snap-type: none; } }
 
 /* ----- 말풍선의 '신청하러 가기' 링크(줄 클릭으로는 이동하지 않는다) ----- */
-.ec-tip-link { flex: none; display: flex; align-items: center; justify-content: center; gap: 0.25rem; margin-top: 0.875rem; height: 2.5rem; border-radius: 0.6667rem; background: var(--blue); color: #fff; font-size: 1.0833rem; font-weight: 700; text-decoration: none; transition: background .15s; }
-.ec-tip-link:hover, .ec-tip-link:focus-visible { background: #0a49bd; }
+.ec-tip-link { flex: none; display: flex; align-items: center; justify-content: center; gap: 0.25rem; margin-top: 0.875rem; height: 2.5rem; border-radius: 0.6667rem; background: #e8f0fe; color: #0f5be8; font-size: 1.0833rem; font-weight: 700; text-decoration: none; transition: background .15s; }
+.ec-tip-link:hover, .ec-tip-link:focus-visible { background: #d7e5fd; }
+.ec-tip-link:active { background: #c6d9fb; }
 
 /* ----- 유형 범례 강조: 고른 유형의 줄만 또렷하게, 나머지는 흐리게 ----- */
 .ec-row.study { --k: var(--blue); }
