@@ -3,6 +3,7 @@ import { ANALYSIS_FAILED, getJobSets, getRoadmap, toCatalog, toNcs, toUnits, get
 import { loadPlan, savePlan } from '../features/roadmap/planStore.js'
 import RoadBar from '../features/roadmap/components/RoadBar.jsx'
 import SemesterDetail from '../features/roadmap/components/SemesterDetail.jsx'
+import ChangeSidebar from '../features/roadmap/components/ChangeSidebar.jsx'
 import { byName } from '../shared/sort.js'
 import ExtracurricularSection from '../features/roadmap/extracurricular/ExtracurricularSection.jsx'
 import { getExtracurricular, toExtracurricular } from '../features/roadmap/extracurricular/extracurricularApi.js'
@@ -57,7 +58,8 @@ const LEGEND = [
 // 과목 나열 순서(KIND_RANK): 전필(전기 포함) → 전선 → 교필 → 그 밖. 트랙마다 다르면 가장 앞선 구분을 따른다.
 
 // 시작 모달에서 고른 직업·트랙 세트를 저장된 계획에 반영한다. 로드맵 과목은 (직업, 세트)마다 다르므로 바뀌면 다시 전체 선택부터.
-const withPicked = (plan, { jobId, set }) => (jobId === plan.jobId && set === plan.set ? plan : { ...plan, jobId, set, selected: [], custom: false })
+const withPicked = (plan, { jobId, set, via }) =>
+  jobId === plan.jobId && set === plan.set ? { ...plan, via } : { ...plan, jobId, set, via, selected: [], custom: false }
 
 // 상상로드를 받는 동안·받지 못했을 때의 안내 문구
 const NOTICE = {
@@ -104,6 +106,7 @@ export default function RoadmapPage({ user, picked, starting = false, onNeedStar
   const [flashId, setFlashId] = useState(null) // 사이드바에서 고른 능력 칸을 잠깐 강조
   const [view, setView] = useState('sem') // 왼쪽에서 지금 보이는 영역: 'sem'(학기별 로드맵) | 'ec'(나의 비교과). 사이드바가 이에 맞춰 바뀐다
   const [focusType, setFocusType] = useState(null) // 범례에서 고른 비교과 유형. 그 유형의 프로그램만 또렷하게
+  const [changing, setChanging] = useState(false) // 왼쪽 '로드맵 변경' 사이드바가 열려 있는가
   const startClose = () => setClosing(true)
   const openDetail = (s) => {
     leftRef.current?.scrollTo({ top: 0 })
@@ -226,7 +229,7 @@ export default function RoadmapPage({ user, picked, starting = false, onNeedStar
     return () => el.removeEventListener('scroll', check)
   }, [job?.id, detail])
   const onEc = view === 'ec' && detail === null
-  usePageScroll(leftRef, !!job && detail === null && !starting) // 휠·방향키로 한 화면씩
+  usePageScroll(leftRef, !!job && detail === null && !starting && !changing) // 휠·방향키로 한 화면씩
   useEffect(() => setFocusType(null), [job?.id])
   useEffect(() => {
     if (!focusType) return
@@ -685,6 +688,26 @@ export default function RoadmapPage({ user, picked, starting = false, onNeedStar
       )}
 
       {!job && <div className="rm-empty" />}
+      {job && (
+        <ChangeSidebar
+          open={changing}
+          onToggle={setChanging}
+          startTab={plan.via === 'track' ? 'jobs' : 'tracks'}
+          jobId={plan.jobId}
+          jobName={job.name}
+          set={api?.road?.set ?? plan.set ?? null}
+          setName={tracks.join(' · ')}
+          sets={api?.jobSets?.sets ?? null}
+          onApply={(next) => {
+            update({ ...plan, ...next, selected: [], custom: false })
+            setChanging(false)
+          }}
+          onRestart={() => {
+            setChanging(false)
+            onNeedStart()
+          }}
+        />
+      )}
       <RoadBar key={'r-' + (job?.id ?? 'none')} labels={LABELS} current={current} focus={detail !== null && !closing ? detail : null} onWalk={setBugiWalking} goal={job ? job.name : '목표 직업'} />
     </main>
   )

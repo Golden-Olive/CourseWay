@@ -14,12 +14,13 @@ import { FIELD_STYLES } from './fieldStyles.js'
 //   GET /sangsang/roadmap?job=&set=         → { job, set, tracks, total_credits, semesters:[{ semester, credits, courses:[{ code, name, credit, reason }] }] }
 // ----------------------------------------------------------------------
 const AI_TIMEOUT = 60_000 // 처음 고른 세트는 추천 이유를 AI로 쓴다
+const START_TIMEOUT = 30_000 // 서버를 켠 뒤 첫 상상로드 요청은 서버가 그래프를 읽고 서비스를 준비하느라 오래 걸릴 수 있다
 const BUILD_TIMEOUT = 300_000 // 처음 여는 (직업, 세트)는 로드맵을 만들어 저장한다(수십 초)
 const POLL_MS = 3000
 const POLL_MAX = 100
 
 export const ANALYSIS_FAILED = 409 // 직업 분석 실패(서버가 로드맵 요청에 주는 상태 코드와 같은 값)
-export const getTracks = () => apiGet('/api/sangsang/tracks')
+export const getTracks = () => apiGet('/api/sangsang/tracks', {}, { timeout: START_TIMEOUT })
 export const getTrackJobs = (set) => apiGet('/api/sangsang/track/jobs', { set }, { timeout: AI_TIMEOUT })
 export const getRoadmap = (job, set) => apiGet('/api/sangsang/roadmap', { job, set }, { timeout: BUILD_TIMEOUT })
 
