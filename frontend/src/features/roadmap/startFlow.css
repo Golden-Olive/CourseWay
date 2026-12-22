@@ -18,14 +18,16 @@
 /* 진입 화면 */
 .entry { padding-top: 2.8333rem; display: flex; flex-direction: column; align-items: center; }
 .entry h2 { font-size: 2.5rem; line-height: 3.3333rem; font-weight: 800; color: #0f172a; }
-.entry-list { margin-top: 3.0833rem; display: grid; grid-template-columns: 26.6667rem 26.6667rem; gap: 2rem; }
-.entry-card { position: relative; height: 8.6667rem; padding: 0 2rem; border: 1px solid #d1d5db; border-radius: 0.6667rem; background: #fff; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 0.5rem; text-align: left; transition: border-color 160ms ease, box-shadow 160ms ease; }
-.entry-card.main { border-color: #0f5be8; }
-.entry-card:hover { border-color: #0f5be8; box-shadow: 0 0.5rem 1.5rem rgba(15, 91, 232, .12); }
-.entry-card b { font-size: 1.6667rem; font-weight: 700; color: #475569; }
-.entry-card.main b { color: #0f172a; }
-.entry-card span { font-size: 1.0833rem; color: #64748b; }
-.entry-card em { position: absolute; top: 2.25rem; right: 2rem; padding: 0.3333rem 1rem; border-radius: 1rem; background: #0f5be8; color: #fff; font-size: 1rem; font-weight: 700; font-style: normal; }
+/* 제목 아래 얇은 구분선 = 카드 두 장의 너비(56rem) */
+.entry-list { margin-top: 0.9167rem; padding-top: 2.4167rem; border-top: 1px solid #e5e7eb; display: grid; grid-template-columns: 26.6667rem 26.6667rem; gap: 2.6667rem; }
+.entry-card { position: relative; height: 8.6667rem; padding: 0 2rem; border: 1px solid #e2e8f0; border-radius: 0.6667rem; background: #fff; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 0.5rem; text-align: center; cursor: pointer; transition: background-color 200ms cubic-bezier(.25, .46, .45, .94), border-color 200ms cubic-bezier(.25, .46, .45, .94), box-shadow 200ms cubic-bezier(.25, .46, .45, .94), transform 200ms cubic-bezier(.25, .46, .45, .94); }
+/* 누를 수 있는 칸임을 알리는 호버·클릭 반응 (글자와 자리는 그대로) */
+.entry-card:hover { background: #f8faff; border-color: #0f5be8; box-shadow: 0 0.6667rem 1.6667rem rgba(15, 91, 232, .08); transform: translateY(-0.1667rem); }
+.entry-card:hover b { color: #0f5be8; }
+.entry-card:hover span { color: #475569; }
+.entry-card:active { transform: translateY(0); }
+.entry-card b { font-size: 1.6667rem; font-weight: 700; color: #111827; transition: color 200ms cubic-bezier(.25, .46, .45, .94); }
+.entry-card span { font-size: 1.0833rem; color: #64748b; transition: color 200ms cubic-bezier(.25, .46, .45, .94); }
 
 /* 트랙 선택: 고른 트랙 표시와 3번째 트랙 안내 */
 .jp-path .picked { display: flex; align-items: center; gap: 0.6667rem; }
@@ -54,7 +56,7 @@
 /* 기다리는 화면 */
 .match-list { animation: flow-in 220ms cubic-bezier(0.16, 1, 0.3, 1) both; }
 .flow-loading { display: flex; flex-direction: column; align-items: center; animation: flow-in 220ms ease 120ms both; }
-.flow-loading canvas { display: block; width: 58.3333rem; aspect-ratio: 560 / 240; }
+.flow-loading img { display: block; width: 58.3333rem; aspect-ratio: 1160 / 620; }
 .flow-loading p { margin-top: 1.6667rem; font-size: 1.5rem; font-weight: 700; color: #111827; animation: flow-label 1.2s ease-in-out infinite alternate; }
 .flow-loading small { margin-top: 0.6667rem; font-size: 1.0833rem; color: #6b7280; }
 @keyframes flow-label { from { opacity: .6; } }
@@ -109,5 +111,6 @@
   .mc-list, .mc-list li, .mc-card > *, .mc-bar i { transition: none; }
   .jp-toast, .flow-step.in, .match-list, .flow-loading, .flow-loading p, .score-fill { animation: none; }
   .flow-step.out { display: none; }
-  .jp-col li, .jp-col li .n, .jp-col li .chev, .jp-res li, .jp-res li b, .jp-go, .entry-card, .mc-card { transition: none; }
+  .jp-col li, .jp-col li .n, .jp-col li .chev, .jp-res li, .jp-res li b, .jp-go, .entry-card, .entry-card b, .entry-card span, .mc-card { transition: none; }
+  .entry-card:hover { transform: none; box-shadow: none; }
 }
