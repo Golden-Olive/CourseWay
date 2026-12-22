@@ -1,10 +1,8 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { ANALYSIS_FAILED, getJobSets, getRoadmap, toCatalog, toNcs, toUnits, getFields, toFields, findJobIn, getStudentCourses, toRecords } from '../features/roadmap/api.js'
 import { loadPlan, savePlan } from '../features/roadmap/planStore.js'
-import JobPicker from '../features/roadmap/components/JobPicker.jsx'
 import RoadBar from '../features/roadmap/components/RoadBar.jsx'
 import SemesterDetail from '../features/roadmap/components/SemesterDetail.jsx'
-import ModalContainer from '../shared/components/ModalContainer.jsx'
 import { byName } from '../shared/sort.js'
 import ExtracurricularSection from '../features/roadmap/extracurricular/ExtracurricularSection.jsx'
 import { getExtracurricular, toExtracurricular } from '../features/roadmap/extracurricular/extracurricularApi.js'
@@ -77,7 +75,8 @@ const courseKey = (name) => {
   return key.startsWith('영어커뮤니케이션') ? key.replace(/[ⅰⅱⅲⅳ]+$/, '') : key
 }
 
-export default function RoadmapPage({ user, picked }) {
+//   starting: 이 화면 위에 시작 모달이 떠 있는가, onNeedStart: 보여 줄 직업이 없어 시작 모달을 띄워야 할 때 부른다
+export default function RoadmapPage({ user, picked, starting = false, onNeedStart }) {
   // user가 없으면 로그인 없이 쓰는 모드: 1-1부터 4-2까지 모두 고를 수 있고, 저장하지 않고 이미지로만 내보낸다
   const guest = !user
   const [plan, setPlan] = useState(() => {
@@ -87,8 +86,6 @@ export default function RoadmapPage({ user, picked }) {
   useEffect(() => {
     if (picked && !guest) savePlan(user.studentId, plan)
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
-  const [picking, setPicking] = useState(() => !plan.jobId)
-  const [closeTries, setCloseTries] = useState(0) // 직업 없이 선택 창을 닫으려 한 횟수. 누를 때마다 알림이 다시 흔들린다
   const [saved, setSaved] = useState(false)
   const [legendOpen, setLegendOpen] = useState(true) // 오른쪽 '이수구분 보는 법' 펼침 여부
   const [focusKind, setFocusKind] = useState(null) // 범례에서 고른 구분 키. 그 과목들을 강조한다
@@ -173,10 +170,11 @@ export default function RoadmapPage({ user, picked }) {
   const found = plan.jobId ? findJobIn(fields?.list, plan.jobId) : null
   const job = found?.job ?? null
   const field = found?.field ?? null
-  // 저장된 직업 id가 서버 목록에 없으면(예전 예시 직업 id) 직업을 다시 고르게 한다
+  // 고른 직업이 없거나 저장된 직업이 목록에 없으면 시작 모달에서 다시 고르게 한다
+  const needStart = !plan.jobId || (!!fields && !fields.failed && !found)
   useEffect(() => {
-    if (fields && !fields.failed && plan.jobId && !found) setPicking(true)
-  }, [fields]) // eslint-disable-line react-hooks/exhaustive-deps
+    if (needStart && !starting) onNeedStart()
+  }, [needStart, starting]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // 직업이 정해지면 비교과(나의 비교과 영역·사이드바)를 받아 온다. 아직 서버가 없어 목 데이터를 쓴다(extracurricularApi.js).
   useEffect(() => {
@@ -199,7 +197,6 @@ export default function RoadmapPage({ user, picked }) {
     }
   }, [job?.id, guest, user?.studentId]) // eslint-disable-line react-hooks/exhaustive-deps
   const extraAbilities = extra?.abilities ?? []
-  const extraDone = new Set(extraAbilities.flatMap((a) => a.programs.filter((p) => p.done).map((p) => p.id))).size
   const flashTimer = useRef(null)
   const goAbility = (id) => {
     const left = leftRef.current
@@ -229,7 +226,7 @@ export default function RoadmapPage({ user, picked }) {
     return () => el.removeEventListener('scroll', check)
   }, [job?.id, detail])
   const onEc = view === 'ec' && detail === null
-  usePageScroll(leftRef, !!job && detail === null && !picking) // 휠·방향키로 한 화면씩
+  usePageScroll(leftRef, !!job && detail === null && !starting) // 휠·방향키로 한 화면씩
   useEffect(() => setFocusType(null), [job?.id])
   useEffect(() => {
     if (!focusType) return
@@ -310,12 +307,6 @@ export default function RoadmapPage({ user, picked }) {
       setSaved(true)
     }
   }
-  // 이미 고른 직업이 없으면 닫지 않고 직업을 먼저 고르라는 알림을 띄운다
-  const closePicker = () => (job ? setPicking(false) : setCloseTries((n) => n + 1))
-  const pickJob = (jobId) => {
-    if (jobId !== plan.jobId) update({ ...plan, jobId, set: null, selected: [], custom: false }) // 직업을 바꾸면 그 직업의 1위 세트로, 다시 전체 선택부터
-    setPicking(false)
-  }
   const toggle = (name) =>
     update({ ...plan, custom: true, selected: selected.has(name) ? [...selected].filter((n) => n !== name) : [...selected, name] })
 
@@ -390,11 +381,8 @@ export default function RoadmapPage({ user, picked }) {
     <main className={`roadmap${job ? ' titled' : ''}`}>
       {!job && (
       <div className="rm-title">
-        <h1 key={'t-' + (job?.id ?? 'none')}>{job ? job.name : '직업을 선택해 주세요'}</h1>
-        <button className="pill" onClick={() => setPicking(true)}>
-          {job ? '직업 바꾸기' : '직업 선택하기'}
-        </button>
-        {job && saved && !guest && <span className="saved">자동 저장됨</span>}
+        <h1>나의 상상로드</h1>
+        {plan.jobId && fields?.failed && <p className="rm-status failed" role="status">직업 목록을 불러오지 못했어요.</p>}
       </div>
       )}
 
@@ -415,7 +403,7 @@ export default function RoadmapPage({ user, picked }) {
             )}
             {completedRes.failed && detail === null && (
               <p className="rm-status failed" role="status">
-                수강 기록을 불러오지 못했어요. 서버가 켜져 있는지 확인한 뒤 새로 고쳐 주세요.
+                수강 기록을 불러오지 못했어요.
               </p>
             )}
             {notice && detail === null && (
@@ -519,9 +507,6 @@ export default function RoadmapPage({ user, picked }) {
             <section className="job-sec">
               <div className="job-head">
                 <h3>선택한 직업</h3>
-                <button className="pill sm" onClick={() => setPicking(true)}>
-                  직업 바꾸기
-                </button>
                 {saved && <span className="saved">자동 저장됨</span>}
               </div>
               <p className="job-name" key={'t-' + job.id}><mark>{job.name}</mark></p>
@@ -562,7 +547,7 @@ export default function RoadmapPage({ user, picked }) {
                     <span> / {extra?.goal || 800}</span>
                   </p>
                   <p className="sub">
-                    이수 <b>{extraDone}개</b> 프로그램
+                    이수 <b>{extra?.doneCount ?? 0}개</b> 프로그램
                   </p>
                 </div>
               </div>
@@ -692,19 +677,6 @@ export default function RoadmapPage({ user, picked }) {
                         <dd>{t.type}</dd>
                       </Fragment>
                     ))}
-                    <dt>
-                      <span className="sym">
-                        <svg className="ec-check" viewBox="0 0 20 20" aria-hidden="true">
-                          <circle cx="10" cy="10" r="10" />
-                          <path d="m5.8 10.4 2.9 2.9 5.5-6" />
-                        </svg>
-                      </span>
-                    </dt>
-                    <dd>이수 완료</dd>
-                    <dt>
-                      <span className="sym">+80</span>
-                    </dt>
-                    <dd>획득 점수</dd>
                   </dl>
                 )}
               </div>
@@ -715,11 +687,6 @@ export default function RoadmapPage({ user, picked }) {
 
       {!job && <div className="rm-empty" />}
       <RoadBar key={'r-' + (job?.id ?? 'none')} labels={LABELS} current={current} focus={detail !== null && !closing ? detail : null} onWalk={setBugiWalking} goal={job ? job.name : '목표 직업'} />
-      {picking && (
-        <ModalContainer onClose={closePicker}>
-          <JobPicker fields={fields?.list ?? null} failed={fields?.failed} warn={closeTries} currentJobId={plan.jobId} onPick={pickJob} onClose={closePicker} />
-        </ModalContainer>
-      )}
     </main>
   )
 }

@@ -1,6 +1,9 @@
 /* 상상로드 시작 모달: 진입 화면, 트랙 선택 안내, 추천 결과 캐러셀 (1rem = 12px, 1440px 화면 기준. 공통 프레임은 base.css의 .modal-frame) */
 
-.overlay:has(> .modal-frame) { animation-duration: 220ms; }
+/* 모달이 떠 있어도 헤더는 누를 수 있게, 헤더 아래만 덮는다 */
+.overlay:has(> .modal-frame) { top: var(--header); animation-duration: 220ms; }
+/* 첫 모달은 상상로드 화면으로 넘어간 것이 보인 뒤에 뜬다 */
+.overlay.late, .overlay.late > .modal-frame.compact { animation-delay: 320ms; }
 
 /* 단계 전환: 프레임은 그대로 두고 이전 화면과 새 화면을 겹쳐 바꾼다 */
 .flow-step { position: absolute; inset: 0; background: #fff; }
@@ -66,17 +69,21 @@
 .mc-list li:nth-child(2) { --fill: #1e293b; }
 .mc-list li:nth-child(n + 4) { --fill: #64748b; }
 .mc-list li.off { opacity: .55; }
-.mc-card { width: var(--card); height: 30.0833rem; padding: 2.1667rem 1.9167rem 0; border: 1px solid #e5e7eb; border-radius: 0.6667rem; background: #fff; display: flex; flex-direction: column; text-align: left; transition: border-color 160ms ease, box-shadow 160ms ease; }
+.mc-card { width: var(--card); height: 30.0833rem; padding: 1.9167rem 1.9167rem 0; border: 1px solid #e5e7eb; border-radius: 0.6667rem; background: #fff; display: flex; flex-direction: column; text-align: left; transition: border-color 160ms ease, box-shadow 160ms ease; }
 .mc-list li:nth-child(1) .mc-card { border-color: #0f5be8; }
 .mc-card:hover { border-color: #0f5be8; box-shadow: 0 0.3333rem 1rem rgba(15, 91, 232, .1); }
 .mc-card:focus-visible { outline-offset: -0.1875rem; }
-.mc-head { height: 6.3333rem; display: flex; flex-direction: column; gap: 0.5rem; }
-.mc-track { display: flex; align-items: center; height: 2.6667rem; }
-.mc-track small { flex: none; width: 3.6667rem; font-size: 1rem; color: #6b7280; }
-.mc-track b { font-size: 1.3333rem; line-height: 1.1; letter-spacing: -.02em; font-weight: 700; color: #111827; }
+.mc-head { flex: none; height: 5rem; display: flex; flex-direction: column; gap: 0.25rem; }
+.mc-head:has(> .mc-track) { gap: 0; }
+.mc-track { display: flex; align-items: center; height: 2.5rem; }
+.mc-track small { flex: none; width: 3.6667rem; font-size: 1.0417rem; font-weight: 500; color: #6b7280; }
+.mc-track b { font-size: 1.4167rem; line-height: 1.1; letter-spacing: -.02em; font-weight: 800; color: #111827; }
+/* 학과 하나뿐인 카드: 두 줄 자리의 세로 가운데 */
+.mc-track:only-child { margin: auto 0; }
+.mc-track:only-child b { font-size: 1.5rem; }
 .mc-job { font-size: 1.5833rem; line-height: 1.25; font-weight: 700; color: #111827; }
 .mc-sub { font-size: 1rem; color: #6b7280; }
-.score { display: flex; align-items: center; gap: 1rem; margin-top: 0.8333rem; font-size: 1.0833rem; line-height: 1.6667rem; color: #6b7280; }
+.score { display: flex; align-items: center; gap: 1rem; margin-top: 1rem; font-size: 1.0833rem; line-height: 1.6667rem; color: #6b7280; }
 .score-cells, .score-fill { display: flex; gap: 0.3333rem; }
 .score-cells { position: relative; }
 .score-fill { position: absolute; inset: 0; animation: score-in 400ms cubic-bezier(0.22, 1, 0.36, 1) both; }
@@ -84,7 +91,8 @@
 .score-cells i { width: 1.0833rem; height: 0.6667rem; border-radius: 0.1667rem; background: #e5e7eb; }
 .score-cells .score-fill i { background: var(--fill); }
 .mc-line { flex: none; margin-top: 1.8333rem; border-top: 1px solid #f1f5f9; }
-.mc-reason { margin-top: 2rem; font-size: 1.125rem; line-height: 2rem; color: #475569; text-align: justify; text-indent: 0; word-break: normal; }
+.mc-why { margin-top: 1.6667rem; font-size: 1.1667rem; line-height: 1.6667rem; font-weight: 700; letter-spacing: -.015em; color: #111827; }
+.mc-reason { margin-top: 0.8333rem; font-size: 1.125rem; line-height: 2rem; color: #475569; }
 .mc-arrow { position: absolute; top: 50%; margin-top: -1.5rem; width: 3rem; height: 3rem; border: 1px solid #cbd5e1; border-radius: 50%; background: #fff; color: #0f172a; }
 .mc-arrow.prev { left: 0.1667rem; }
 .mc-arrow.next { right: 0.1667rem; }

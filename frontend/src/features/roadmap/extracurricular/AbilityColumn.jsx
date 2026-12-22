@@ -44,7 +44,7 @@ export default function AbilityColumn({ ability, flash, focusType, onEnter, onLe
               return (
                 <li
                   key={p.id}
-                  className={`ec-row ${t.key}${p.done ? ' done' : ''}${focusType && p.type === focusType ? ' hit' : ''}`}
+                  className={`ec-row ${t.key}${focusType && p.type === focusType ? ' hit' : ''}`}
                   tabIndex={0}
                   onMouseEnter={(e) => onEnter(p, e.currentTarget)}
                   onMouseLeave={onLeave}
@@ -52,14 +52,7 @@ export default function AbilityColumn({ ability, flash, focusType, onEnter, onLe
                   onBlur={onLeave}
                 >
                   <span className="ec-name">{p.title}</span>
-                  {p.done ? (
-                    <svg className="ec-check" viewBox="0 0 20 20" role="img" aria-label="이수 완료">
-                      <circle cx="10" cy="10" r="10" />
-                      <path d="m5.8 10.4 2.9 2.9 5.5-6" />
-                    </svg>
-                  ) : (
-                    <span className="ec-pt">+{p.point}</span>
-                  )}
+                  <span className="ec-pt">+{p.point}</span>
                 </li>
               )
             })}
