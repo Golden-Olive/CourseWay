@@ -1,5 +1,6 @@
-import { lazy, Suspense, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { currentUser, logout } from '../features/auth/authService.js'
+import { AUTH_EXPIRED_EVENT } from '../shared/api/session.js'
 import Header from '../shared/components/Header.jsx'
 import StartPage, { replayIntro } from '../pages/StartPage.jsx'
 import StartFlow from '../features/roadmap/components/start/StartFlow.jsx'
@@ -35,6 +36,16 @@ export default function App() {
   // 검색: 홈에서 넘어온 첫 질문(seed)과 최근 대화 목록(대화 단위). 헤더 '검색'을 누르면 시작 화면부터 다시 연다
   const [search, setSearch] = useState({ key: 0, seed: null })
   const [conversations, setConversations] = useState(SAMPLE_CONVERSATIONS)
+
+  // 로그인 토큰이 만료되면(서버 401) 로그아웃 상태로 바꾸고 로그인 창을 다시 띄운다
+  useEffect(() => {
+    const onExpired = () => {
+      setUser(null)
+      setLoginOpen(true)
+    }
+    window.addEventListener(AUTH_EXPIRED_EVENT, onExpired)
+    return () => window.removeEventListener(AUTH_EXPIRED_EVENT, onExpired)
+  }, [])
 
   function finishStart(choice) {
     setStarting(false)

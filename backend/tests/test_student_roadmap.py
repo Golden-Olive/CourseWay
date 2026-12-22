@@ -10,6 +10,7 @@ from fastapi.testclient import TestClient
 from app.domain.models import Course, Duty, DutyCourseLink, Job, Student, TakenCourse
 from app.main import app
 from app.server.api.deps import get_build_service, get_repository, get_student_repository
+from tests.auth_helpers import auth_header, patch_jwt_env
 
 SEMESTERS = ["1-1", "1-2", "2-1", "2-2", "3-1", "3-2", "4-1", "4-2"]
 COURSES = {   # 학수번호: (이름, 로드맵 학기 번호)
@@ -84,6 +85,7 @@ class FakeBuilds:
 class StudentRoadmapTest(unittest.TestCase):
     def setUp(self):
         self.builds = FakeBuilds()
+        patch_jwt_env(self)
         app.dependency_overrides[get_repository] = FakeRepo
         app.dependency_overrides[get_student_repository] = FakeStudents
         app.dependency_overrides[get_build_service] = lambda: self.builds
@@ -93,7 +95,7 @@ class StudentRoadmapTest(unittest.TestCase):
         app.dependency_overrides.clear()
 
     def _post(self, student_id="S1", job="개발자"):
-        return self.client.post("/roadmap", json={"studentId": student_id, "job": job})
+        return self.client.post("/roadmap", json={"studentId": student_id, "job": job}, headers=auth_header(student_id))
 
     def _semesters(self, student_id):
         r = self._post(student_id)
@@ -156,7 +158,12 @@ class StudentRoadmapTest(unittest.TestCase):
 
     def test_bad_body_422(self):
         for body in ({}, {"job": "개발자"}, {"studentId": "S1"}, {"studentId": 1, "job": "개발자"}, {"studentId": "", "job": "개발자"}):
-            self.assertEqual(self.client.post("/roadmap", json=body).status_code, 422)
+            self.assertEqual(self.client.post("/roadmap", json=body, headers=auth_header("S1")).status_code, 422)
+
+    def test_requires_own_token(self):
+        body = {"studentId": "S1", "job": "개발자"}
+        self.assertEqual(self.client.post("/roadmap", json=body).status_code, 401)
+        self.assertEqual(self.client.post("/roadmap", json=body, headers=auth_header("S2")).status_code, 403)
 
     def test_get_returns_full_db_roadmap(self):
         body = self.client.get("/roadmap", params={"job": "개발자"}).json()
