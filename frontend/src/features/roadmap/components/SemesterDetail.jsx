@@ -144,7 +144,11 @@ function SemesterSplit({ mode, rows, past, selected, onToggle, onHoverUnits }) {
                   aria-label={`${r.name} ${selected.has(r.name) ? '로드맵에서 빼기' : '로드맵에 담기'}`}
                   aria-pressed={selected.has(r.name)}
                   onClick={(e) => (e.stopPropagation(), onToggle(r.name))}
-                />
+                >
+                  <svg viewBox="0 0 12 12" aria-hidden="true">
+                    <path d="M3 6.3l2.1 2.1L9.1 4.1" />
+                  </svg>
+                </button>
               )}
             </li>
           ))}

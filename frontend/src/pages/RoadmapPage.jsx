@@ -495,7 +495,11 @@ export default function RoadmapPage({ user, picked, starting = false, onNeedStar
                             onKeyDown={(e) => e.stopPropagation()}
                           >
                             <span className="cn">{c.name}</span>
-                            <i className="ck" aria-hidden="true" />
+                            <i className="ck" aria-hidden="true">
+                              <svg viewBox="0 0 12 12">
+                                <path d="M3 6.3l2.1 2.1L9.1 4.1" />
+                              </svg>
+                            </i>
                           </button>
                         )}
                       </li>

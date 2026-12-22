@@ -917,3 +917,22 @@ button.course:hover .ck { border-color: #aab3c3; }
 /* "N학점" 글자와 PDF 버튼 글자의 오른쪽 끝을 과목 박스 오른쪽 끝에 맞춘다 (박스 오른쪽 = 스크롤바 자리 + 여백만큼 안쪽) */
 .rm-left .semesters.plan-b > .sem header { padding-right: 1.3333rem; }
 .rm-hellorow .save-img { margin-right: 2.75rem; }
+
+
+/* ---- 12-22 사용자 명세: 과목 체크박스(학기 목록·학기 상세 공통) ---- */
+/* 체크 아이콘은 늘 보이고 색으로만 선택을 알린다. 과목 박스 자체는 그대로 둔다 */
+.course .ck,
+.ds-list .ck { flex: none; display: grid; place-items: center; width: 1.3333rem; height: 1.3333rem; margin: 0; padding: 0; border: 1px solid #e2e8f0; border-radius: 50%; background: #f8fafc; transition: background-color .15s, border-color .15s; }
+.course .ck::after,
+.ds-list .ck::after { content: none; }
+/* viewBox가 12칸이고 그림도 12px이라 stroke-width 숫자가 그대로 px이 된다 */
+.course .ck svg,
+.ds-list .ck svg { width: 1rem; height: 1rem; fill: none; stroke: #cbd5e1; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; transition: stroke .15s; }
+.course.on .ck,
+.ds-list .ck.y { background: #eff6ff; border-color: transparent; }
+.course.on .ck svg,
+.ds-list .ck.y svg { stroke: #0f5be8; stroke-width: 2; }
+button.course:hover .ck,
+.ds-list .ck:hover { border-color: #cbd5e1; }
+.course.on .ck:hover,
+.ds-list .ck.y:hover { border-color: transparent; }
