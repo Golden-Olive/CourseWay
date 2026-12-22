@@ -651,18 +651,19 @@ button.course:hover .ck { border-color: var(--blue); }
 @media (prefers-reduced-motion: reduce) { .rm-status::before { animation: none; } }
 
 /* 직업 선택 창(확정 시안): 분야 → 직업 두 칸 + 검색 */
-.jp { width: 80.3333rem; ; margin: auto; background: #fff; border-radius: 2rem; padding: 2.6667rem 3.3333rem 2.6667rem; box-shadow: 0 2rem 6rem rgba(18,26,48,.28); color: #121a30; animation: modal-in .6s cubic-bezier(.2, .8, .2, 1) both; }
+/* 프레임(크기·모서리·그림자)은 base.css의 .modal-frame. 높이가 고정이라 목록이 남는 높이를 채운다 */
+.jp { position: relative; height: 100%; display: flex; flex-direction: column; padding: 2.6667rem 3.3333rem 2rem; }
 .jp-top { display: flex; justify-content: space-between; align-items: flex-start; }
 .jp-top small { font-size: 1.1667rem; font-weight: 700; color: #0f5be8; }
 .jp-top h2 { font-size: 2.5rem; font-weight: 800; }
 .jp-x { width: 3.3333rem; height: 3.3333rem; display: grid; place-items: center; color: #2a3346; }
 .jp-x svg { width: 1.8333rem; height: 1.8333rem; stroke: currentColor; stroke-width: 2; fill: none; stroke-linecap: round; }
-.jp-search { margin-top: 1.8333rem; height: 4.5rem; border: 1.5px solid #d5ddeb; border-radius: 1rem; display: flex; align-items: center; gap: 1rem; padding: 0 1.5rem; font-size: 1.4167rem; color: #8a93a6; }
+.jp-search { flex: none; margin-top: 1.8333rem; height: 4.5rem; border: 1.5px solid #d5ddeb; border-radius: 1rem; display: flex; align-items: center; gap: 1rem; padding: 0 1.5rem; font-size: 1.4167rem; color: #8a93a6; }
 .jp-search.on { border-color: #0f5be8; box-shadow: 0 0 0 0.3333rem rgba(15,91,232,.1); color: #121a30; }
 .jp-search svg { width: 1.6667rem; height: 1.6667rem; stroke: #5b6375; stroke-width: 2.4; fill: none; stroke-linecap: round; flex: none; }
 .jp-search .caret { width: 1.5px; height: 1.8333rem; background: #0f5be8; margin-left: -0.8333rem; }
 .jp-search .clear { margin-left: auto; font-size: 1.1667rem; color: #8a93a6; }
-.jp-cols { margin-top: 1.3333rem; border: 1px solid #e3e8f2; border-radius: 1.1667rem; display: grid; grid-template-columns: 1fr 1fr; height: 32.6667rem; overflow: hidden; }
+.jp-cols { margin-top: 1.3333rem; border: 1px solid #e3e8f2; border-radius: 1.1667rem; display: grid; grid-template-columns: 1fr 1fr; flex: 1; min-height: 0; overflow: hidden; }
 .jp-col { border-right: 1px solid #e3e8f2; display: flex; flex-direction: column; min-height: 0; }
 .jp-col:last-child { border-right: 0; }
 .jp-col h3 { font-size: 1.0833rem; font-weight: 700; color: #8a93a6; padding: 1.3333rem 1.6667rem 0.6667rem; display: flex; justify-content: space-between; }
@@ -675,7 +676,8 @@ button.course:hover .ck { border-color: var(--blue); }
 .jp-col li.on .n { color: #0f5be8; }
 .jp-col li.on .chev { stroke: #0f5be8; }
 .jp-col li.hover { background: #f6f8fc; }
-.jp-col li .cur { font-size: 1rem; font-weight: 700; color: #0f5be8; background: #e4edff; border-radius: 8.25rem; padding: 2px 0.6667rem; }
+.jp-col li .sel { flex: none; width: 1.6667rem; height: 1.6667rem; fill: #e4edff; }
+.jp-col li .sel path { fill: none; stroke: #0f5be8; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .jp-col.jobs li.on { background: #eef3ff; color: #0f5be8; font-weight: 700; }
 
 .jp-col .scroll { position: relative; }
@@ -687,7 +689,7 @@ button.course:hover .ck { border-color: var(--blue); }
 .jp-recent span.chip { border: 1px solid #d5ddeb; border-radius: 8.25rem; padding: 0.5rem 1rem; color: #2a3346; font-weight: 500; }
 .jp-go { margin-left: auto; height: 4.3333rem; padding: 0 2.1667rem; border-radius: 0.8333rem; background: #0f5be8; color: #fff; font-size: 1.4167rem; font-weight: 700; display: flex; align-items: center; gap: 0.6667rem; }
 .jp-go.off { background: #e3e8f2; color: #a3abbb; }
-.jp-res { margin-top: 1.3333rem; border: 1px solid #e3e8f2; border-radius: 1.1667rem; height: 32.6667rem; padding: 0.8333rem; }
+.jp-res { margin-top: 1.3333rem; border: 1px solid #e3e8f2; border-radius: 1.1667rem; flex: 1; min-height: 0; padding: 0.8333rem; }
 .jp-res .rh { font-size: 1.0833rem; font-weight: 700; color: #8a93a6; padding: 0.6667rem 1rem 0.8333rem; }
 .jp-res li { list-style: none; height: 4.8333rem; display: flex; align-items: center; gap: 1.1667rem; padding: 0 1.1667rem; border-radius: 0.6667rem; }
 .jp-res li b { font-size: 1.4167rem; font-weight: 700; }

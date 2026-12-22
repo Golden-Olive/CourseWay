@@ -28,7 +28,7 @@ function flight(h, from) {
 
 const fullName = (s) => `${Math.floor(s / 2) + 1}학년 ${(s % 2) + 1}학기`
 
-export default function SemesterDetail({ s, labels, current, rows, past, selected, ncs, closing, getOrigin, getNameRect, onPick, onToggle, onBack, onClosed, onHoverUnits }) {
+export default function SemesterDetail({ s, labels, current, rows, past, selected, closing, getOrigin, getNameRect, onPick, onToggle, onBack, onClosed, onHoverUnits }) {
   const root = useRef(null)
   const [mode, setMode] = useState('fly') // fly: 과목명이 날아와 카드가 된다 / slide: 학기를 바꿀 때
   const [settled, setSettled] = useState(false) // 다 열린 뒤에는 상세의 흰 배경을 걷는다
@@ -72,10 +72,7 @@ export default function SemesterDetail({ s, labels, current, rows, past, selecte
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [closing])
 
-  // 이 과목으로 채울 수 있는 역량: 선택한 직업의 역량(mine)을 먼저, 최대 3개
-  const myUnits = new Map((ncs ?? []).map((u) => [u.name, u]))
-  // 서버(GET /roadmap/semester)에서 받은 c.units: 이 과목이 관련된 직무. 아직 못 받았거나 이미 들은 학기면 빈 목록.
-  const unitsOf = (c) => (c.units ?? []).map((u) => ({ name: u.name, ncsUnits: u.units, mine: u.inJob, courses: myUnits.get(u.name)?.courses ?? [] }))
+  // 이 과목으로 채울 수 있는 역량: 과목이 기여하는 선택한 직업의 직무(c.units)
   return (
     <div className={`detail ${mode}${settled ? ' settled' : ''}`} ref={root} style={{ '--dir': dir }}>
       <div className="d-head d-fade">
@@ -92,19 +89,19 @@ export default function SemesterDetail({ s, labels, current, rows, past, selecte
         </nav>
       </div>
 
-      <SemesterSplit key={s} mode={mode} rows={rows} past={past} selected={selected} unitsOf={unitsOf} onToggle={onToggle} onHoverUnits={onHoverUnits} />
+      <SemesterSplit key={s} mode={mode} rows={rows} past={past} selected={selected} onToggle={onToggle} onHoverUnits={onHoverUnits} />
     </div>
   )
 }
 
 // 학기 상세 본문: 직업 선택 창처럼 왼쪽에 이 학기 과목 목록, 오른쪽에 고른 과목의 설명과 채울 수 있는 직무 역량.
 // 왼쪽 체크박스·오른쪽 버튼으로 로드맵에 담거나 뺀다(이미 들은 학기는 보기만). 고른 과목이 채우는 내 직업 역량은 오른쪽 패널에서 강조한다.
-function SemesterSplit({ mode, rows, past, selected, unitsOf, onToggle, onHoverUnits }) {
+function SemesterSplit({ mode, rows, past, selected, onToggle, onHoverUnits }) {
   const [cur, setCur] = useState(0)
   const c = rows[Math.min(cur, rows.length - 1)]
-  const units = c ? unitsOf(c) : []
-  const shown = units.slice(0, 4) // 직무 역량은 한 줄 4개까지만 (내 직업 역량이 앞에 온다)
-  const mineKey = units.filter((u) => u.mine).map((u) => u.name).join('|')
+  const units = c?.units ?? []
+  const shown = units.slice(0, 4) // 직무 역량은 한 줄 4개까지만
+  const mineKey = units.join('|')
   useEffect(() => {
     onHoverUnits?.(mineKey ? mineKey.split('|') : null)
   }, [mineKey]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -176,16 +173,9 @@ function SemesterSplit({ mode, rows, past, selected, unitsOf, onToggle, onHoverU
           </h4>
           {shown.length ? (
             <ul className="ds-units">
-              {shown.map((u) => (
-                <li key={u.name} className={u.mine ? 'mine' : 'other'}>
-                  <div className="un">{u.name}</div>
-                  {u.ncsUnits.length > 0 && (
-                    <p>
-                      {u.ncsUnits.map((x) => (
-                        <em key={x}>{x}</em>
-                      ))}
-                    </p>
-                  )}
+              {shown.map((name) => (
+                <li key={name} className="mine">
+                  <div className="un">{name}</div>
                 </li>
               ))}
             </ul>
