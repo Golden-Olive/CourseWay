@@ -95,7 +95,7 @@ export default function App() {
         <RoadmapPage key={`${user?.studentId ?? 'guest'}-${roadKey}`} user={user} />
       ) : (
         <>
-          {page === 'guide' ? <GuidePage /> : <StartPage key={startKey} onStart={handleStart} onGuide={handleGuide} onSearch={openSearch} />}
+          {page === 'guide' ? <GuidePage onRoadmap={handleRoadmap} /> : <StartPage key={startKey} onStart={handleStart} onGuide={handleGuide} onSearch={openSearch} />}
           {page === 'guide' && <Footer onGuide={handleGuide} onSearch={() => openSearch()} page={page} />}
         </>
       )}
