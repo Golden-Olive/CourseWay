@@ -6,8 +6,8 @@
 <title>CourseWay 상상로드 테스트 (#78)</title>
 <!--
   상상로드 확인용 테스트 페이지 — python -m tests.combo_viewer 가 띄움 (http://localhost:8300)
-  직업으로 시작: 직업 → 직무 → 과목 → 트랙 세트 + 이유 → 세트 클릭 → 로드맵
-  트랙으로 시작: 트랙 2개 / 학과 1개 → 추천 직업 + 이유 → 직업 클릭 → (직업 분석) → 로드맵
+  직업으로 시작: 직업 → 직무 → 과목 → 트랙 세트 + 이유 → 세트 클릭 → 로드맵 (+ 직업공통능력·비교과, --db)
+  트랙으로 시작: 트랙 2개 / 학과 1개 → 추천 직업 + 이유 → 직업 클릭 → (직업 분석) → 로드맵 (+ 직업공통능력·비교과, --db)
   색은 tests/roadmap_viewer.html, frontend/src/styles.css 변수와 같음
 -->
 <style>
@@ -69,6 +69,14 @@ button.go:disabled { opacity:.45; cursor:default; }
 .chip.on { background:var(--blue); border-color:var(--blue); color:#fff; }
 .chip.dept.on { background:var(--c-liberal); border-color:var(--c-liberal); }
 .chosen { font-size:13px; margin:4px 0 10px; }
+/* 직업공통능력 + 비교과 */
+.abil { display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; margin-top:10px; }
+.abil h3 { font-size:15px; display:flex; justify-content:space-between; align-items:baseline; }
+.abil .why { font-size:12px; color:var(--gray); margin:2px 0 8px; }
+.prog { display:flex; justify-content:space-between; gap:8px; padding:5px 0; border-bottom:1px solid var(--line); font-size:13px; }
+.prog a { color:var(--ink); text-decoration:none; } .prog a:hover { color:var(--blue); }
+.prog .pt { color:var(--blue); font-weight:600; white-space:nowrap; }
+.prog .sub { font-size:11px; color:var(--gray); }
 </style>
 </head>
 <body>
@@ -104,6 +112,12 @@ button.go:disabled { opacity:.45; cursor:default; }
     <div class="legend j-legend"></div>
     <div class="sems" id="j-roadmap"></div>
     <div id="j-fills"></div>
+
+    <h2><span class="step">6</span>직업공통능력 + 비교과 추천 <span class="muted">비교과 API(GET /extracurricular)와 같은 계산</span></h2>
+    <div class="status muted" id="j-x-status">직업을 분석하면 같이 보여 줘요 (--db일 때만).</div>
+    <div class="times" id="j-x-times"></div>
+    <div id="j-x-comps"></div>
+    <div class="abil" id="j-x-abil"></div>
   </div>
 </section>
 
@@ -127,6 +141,12 @@ button.go:disabled { opacity:.45; cursor:default; }
     <div class="legend t-legend"></div>
     <div class="sems" id="t-roadmap"></div>
     <div id="t-fills"></div>
+
+    <h2><span class="step">4</span>직업공통능력 + 비교과 추천 <span class="muted">비교과 API(GET /extracurricular)와 같은 계산</span></h2>
+    <div class="status muted" id="t-x-status">직업을 고르면 같이 보여 줘요 (--db일 때만).</div>
+    <div class="times" id="t-x-times"></div>
+    <div id="t-x-comps"></div>
+    <div class="abil" id="t-x-abil"></div>
   </div>
 </section>
 
@@ -189,6 +209,38 @@ function clearRoadmap(p, text) {
 }
 function fail(el, e) { el.className = 'status err'; el.textContent = e.message }
 
+// 직업공통능력 + 비교과 (두 흐름이 같이 씀, p = 'j' 또는 't')
+// startExtra: 직업을 고르는 순간 바로 요청 (직업 분석·로드맵을 기다리지 않음, 비교과는 그 결과가 필요 없음)
+const startExtra = (job) => post('/extra', { job }).then((x) => ({ x }), (e) => ({ e }))
+async function loadExtra(p, job, req) {
+  const st = $(`${p}-x-status`)
+  st.className = 'status muted'
+  st.textContent = `${job} 직업공통능력·비교과 확인 중… (저장돼 있으면 바로, 없으면 AI로 계산해서 저장)`
+  ;[`${p}-x-times`, `${p}-x-comps`, `${p}-x-abil`].forEach((id) => { $(id).innerHTML = '' })
+  try {
+    const { x, e } = await (req || startExtra(job))
+    if (e) throw e
+    if (!x.available) { st.textContent = x.detail; return }
+    const tm = x.timings
+    st.innerHTML = `<b>${esc(x.job)}</b> · 직업공통능력 ${x.job_cached ? '저장된 것 사용' : '방금 계산하고 저장함'} · ` +
+      `비교과 ${x.matched_programs}/${x.programs_total}개 매칭됨${x.new_programs ? ` (이번에 ${x.new_programs}개 새로 매칭)` : ''}`
+    $(`${p}-x-times`).innerHTML = timeCards([
+      ['비교과 매칭 (AI)', tm.programs], ['직업공통능력 계산 (AI)', tm.job], ['영역·비교과 고르기', tm.pick], ['이번 요청 전체', tm.total, true],
+    ])
+    $(`${p}-x-comps`).innerHTML = `<details class="card" style="margin-top:10px"><summary>이 직업의 하위능력 점수 ${x.competencies.length}개 (높은 순)</summary>
+      <table>${x.competencies.map((c, i) => `<tr><td style="width:28px">${i + 1}</td><td><b>${esc(c.name)}</b> <span class="muted">${esc(c.area)}</span></td>
+        <td style="width:90px"><div class="bar" style="width:${Math.round(c.score * 100)}%"></div></td><td class="muted" style="width:44px">${c.score.toFixed(2)}</td>
+        <td class="muted">${esc(c.reason)}</td></tr>`).join('')}</table></details>`
+    $(`${p}-x-abil`).innerHTML = x.abilities.map((a) => `
+      <div class="card"><h3><span>${esc(a.name)}</span><span class="muted">${a.programs.length}개 · ${a.score.toFixed(2)}</span></h3>
+        <div class="why">${esc(a.competency)}: ${esc(a.reason || '이유 없음')}</div>
+        ${a.programs.map((g) => `<div class="prog"><span><a href="${esc(g.url)}" target="_blank">${esc(g.title)}</a>
+          <div class="sub">${esc(g.type)} · 추천 ${g.score.toFixed(2)}${g.apply_end ? ' · 마감 ' + esc(g.apply_end.slice(0, 10)) + ' (UTC)' : ''}</div></span>
+          <span class="pt">+${g.point}</span></div>`).join('')}
+      </div>`).join('') || '<span class="muted">추천할 비교과가 없어요 (직업공통능력 계산 실패 또는 매칭된 비교과 없음)</span>'
+  } catch (e) { fail(st, e) }
+}
+
 // ---------------- 시작 고르기 ----------------
 document.querySelectorAll('.mode').forEach((b) => b.addEventListener('click', () => {
   document.querySelectorAll('.mode').forEach((x) => x.classList.toggle('on', x === b))
@@ -202,11 +254,13 @@ $('job-go').addEventListener('click', async () => {
   const job = $('job-select').value
   $('job-go').disabled = true
   $('job-status').className = 'status muted'
-  $('job-status').textContent = `${job} 분석 중… (직무 찾기 → 직무별 과목 CRAG → 트랙 세트 + 이유)`
+  $('job-status').textContent = `${job} 분석 중… (직무 찾기 → 직무별 과목 CRAG → 트랙 세트 + 이유) · 비교과도 동시에 계산 중`
+  const extraReq = startExtra(job)            // 분석과 동시에 출발
   try {
     JOB = await post('/job', { job })
     renderJob(JOB)
     $('job-status').textContent = `분석 끝 · 결과 파일 ${JOB.file}`
+    loadExtra('j', JOB.job, extraReq)
   } catch (e) { fail($('job-status'), e) }
   $('job-go').disabled = false
 })
@@ -305,12 +359,16 @@ function renderSet(s) {
   document.querySelectorAll('.tjob').forEach((el) => el.addEventListener('click', () => pickJob(el)))
   clearRoadmap('t', '위에서 직업을 누르면 그 직업을 분석(했으면 재사용)하고 이 트랙 세트로 로드맵을 만들어요.')
   $('t-analysis').innerHTML = ''
+  ;['t-x-times', 't-x-comps', 't-x-abil'].forEach((id) => { $(id).innerHTML = '' })
+  $('t-x-status').textContent = '직업을 고르면 같이 보여 줘요 (--db일 때만).'
 }
 
 async function pickJob(el) {
   document.querySelectorAll('.tjob').forEach((x) => x.classList.toggle('on', x === el))
   clearRoadmap('t', `${el.dataset.job} 분석·로드맵 만드는 중… (처음 분석하는 직업이면 CRAG라서 1분 가까이 걸려요)`)
   $('t-analysis').innerHTML = ''
+  const extraReq = startExtra(el.dataset.job)   // 분석·로드맵과 동시에 출발
+  loadExtra('t', el.dataset.job, extraReq)
   try {
     const r = await post('/track_job', { codes: SET.codes, job: el.dataset.job })
     const a = r.analysis, at = a.timings || {}

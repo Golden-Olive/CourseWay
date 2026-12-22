@@ -92,7 +92,7 @@ python -m app.duty_import     # input/ncs_clpos_unit.csv + ncs_ksa_ability_attit
 - 직무: 세분류코드 기준으로 이름·대중소분류를 갱신한다. `description`은 원천이 없어 건드리지 않는다
 - `curriculum_courses`(권장 학기)·`course_prerequisites`(선수 과목)는 여기서 채우지 않는다(`app.batch.base_data` 담당)
 - 파일에서 빠진 행은 DB에 그대로 남는다
-- **주의:** `app.batch.base_data`(배치)는 그대로라서, 같이 실행하면 '임시학과' 소속 트랙(code NULL)이 따로 생긴다
+- `app.batch.base_data`는 이제 학부·트랙·과목·직무를 넣지 않아서 '임시학과' 트랙이 생기지 않는다 (권장 학기·선수 과목·과목 설명 요약만 보충)
 
 ### 비교과 프로그램 적재 (`app/program_import`)
 
@@ -212,7 +212,7 @@ python -m app.graph.run --courses V021005 W080026 Y030018
 - `kind=구분` 행(교양·외부)은 건너뛴다. `group=미분류` 트랙은 학부에 연결하지 않는다(소속을 확인하면 `group`만 고치면 된다).
 - 표의 `track_code`가 `track` 노드에 없으면 오류로 멈춘다.
 
-DB 적재(`app.batch.base_data`)는 이전처럼 교양 구분·외부 과정도 `tracks`·`course_tracks`에 넣는다. 학부는 DB에 넣지 않는다.
+DB의 `tracks`·`course_tracks`는 `app.track_import`·`app.course_import`가 원천 파일(`hansung_depts_tracks.csv`, `courses.json`)로 넣는다 (교양 구분·외부 과정은 kind `기타` 행). 학부는 `track_import`가 `departments`에 넣는다.
 
 ### 과목 분야 연결 (`build_fields`, `assign_fields`)
 
@@ -271,6 +271,28 @@ python -m app.batch.build_links                       # DB의 직업 전부 (181
 - 로드맵(`roadmaps`, `roadmap_courses`)은 세트를 고르는 요청이 올 때만 저장된다
 - 파일: `output/roadmap/직업이름.json` (직업마다 1개, `/` 같은 글자는 `_`로 바뀜)
 
+## 비교과 추천 (`app/competency`)
+
+직업에 필요한 직업공통능력 영역(최대 3개)과 영역별 비교과 프로그램(최대 15개)을 추천한다 (`GET /extracurricular`).
+AI 매칭 2가지를 미리 저장해 둘 수 있다 (선택). 안 해 두면 API가 요청 때 필요한 것만 계산하고 저장한다.
+
+| 매칭 | 저장 표 | 안 해 뒀을 때 |
+| --- | --- | --- |
+| 비교과 프로그램 ↔ 직업공통능력 (하위능력 1~5개) | `program_ncs_competencies` | 첫 요청 때 안 된 프로그램 전부를 한 번 매칭 |
+| 직업 ↔ 직업공통능력 (하위능력 21개 점수·순위·이유) | `job_ncs_competencies` | 그 직업을 처음 요청할 때 그 직업만 |
+
+```bash
+python -m app.competency.build                     # 비교과 매칭 + 직업 전부 (이미 한 것은 건너뜀)
+python -m app.competency.build --programs          # 비교과 매칭만
+python -m app.competency.build --job "SW 개발자"   # 비교과 매칭 + 직업 1개
+python -m app.competency.build --jobs --redo       # 직업 점수 다시 계산
+```
+
+- 먼저 필요: `python -m app.job_import`, `python -m app.competency_import`, `python -m app.program_import`
+- 직업 근거는 NCS 매핑 파일(`input/ncs_job_titles_map.csv`, `ncs_clpos_unit.csv`)의 직무·능력단위 이름이라, 45초 직업 분석(warm) 없이 계산된다
+- 추천(영역·프로그램 고르기)은 AI 없이 저장된 점수로만 한다. 영역 점수 = 영역 안 하위능력 중 가장 높은 직업 점수, 프로그램 점수 = 직업 점수 × 프로그램 점수 (프로그램 쪽 0.4 미만은 안 씀)
+- 이수 완료·취득 점수는 `input/students_fake.json`의 `extracurricular_programs`(이름이 같으면 이수)
+
 ## API 서버 (FastAPI, 8000)
 
 학생용 `frontend`(5173)가 부르는 서버다. 가상환경을 켠 뒤 `backend/` 폴더에서 실행한다.
@@ -287,7 +309,7 @@ uvicorn app.main:app --reload --port 8000
 - `--reload`는 코드를 고치면 서버를 자동으로 다시 켠다.
 - 서버는 이 터미널이 켜져 있는 동안만 돌아간다. 끌 때는 `Ctrl+C`.
 - 로그인(`POST /students/login`)은 `input/students_fake.json`만 읽으므로 DB 없이도 된다.
-- 로드맵·분야(`/roadmap`, `/fields`)는 DB가, CRAG(`/crag`)는 `.env`의 `OPENAI_API_KEY`가, 검색(`/search`)·상상로드(`/sangsang`)는 둘 다 필요하다. API 목록과 응답은 `docs/CourseWay API 명세서.md`. `.env`에 DB 접속 정보나 키가 없어도 서버는 켜지고, 해당 API만 503을 돌려준다.
+- 로드맵·분야(`/roadmap`, `/fields`)는 DB가, CRAG(`/crag`)는 `.env`의 `OPENAI_API_KEY`가, 검색(`/search`)·상상로드(`/sangsang`)는 둘 다 필요하다. 비교과(`/extracurricular`)는 DB가 필요하고, 키가 없으면 미리 저장된 것만 추천한다. API 목록과 응답은 `docs/CourseWay API 명세서.md`. `.env`에 DB 접속 정보나 키가 없어도 서버는 켜지고, 해당 API만 503을 돌려준다.
 - 프론트엔드(`frontend`)는 따로 `npm run dev`로 켠다 (5173)
 - 검색 기능은 `python -m app.search.index_build`로 검색 색인(`output/search_index`)을 먼저 만들어 두면 오타·줄임말 검색이 더 잘 된다 (없어도 동작)
 
@@ -320,30 +342,33 @@ python -m http.server 8100         # 정적 파일 서버 켜기
 
 ## 데이터 사전 준비 파이프라인 (`app/data_pipeline.py`)
 
-지식그래프 → 직업 목록 → 기본 데이터 → 직무 목록 파일 → 검색 색인을 차례로 만든다. 로드맵은 여기서 만들지 않는다 (요청 때 실시간).
+지식그래프 → DB 적재(직업·학부·트랙·과목·직무·직업공통능력·비교과) → 기본 데이터 보충 → 직무 목록 파일 → 검색 색인을 차례로 만든다. 로드맵은 여기서 만들지 않는다 (요청 때 실시간).
 DB를 만든 뒤(위 "DB 만들기") `backend/` 폴더에서 실행한다.
 
 ```bash
-python -m app.data_pipeline --warm              # 전부: 지식그래프 → 데이터 저장 → 직업 전부 미리 분석 (warm)
-python -m app.data_pipeline                     # warm 빼고: 지식그래프 → 데이터 저장
-python -m app.data_pipeline --from jobs --warm  # 지식그래프 빼고: 데이터 저장 → 직업 전부 미리 분석 (warm)
-python -m app.data_pipeline --from jobs         # 지식그래프·warm 빼고: 데이터 저장만
+python -m app.data_pipeline --warm              # 전부: 지식그래프 → DB 적재(직업·학부·트랙·과목·직무·직업공통능력·비교과) → 보충 → 직업 미리 분석 + 직업공통능력
+python -m app.data_pipeline                     # warm 빼고
+python -m app.data_pipeline --from jobs --warm  # 지식그래프 빼고
+python -m app.data_pipeline --from jobs         # 지식그래프·warm 빼고: DB 적재 + 보충만
 ```
 
 | 옵션                                                                    | 설명                                                                                   |
 | ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| `--warm`                                                                | 마지막에 직업 분석 미리 하기 (선택, AI 비용·시간이 큼)                                 |
-| `--test`                                                                | 테스트 모드: 시험 그래프(과목 30개), base·index 건너뜀, warm은 그 그래프에 있는 직업만 |
+| `--warm`                                                                | 마지막에 직업 분석 + 직업공통능력 미리 하기 (선택, AI 비용·시간이 큼)                  |
+| `--test`                                                                | 테스트 모드: 시험 그래프(과목 30개), base·index 건너뜀(DB 적재는 함), warm은 그 그래프에 있는 직업만 |
 | `--job`, `--sample N`, `--seed`, `--graph-only`, `--finder`, `--linker` | warm 단계에 그대로 넘김                                                                |
-| `--from 단계`                                                           | 이 단계부터 끝까지 (`graph`, `jobs`, `base`, `duties`, `index`, `warm`)                |
-| `--only 단계`                                                           | 이 단계 하나만 (예: `--only warm --job "SW 개발자"`)                                   |
+| `--from 단계`                                                           | 이 단계부터 끝까지 (`graph`, `jobs`, `tracks`, `courses`, `ncs_duties`, `ncs_common`, `programs`, `base`, `duties`, `index`, `warm`, `competency`) |
+| `--only 단계`                                                           | 이 단계 하나만 (예: `--only warm --job "SW 개발자"`, `--only competency`)              |
 | `--yes`                                                                 | 지식그래프 단계의 확인 질문(y/N)을 하지 않음                                           |
 | `--dry-run`                                                             | 실행할 명령만 보여 주고 끝                                                             |
 
-- 단계: `app.graph.run_all` → `app.job_import --no-llm` → `app.batch.base_data` → `app.batch.job_duty_list` → `app.search.index_build` → (선택) `app.batch.build_links`
+- 단계: `app.graph.run_all` → `app.job_import --no-llm` → `app.track_import` → `app.course_import` → `app.duty_import` → `app.competency_import` → `app.program_import` → `app.batch.base_data` → `app.batch.job_duty_list` → `app.search.index_build` → (선택) `app.batch.build_links` → `app.competency.build`
+- 3~7단계(학부·트랙, 과목, 직무, 직업공통능력, 비교과)는 팀원 적재 명령을 그대로 부른다 (AI 없음, `--test`에서도 돈다). 과목이 트랙 코드를 가리키므로 트랙 → 과목 순서
+- `base`는 원천 파일에 없는 것만 보충한다: 과목 설명 요약(AI, 캐시), 권장 학기(`curriculum_courses`, 트랙의 학부마다), 선수 과목. 팀원 적재 전에 돌리면 멈추고 안내한다
 - 전체 그래프는 input의 모든 과목을 LLM으로 판단해서 비용·시간이 크다 (그래프 단계에서 비용을 보여 주고 y/N을 묻는다)
 - 한 단계가 실패하면 거기서 멈추고, 다시 시작할 `--from` 명령을 알려 준다
 - warm을 안 해도 된다: 직업을 처음 고를 때 그 자리에서 분석하고(약 45초) 저장한다. warm을 해 뒀으면 저장된 것을 바로 쓴다
+- 직업공통능력(competency)도 안 해도 된다: 비교과 추천을 처음 요청할 때 필요한 것만 계산한다. 혼자 돌리려면 `--only competency`
 
 ## 로드맵 테스트 화면 (`tests/combo_viewer.py`, 개발용)
 
@@ -354,12 +379,13 @@ python -m app.data_pipeline --from jobs         # 지식그래프·warm 빼고: 
 python -m tests.combo_viewer --db              # 실제 DB에 저장
 python -m tests.combo_viewer --db --no-fill    # 빈 학기 채우기 없이 (AI사용 적어짐)
 python -m tests.combo_viewer                   # DB 없이 output/track_combos_test에 임시DB에만 저장
-python -m tests.combo_viewer --db --job "SW 개발자" --reset   # 그 직업의 세트·로드맵을 지우고 다시
+python -m tests.combo_viewer --db --job "SW 개발자" --reset   # 그 직업의 세트·로드맵·직업공통능력을 지우고 다시
 ```
 
 - 처음에 "직업으로 시작" / "트랙으로 시작"을 고른다
   - 직업으로 시작: 직업 → 직무·과목 → 트랙 세트 + 이유 → 세트를 누르면 로드맵
   - 트랙으로 시작: 트랙 2개 또는 학과 1개 → 직업 추천 + 이유 → 직업을 누르면 로드맵
 - 단계마다 걸린 시간이 카드로 보이고, 로드맵이 저장된 것인지 방금 만든 것인지 표시된다
+- `--db`면 직업을 분석하거나 고를 때 직업공통능력 영역 3개 + 영역별 비교과도 같이 보인다 (비교과 API와 같은 계산, 처음이면 AI로 계산해서 저장)
 - 결과 파일: `output/roadmap/직업이름.json`, `output/roadmap/트랙_세트이름.json`
 - 처음 분석하는 직업·처음 만드는 로드맵은 AI 비용이 든다. 끝낼 때는 `Ctrl+C`
