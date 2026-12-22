@@ -347,13 +347,8 @@ uvicorn app.main:app --reload --port 8000
 - 켜지면 http://localhost:8000/health 가 `{"status": "ok"}`를 돌려준다. API 목록은 http://localhost:8000/docs 에서 볼 수 있다.
 - `--reload`는 코드를 고치면 서버를 자동으로 다시 켠다.
 - 서버는 이 터미널이 켜져 있는 동안만 돌아간다. 끌 때는 `Ctrl+C`.
-<<<<<<< HEAD
-- 로그인(`POST /students/login`)은 `input/students_fake.json`만 읽으므로 DB 없이도 된다.
-- 로드맵·분야(`/roadmap`, `/fields`)는 DB가, CRAG(`/crag`)는 `.env`의 `OPENAI_API_KEY`가, 검색(`/search`)·상상로드(`/sangsang`)는 둘 다 필요하다. 비교과(`/extracurricular`)는 DB가 필요하고, 키가 없으면 미리 저장된 것만 추천한다. API 목록과 응답은 `docs/CourseWay API 명세서.md`. `.env`에 DB 접속 정보나 키가 없어도 서버는 켜지고, 해당 API만 503을 돌려준다.
-=======
 - 로그인과 학생 API(`/students/*`, `POST /roadmap`)는 DB와 `.env`의 `JWT_SECRET`이 필요하다.
-- 로드맵·분야(`/roadmap`, `/fields`)는 DB가, CRAG(`/crag`)는 `.env`의 `OPENAI_API_KEY`가, 검색(`/search`)·상상로드(`/sangsang`)는 둘 다 필요하다. API 목록과 응답은 `docs/CourseWay API 명세서.md`. `.env`에 DB 접속 정보나 키가 없어도 서버는 켜지고, 해당 API만 503을 돌려준다.
->>>>>>> 11d2afab30dc772f40dc95f7804f8b4acd1f835c
+- 로드맵·분야(`/roadmap`, `/fields`)는 DB가, CRAG(`/crag`)는 `.env`의 `OPENAI_API_KEY`가, 검색(`/search`)·상상로드(`/sangsang`)는 둘 다 필요하다. 비교과(`/extracurricular`)는 DB가 필요하고, 키가 없으면 미리 저장된 것만 추천한다. API 목록과 응답은 `docs/CourseWay API 명세서.md`. `.env`에 DB 접속 정보나 키가 없어도 서버는 켜지고, 해당 API만 503을 돌려준다.
 - 프론트엔드(`frontend`)는 따로 `npm run dev`로 켠다 (5173)
 - 검색 기능은 `python -m app.search.index_build`로 검색 색인(`output/search_index`)을 먼저 만들어 두면 오타·줄임말 검색이 더 잘 된다 (없어도 동작)
 

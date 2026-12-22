@@ -37,13 +37,9 @@
 | 로드맵                  | `GET /roadmap/semester?job=&semester=` | 한 학기 과목 + 과목별 관련 직무           |
 | 로드맵                  | `GET /roadmap/duties?job=`             | 직업에 필요한 직무                        |
 | 직업 선택               | `GET /fields`                          | 직업 분야 + 분야별 직업                   |
-<<<<<<< HEAD
 | 비교과                  | `GET /extracurricular?job=&studentId=` | 직업공통능력 영역 + 영역별 비교과 추천    |
-| 학생                    | `POST /students/login`                 | 로그인                                    |
-=======
 | 학생                    | `POST /students/login`                 | 로그인 (토큰 발급)                        |
 | 학생                    | `GET /students/me`                     | 로그인한 학생 정보                        |
->>>>>>> 11d2afab30dc772f40dc95f7804f8b4acd1f835c
 | 학생                    | `POST /students/courses`               | 들은 과목 (학기별)                        |
 | 학생                    | `POST /students/job-analysis`          | 직무 분석 (역량·기업)                     |
 | 검색                    | `POST /search`                         | 질문 → 답변 + 카드                        |
