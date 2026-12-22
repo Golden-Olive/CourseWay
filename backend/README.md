@@ -72,6 +72,28 @@ python -m app.job_import             # DB에 직업 및 직업 분야 테이블 
 
 - 읽는 파일: `ncs_job_titles.csv`(직업), `ncs_job_titles_map.csv`(직업→세분류), `ncs_clpos_unit.csv`(세분류→대분류·중분류)
 
+### 학부·트랙, 과목, 직무 적재 (`app/track_import`, `app/course_import`, `app/duty_import`)
+
+로드맵 배치보다 먼저 있어야 하는 기준 데이터를 원천 파일에서 바로 채운다. 과목이 트랙 코드를 가리키므로 **트랙 → 과목** 순서로 실행한다. 직무는 순서와 무관하다.
+
+```bash
+python -m app.track_import    # input/hansung_depts_tracks.csv → departments(9), tracks(26)
+python -m app.course_import   # input/courses.json → courses(420), course_tracks, course_sections(1,191)
+python -m app.duty_import     # input/ncs_clpos_unit.csv + ncs_ksa_ability_attitude.csv → ncs_duties(676)
+```
+
+| 옵션                                                             | 설명                                       |
+| ---------------------------------------------------------------- | ------------------------------------------ |
+| `--dry-run`                                                      | DB에 연결하지 않고 개수와 검증 결과만 출력 |
+| `--csv 경로` (track·duty, duty는 여러 개) / `--json 경로` (course) | 다른 파일을 읽음                           |
+
+- 트랙: CSV의 `group`이 `departments`가 된다(교양·외부/학점인정·미분류 묶음도 학부 행으로 들어감, `tracks.department_id`가 필수라서). `kind`는 트랙→트랙, 학과→학과, 구분·연계전공→기타. `tracks.code`(트랙 코드) 기준으로 갱신해서 학부나 이름이 바뀌어도 같은 행이 유지된다
+- 과목: `courses.department_id`는 소속 트랙(트랙·학과만) 학부가 하나면 그 학부, 아니면 NULL. `description`은 최근 학기 계획서의 개요인데 이미 값이 있으면 덮지 않는다(배치가 넣은 요약 유지). 이수구분 → `course_tracks.category`는 `app.batch.base_data`와 같은 규칙. 계획서는 `plan_key` 기준으로 갱신
+- 직무: 세분류코드 기준으로 이름·대중소분류를 갱신한다. `description`은 원천이 없어 건드리지 않는다
+- `curriculum_courses`(권장 학기)·`course_prerequisites`(선수 과목)는 여기서 채우지 않는다(`app.batch.base_data` 담당)
+- 파일에서 빠진 행은 DB에 그대로 남는다
+- **주의:** `app.batch.base_data`(배치)는 그대로라서, 같이 실행하면 '임시학과' 소속 트랙(code NULL)이 따로 생긴다
+
 ### 비교과 프로그램 적재 (`app/program_import`)
 
 `input/hsportal_programs_open.csv`로 `programs`(비교과 프로그램)와 `program_competencies`(프로그램별 핵심역량 점수)를 채운다. 다른 테이블과 연결되지 않아 DB를 만든 뒤 아무 때나 실행해도 된다.

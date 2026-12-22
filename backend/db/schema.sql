@@ -22,9 +22,11 @@ CREATE TABLE departments (
 CREATE TABLE tracks (
     id             SMALLINT UNSIGNED AUTO_INCREMENT PRIMARY KEY COMMENT '트랙 ID',
     department_id  SMALLINT UNSIGNED NOT NULL COMMENT '학과 ID',
+    code           VARCHAR(10) COMMENT '트랙 코드 (courses.json major_code, hansung_depts_tracks.csv track_code: V021), base_data의 임시학과 행은 NULL',
     name           VARCHAR(50) NOT NULL COMMENT '트랙명',
     kind           VARCHAR(10) NOT NULL DEFAULT '기타' COMMENT '트랙 / 학과 / 기타 (추천은 트랙 2개 또는 학과 1개)'
                    CHECK (kind IN ('트랙', '학과', '기타')),
+    UNIQUE KEY uq_tracks_code (code),
     UNIQUE KEY uq_tracks_dept_name (department_id, name),
     CONSTRAINT fk_tracks_dept FOREIGN KEY (department_id) REFERENCES departments (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='트랙';
