@@ -17,6 +17,7 @@ NCS_KSA_CSV = DATA_DIR / "ncs_ksa_ability_attitude.csv"
 NCS_CLPOS_CSV = DATA_DIR / "ncs_clpos_unit.csv"
 NCS_JOB_TITLES_CSV = DATA_DIR / "ncs_job_titles.csv"
 NCS_JOB_TITLES_MAP_CSV = DATA_DIR / "ncs_job_titles_map.csv"
+HSPORTAL_PROGRAMS_CSV = DATA_DIR / "hsportal_programs_open.csv"   # 비교과 포털의 모집 중·예정 프로그램
 
 # 분야(상위 분야) 입력: 사람이 확정한 CSV. field_top.csv가 분야 목록의 유일한 출처이다(코드에 분야 이름을 적지 않는다).
 FIELDS_DIR = DATA_DIR / "fields"
