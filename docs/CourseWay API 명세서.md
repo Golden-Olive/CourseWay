@@ -5,52 +5,52 @@
 
 ## 공통 규칙
 
-| 상태 | 뜻 |
-| --- | --- |
-| 200 | 정상 |
-| 202 | 직업 분석 중 `{"job", "status", "detail"}` — 뒤에서 분석을 시작했다 (약 45초). 상태 API가 `ready`면 같은 요청을 다시 보낸다 |
-| 400 | 잘못된 값 (예: 트랙 세트 규칙 위반) |
-| 401 | 로그인 실패 |
-| 404 | 없는 직업·학생 |
-| 422 | 필수 값 빠짐 (FastAPI 기본 검증 오류) |
-| 503 | 서버 준비 불가 (DB 접속 정보·OpenAI 키·그래프 파일이 없음). 서버는 켜지고 해당 API만 503 |
+| 상태 | 뜻                                                                                                                          |
+| ---- | --------------------------------------------------------------------------------------------------------------------------- |
+| 200  | 정상                                                                                                                        |
+| 202  | 직업 분석 중 `{"job", "status", "detail"}` — 뒤에서 분석을 시작했다 (약 45초). 상태 API가 `ready`면 같은 요청을 다시 보낸다 |
+| 400  | 잘못된 값 (예: 트랙 세트 규칙 위반)                                                                                         |
+| 401  | 로그인 실패                                                                                                                 |
+| 404  | 없는 직업·학생                                                                                                              |
+| 422  | 필수 값 빠짐 (FastAPI 기본 검증 오류)                                                                                       |
+| 503  | 서버 준비 불가 (DB 접속 정보·OpenAI 키·그래프 파일이 없음). 서버는 켜지고 해당 API만 503                                    |
 
 - 분석 상태 `status`: `ready`(끝남) / `processing`(분석 중) / `failed`(실패, 다시 요청하면 다시 시도) / `not_started`
 - 직업 분석은 직업마다 한 번만 한다. 미리 해 두면(`python -m app.data_pipeline --warm`) 202 없이 바로 온다
 
 ## API 목록
 
-| 화면 | 요청 | 하는 일 |
-| --- | --- | --- |
-| 상상로드: 직업으로 시작 | `GET /sangsang/job/sets?job=` | 직무 + 트랙 세트 추천 (+ 이유) |
-| 상상로드: 트랙으로 시작 | `GET /sangsang/tracks` | 고를 수 있는 트랙·학과 |
-| 상상로드: 트랙으로 시작 | `GET /sangsang/track/jobs?set=` | 직업 추천 (+ 이유) |
-| 상상로드: 공통 | `GET /sangsang/roadmap?job=&set=` | 고른 세트의 8학기 로드맵 |
-| 상상로드: 공통 | `GET /sangsang/job/status?job=` | 직업 분석 상태 |
-| 로드맵 (기본) | `GET /roadmap?job=` | 1위 트랙 세트 로드맵 + 직무 커버율 |
-| 로드맵 (로그인) | `POST /roadmap` | 들은 학기는 학생 기록, 남은 학기는 로드맵 |
-| 로드맵 | `GET /roadmap/status?job=` | 직업 분석 상태 |
-| 로드맵 | `GET /roadmap/semester?job=&semester=` | 한 학기 과목 + 과목별 관련 직무 |
-| 로드맵 | `GET /roadmap/duties?job=` | 직업에 필요한 직무 |
-| 직업 선택 | `GET /fields` | 직업 분야 + 분야별 직업 |
-| 학생 | `POST /students/login` | 로그인 |
-| 학생 | `POST /students/courses` | 들은 과목 (학기별) |
-| 학생 | `POST /students/job-analysis` | 직무 분석 (역량·기업) |
-| 검색 | `POST /search` | 질문 → 답변 + 카드 |
-| 개발용 | `GET /crag?question=` | CRAG 근거 확인 |
-| 개발용 | `GET /health` | 서버 확인 `{"status": "ok"}` |
+| 화면                    | 요청                                   | 하는 일                                   |
+| ----------------------- | -------------------------------------- | ----------------------------------------- |
+| 상상로드: 직업으로 시작 | `GET /sangsang/job/sets?job=`          | 직무 + 트랙 세트 추천 (+ 이유)            |
+| 상상로드: 트랙으로 시작 | `GET /sangsang/tracks`                 | 고를 수 있는 트랙·학과                    |
+| 상상로드: 트랙으로 시작 | `GET /sangsang/track/jobs?set=`        | 직업 추천 (+ 이유)                        |
+| 상상로드: 공통          | `GET /sangsang/roadmap?job=&set=`      | 고른 세트의 8학기 로드맵                  |
+| 상상로드: 공통          | `GET /sangsang/job/status?job=`        | 직업 분석 상태                            |
+| 로드맵 (기본)           | `GET /roadmap?job=`                    | 1위 트랙 세트 로드맵 + 직무 커버율        |
+| 로드맵 (로그인)         | `POST /roadmap`                        | 들은 학기는 학생 기록, 남은 학기는 로드맵 |
+| 로드맵                  | `GET /roadmap/status?job=`             | 직업 분석 상태                            |
+| 로드맵                  | `GET /roadmap/semester?job=&semester=` | 한 학기 과목 + 과목별 관련 직무           |
+| 로드맵                  | `GET /roadmap/duties?job=`             | 직업에 필요한 직무                        |
+| 직업 선택               | `GET /fields`                          | 직업 분야 + 분야별 직업                   |
+| 학생                    | `POST /students/login`                 | 로그인                                    |
+| 학생                    | `POST /students/courses`               | 들은 과목 (학기별)                        |
+| 학생                    | `POST /students/job-analysis`          | 직무 분석 (역량·기업)                     |
+| 검색                    | `POST /search`                         | 질문 → 답변 + 카드                        |
+| 개발용                  | `GET /crag?question=`                  | CRAG 근거 확인                            |
+| 개발용                  | `GET /health`                          | 서버 확인 `{"status": "ok"}`              |
 
 ## 상상로드 API (`/sangsang`)
 
 직업으로 시작하거나 트랙으로 시작해서 로드맵을 받는다. 로드맵은 요청이 올 때 만들고 저장하며, 같은 요청은 저장한 것을 준다.
 
-| 요청 | 정상 | 그 밖 |
-| --- | --- | --- |
-| `GET /sangsang/job/sets?job=SW 개발자` | 200 직무 + 세트 전부 | 분석 전 202, 없는 직업 404 |
-| `GET /sangsang/tracks` | 200 트랙·학과 목록 | |
-| `GET /sangsang/track/jobs?set=V021,V022` | 200 추천 직업 전부 | 세트 규칙 위반 400 |
-| `GET /sangsang/roadmap?job=SW 개발자&set=V021,V022` | 200 로드맵 | 분석 전 202, 세트 규칙 위반 400, 없는 직업 404 |
-| `GET /sangsang/job/status?job=SW 개발자` | 200 `{"job", "status", "detail"}` | 없는 직업 404 |
+| 요청                                                | 정상                              | 그 밖                                          |
+| --------------------------------------------------- | --------------------------------- | ---------------------------------------------- |
+| `GET /sangsang/job/sets?job=SW 개발자`              | 200 직무 + 세트 전부              | 분석 전 202, 없는 직업 404                     |
+| `GET /sangsang/tracks`                              | 200 트랙·학과 목록                |                                                |
+| `GET /sangsang/track/jobs?set=V021,V022`            | 200 추천 직업 전부                | 세트 규칙 위반 400                             |
+| `GET /sangsang/roadmap?job=SW 개발자&set=V021,V022` | 200 로드맵                        | 분석 전 202, 세트 규칙 위반 400, 없는 직업 404 |
+| `GET /sangsang/job/status?job=SW 개발자`            | 200 `{"job", "status", "detail"}` | 없는 직업 404                                  |
 
 - `set`: 트랙 코드를 쉼표로 잇는다. 트랙 2개 또는 학과 1개만 된다 (예: `V021,V022`, 학과는 `Y050`). 순서는 상관없다
 - `set` 값은 `/job/sets`의 `sets[].set`, `/tracks`의 `code`를 그대로 쓴다. 로드맵 요청의 `job`은 `/track/jobs`의 `jobs[].job`을 그대로 쓴다
@@ -64,17 +64,30 @@
 {
   "job": "SW 개발자",
   "code": "NG0166",
-  "duties": [{"code": "20010202", "name": "응용SW엔지니어링", "relevance": 100.0}],
+  "duties": [
+    { "code": "20010202", "name": "응용SW엔지니어링", "relevance": 100.0 }
+  ],
   "sets": [
     {
       "set": "V021,V022",
       "rank": 1,
       "kind": "트랙",
-      "tracks": [{"code": "V021", "name": "모바일소프트웨어트랙"}, {"code": "V022", "name": "빅데이터트랙"}],
+      "tracks": [
+        { "code": "V021", "name": "모바일소프트웨어트랙" },
+        { "code": "V022", "name": "빅데이터트랙" }
+      ],
       "score": 1.0,
       "reason": "65~80자 추천 이유",
-      "evidence": [{"track": "빅데이터트랙", "course_code": "V020038", "course_name": "기업연계 SW캡스톤디자인",
-                    "isu_type": "전필", "weight": 1.0, "duties": ["응용SW엔지니어링"]}],
+      "evidence": [
+        {
+          "track": "빅데이터트랙",
+          "course_code": "V020038",
+          "course_name": "기업연계 SW캡스톤디자인",
+          "isu_type": "전필",
+          "weight": 1.0,
+          "duties": ["응용SW엔지니어링"]
+        }
+      ],
       "missing_courses": ["데이터베이스"],
       "roadmap_saved": false
     }
@@ -89,8 +102,11 @@
 
 ```json
 {
-  "tracks": [{"code": "V021", "name": "모바일소프트웨어트랙"}, {"code": "V022", "name": "빅데이터트랙"}],
-  "departments": [{"code": "Y050", "name": "미래모빌리티학과"}]
+  "tracks": [
+    { "code": "V021", "name": "모바일소프트웨어트랙" },
+    { "code": "V022", "name": "빅데이터트랙" }
+  ],
+  "departments": [{ "code": "Y050", "name": "미래모빌리티학과" }]
 }
 ```
 
@@ -99,8 +115,20 @@
 ```json
 {
   "set": "V036,V042",
-  "tracks": [{"code": "V036", "name": "기계시스템디자인트랙"}, {"code": "V042", "name": "사물인터넷트랙"}],
-  "jobs": [{"rank": 1, "job": "기계설계 엔지니어", "code": "NG0046", "score": 1.0, "reason": "65~80자 추천 이유", "evidence": []}]
+  "tracks": [
+    { "code": "V036", "name": "기계시스템디자인트랙" },
+    { "code": "V042", "name": "사물인터넷트랙" }
+  ],
+  "jobs": [
+    {
+      "rank": 1,
+      "job": "기계설계 엔지니어",
+      "code": "NG0046",
+      "score": 1.0,
+      "reason": "65~80자 추천 이유",
+      "evidence": []
+    }
+  ]
 }
 ```
 
@@ -110,10 +138,24 @@
 {
   "job": "SW 개발자",
   "set": "V021,V022",
-  "tracks": [{"code": "V021", "name": "모바일소프트웨어트랙"}, {"code": "V022", "name": "빅데이터트랙"}],
+  "tracks": [
+    { "code": "V021", "name": "모바일소프트웨어트랙" },
+    { "code": "V022", "name": "빅데이터트랙" }
+  ],
   "total_credits": 124,
   "semesters": [
-    {"semester": "1-1", "credits": 14, "courses": [{"code": "REQ0312", "name": "영어커뮤니케이션 독해/작문 Ⅱ", "credit": 2, "reason": "교양필수"}]}
+    {
+      "semester": "1-1",
+      "credits": 14,
+      "courses": [
+        {
+          "code": "REQ0312",
+          "name": "영어커뮤니케이션 독해/작문 Ⅱ",
+          "credit": 2,
+          "reason": "교양필수"
+        }
+      ]
+    }
   ],
   "cached": false,
   "stored": true
@@ -124,15 +166,15 @@
 - 과목 `reason`: `직업 관련`, `교양필수`, `○○트랙 전필`, `○○트랙 전기`, `선수: 과목이름`, `○○트랙 전선`, `웹 보충`(빈 학기 채우기)
 - `stored: false`: 만들기만 하고 저장하지 못함 (세트를 DB에 붙이지 못한 경우)
 
-## 로드맵 API (`/roadmap`)
+## 로드맵 API(예전) (`/roadmap`)
 
-| 요청 | 정상 | 그 밖 |
-| --- | --- | --- |
-| `GET /roadmap?job=SW 개발자` | 200 로드맵 | 분석 전 202, 없는 직업 404 |
-| `POST /roadmap` 본문 `{"studentId": "학번", "job": "SW 개발자"}` | 200 로드맵 (들은 학기는 학생 기록) | 분석 전 202, 없는 학생·직업 404 |
-| `GET /roadmap/status?job=SW 개발자` | 200 `{"job", "status", "detail"}` | 없는 직업 404 |
-| `GET /roadmap/semester?job=SW 개발자&semester=2-2` | 200 그 학기 과목 + 관련 직무 | 없는 직업 404, 학기 형식 틀림 422 |
-| `GET /roadmap/duties?job=SW 개발자` | 200 필요한 직무 (분석 전이면 빈 배열) | 없는 직업 404 |
+| 요청                                                             | 정상                                  | 그 밖                             |
+| ---------------------------------------------------------------- | ------------------------------------- | --------------------------------- |
+| `GET /roadmap?job=SW 개발자`                                     | 200 로드맵                            | 분석 전 202, 없는 직업 404        |
+| `POST /roadmap` 본문 `{"studentId": "학번", "job": "SW 개발자"}` | 200 로드맵 (들은 학기는 학생 기록)    | 분석 전 202, 없는 학생·직업 404   |
+| `GET /roadmap/status?job=SW 개발자`                              | 200 `{"job", "status", "detail"}`     | 없는 직업 404                     |
+| `GET /roadmap/semester?job=SW 개발자&semester=2-2`               | 200 그 학기 과목 + 관련 직무          | 없는 직업 404, 학기 형식 틀림 422 |
+| `GET /roadmap/duties?job=SW 개발자`                              | 200 필요한 직무 (분석 전이면 빈 배열) | 없는 직업 404                     |
 
 - 로드맵 = 1위 트랙 세트 로드맵이다. 미리 만들어 두지 않으므로 처음 요청이면 그 자리에서 만들고 저장한다 (처음 한 번은 수십 초)
 - 로그인 로드맵: 들은 학기는 학생 기록 그대로(`taken: true`), 남은 학기는 로드맵에서 이미 들은 과목을 뺀다
@@ -144,11 +186,31 @@
   "job": "SW 개발자",
   "tracks": ["모바일소프트웨어트랙", "빅데이터트랙"],
   "semesters": [
-    {"semester": "1-1", "credits": 14, "taken": false, "courses": [
-      {"id": "V020038", "name": "기업연계 SW캡스톤디자인", "credit": 3, "required": true, "relevance": "high",
-       "kinds": [{"track": 0, "type": "전필"}], "description": "과목 설명", "category": null, "in_progress": false}]}
+    {
+      "semester": "1-1",
+      "credits": 14,
+      "taken": false,
+      "courses": [
+        {
+          "id": "V020038",
+          "name": "기업연계 SW캡스톤디자인",
+          "credit": 3,
+          "required": true,
+          "relevance": "high",
+          "kinds": [{ "track": 0, "type": "전필" }],
+          "description": "과목 설명",
+          "category": null,
+          "in_progress": false
+        }
+      ]
+    }
   ],
-  "ncs_coverage": {"covered": 2, "total": 3, "duties": ["응용SW엔지니어링", "SW아키텍처"], "missing": ["시스템SW엔지니어링"]}
+  "ncs_coverage": {
+    "covered": 2,
+    "total": 3,
+    "duties": ["응용SW엔지니어링", "SW아키텍처"],
+    "missing": ["시스템SW엔지니어링"]
+  }
 }
 ```
 
@@ -161,16 +223,37 @@
 {
   "job": "SW 개발자",
   "semester": "2-2",
-  "courses": [{"id": "V020001", "name": "자료구조", "credit": 3, "required": true, "ncs_units": ["자료구조 설계"],
-               "duties": [{"name": "응용SW엔지니어링", "selected": true, "ncs_unit": "자료구조 설계", "relevance": 0.8,
-                           "source": "graph", "status": "verified"}]}]
+  "courses": [
+    {
+      "id": "V020001",
+      "name": "자료구조",
+      "credit": 3,
+      "required": true,
+      "ncs_units": ["자료구조 설계"],
+      "duties": [
+        {
+          "name": "응용SW엔지니어링",
+          "selected": true,
+          "ncs_unit": "자료구조 설계",
+          "relevance": 0.8,
+          "source": "graph",
+          "status": "verified"
+        }
+      ]
+    }
+  ]
 }
 ```
 
 응답 예시: `GET /roadmap/duties?job=SW 개발자`
 
 ```json
-{"job": "SW 개발자", "duties": [{"code": "20010202", "name": "응용SW엔지니어링", "relevance": 100.0}]}
+{
+  "job": "SW 개발자",
+  "duties": [
+    { "code": "20010202", "name": "응용SW엔지니어링", "relevance": 100.0 }
+  ]
+}
 ```
 
 ## 직업 분야 API (`/fields`)
@@ -178,18 +261,26 @@
 `GET /fields` → 200
 
 ```json
-[{"id": 1, "slug": "20", "name": "정보통신", "description": null, "jobs": [{"code": "NG0166", "name": "SW 개발자"}]}]
+[
+  {
+    "id": 1,
+    "slug": "20",
+    "name": "정보통신",
+    "description": null,
+    "jobs": [{ "code": "NG0166", "name": "SW 개발자" }]
+  }
+]
 ```
 
 - `slug`: NCS 대분류 코드 (프론트가 색·아이콘을 고를 때 씀)
 
 ## 학생 API (`/students`)
 
-| 요청 | 정상 | 그 밖 |
-| --- | --- | --- |
-| `POST /students/login` 본문 `{"studentId", "password"}` | 200 학생 정보 | 아이디·비밀번호 틀림 401 |
-| `POST /students/courses` 본문 `{"studentId"}` | 200 들은 과목 (학기순) | 없는 학생 404 |
-| `POST /students/job-analysis` 본문 `{"studentId"}` | 200 역량·기업 분석 | 데이터 없음 404 |
+| 요청                                                    | 정상                   | 그 밖                    |
+| ------------------------------------------------------- | ---------------------- | ------------------------ |
+| `POST /students/login` 본문 `{"studentId", "password"}` | 200 학생 정보          | 아이디·비밀번호 틀림 401 |
+| `POST /students/courses` 본문 `{"studentId"}`           | 200 들은 과목 (학기순) | 없는 학생 404            |
+| `POST /students/job-analysis` 본문 `{"studentId"}`      | 200 역량·기업 분석     | 데이터 없음 404          |
 
 - 학번은 주소에 넣지 않고 본문으로 보낸다 (문자열만, 숫자·빈 문자열은 422)
 - 데이터: `input/students_fake.json` (DB 없이 동작)
@@ -197,15 +288,38 @@
 응답 예시: `POST /students/login`
 
 ```json
-{"studentId": "2471256", "name": "홍길동", "department": "IT공과대학", "grade": 3, "semester": 1, "finishedAll": false,
- "tracks": {"first": "모바일소프트웨어트랙", "second": "빅데이터트랙"}}
+{
+  "studentId": "2471256",
+  "name": "홍길동",
+  "department": "IT공과대학",
+  "grade": 3,
+  "semester": 1,
+  "finishedAll": false,
+  "tracks": { "first": "모바일소프트웨어트랙", "second": "빅데이터트랙" }
+}
 ```
 
 응답 예시: `POST /students/courses`
 
 ```json
-{"studentId": "2471256", "name": "홍길동", "semesters": [
-  {"semester": "1-1", "courses": [{"code": "V020001", "name": "자료구조", "credits": 3, "category": "전공필수", "inProgress": false}]}]}
+{
+  "studentId": "2471256",
+  "name": "홍길동",
+  "semesters": [
+    {
+      "semester": "1-1",
+      "courses": [
+        {
+          "code": "V020001",
+          "name": "자료구조",
+          "credits": 3,
+          "category": "전공필수",
+          "inProgress": false
+        }
+      ]
+    }
+  ]
+}
 ```
 
 응답 예시: `POST /students/job-analysis` (주요 칸)
@@ -213,13 +327,48 @@
 ```json
 {
   "studentId": "2471256",
-  "profile": {"name": "홍길동", "status": "2학년 2학기까지 이수", "majors": ["모바일소프트웨어트랙"], "summary": "요약"},
-  "competencies": [{"id": "c1", "ncsCode": "20010202", "name": "응용SW엔지니어링", "level": 60, "grid": [0, 1], "evidenceCourses": ["V020001"]}],
-  "commonCompetencies": [{"id": "k1", "name": "문제해결능력", "level": 70, "evidence": ""}],
+  "profile": {
+    "name": "홍길동",
+    "status": "2학년 2학기까지 이수",
+    "majors": ["모바일소프트웨어트랙"],
+    "summary": "요약"
+  },
+  "competencies": [
+    {
+      "id": "c1",
+      "ncsCode": "20010202",
+      "name": "응용SW엔지니어링",
+      "level": 60,
+      "grid": [0, 1],
+      "evidenceCourses": ["V020001"]
+    }
+  ],
+  "commonCompetencies": [
+    { "id": "k1", "name": "문제해결능력", "level": 70, "evidence": "" }
+  ],
   "ownedCertificates": [],
-  "companies": [{"id": "co1", "name": "회사", "role": "추천 직무", "industry": "IT", "website": "https://…", "description": "설명",
-                 "pick": true, "certificates": [], "advice": "조언", "requirements": [{"id": "c1", "required": 80}],
-                 "recommendedCourses": [{"code": "V020038", "name": "기업연계 SW캡스톤디자인", "semester": "4-1"}], "nextSteps": []}]
+  "companies": [
+    {
+      "id": "co1",
+      "name": "회사",
+      "role": "추천 직무",
+      "industry": "IT",
+      "website": "https://…",
+      "description": "설명",
+      "pick": true,
+      "certificates": [],
+      "advice": "조언",
+      "requirements": [{ "id": "c1", "required": 80 }],
+      "recommendedCourses": [
+        {
+          "code": "V020038",
+          "name": "기업연계 SW캡스톤디자인",
+          "semester": "4-1"
+        }
+      ],
+      "nextSteps": []
+    }
+  ]
 }
 ```
 
@@ -230,14 +379,25 @@
 ```json
 {
   "answer": "답변 문장",
-  "text": [{"t": "답변 ", "em": false}, {"t": "강조", "em": true}],
+  "text": [
+    { "t": "답변 ", "em": false },
+    { "t": "강조", "em": true }
+  ],
   "highlights": ["강조"],
-  "cards": [{"type": "semester_courses", "data": {}}],
+  "cards": [{ "type": "semester_courses", "data": {} }],
   "follow_ups": ["3학년은요?"],
-  "sources": [{"kind": "db", "title": "웹 개발자 기본 로드맵", "url": ""}],
+  "sources": [{ "kind": "db", "title": "웹 개발자 기본 로드맵", "url": "" }],
   "route": "db",
-  "context": {"intent": "semester_courses", "job": "웹 개발자", "year": 2, "term": null, "track": null, "course": null, "duty": null},
-  "timings": {"total": 1200},
+  "context": {
+    "intent": "semester_courses",
+    "job": "웹 개발자",
+    "year": 2,
+    "term": null,
+    "track": null,
+    "course": null,
+    "duty": null
+  },
+  "timings": { "total": 1200 },
   "inherited": {}
 }
 ```

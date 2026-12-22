@@ -52,7 +52,7 @@ mysql < db/schema.sql
 mysql -e "SHOW TABLES FROM CourseWay_DB"
 ```
 
-테이블 19개가 나오면 된다. (26.12.21 수정)
+테이블 29개가 나오면 된다. (26.12.22 수정)
 
 > **주의:** `schema.sql`은 실행할 때마다 `CourseWay_DB`를 지우고 새로 만든다. 들어 있던 데이터도 모두 지워진다.
 
@@ -71,6 +71,47 @@ python -m app.job_import             # DB에 직업 및 직업 분야 테이블 
 | `--refresh-field-descriptions` | DB에 있는 분야 설명을 무시하고 전부 다시 생성             |
 
 - 읽는 파일: `ncs_job_titles.csv`(직업), `ncs_job_titles_map.csv`(직업→세분류), `ncs_clpos_unit.csv`(세분류→대분류·중분류)
+
+### 비교과 프로그램 적재 (`app/program_import`)
+
+`input/hsportal_programs_open.csv`로 `programs`(비교과 프로그램)와 `program_competencies`(프로그램별 핵심역량 점수)를 채운다. 다른 테이블과 연결되지 않아 DB를 만든 뒤 아무 때나 실행해도 된다.
+
+```bash
+python -m app.program_import
+```
+
+| 옵션         | 설명                                       |
+| ------------ | ------------------------------------------ |
+| `--dry-run`  | DB에 연결하지 않고 개수와 검증 결과만 출력 |
+| `--csv 경로` | 다른 CSV 파일을 읽음                       |
+
+- 같은 번호의 프로그램은 갱신하고 새 번호는 추가한다. CSV에서 빠진 프로그램은 DB에 그대로 남는다
+- CSV의 한국 시간을 UTC로 바꿔 저장한다. 화면에 보여 줄 때는 9시간을 더한다
+- `status_filter`는 수집 시점의 값이다. 지금 모집 중인지는 `apply_start`, `apply_end`로 판단한다
+
+### 직무 공통 능력 적재 (`app/competency_import`)
+
+`input/ncs_common_competency.csv`(NCS 직업기초능력)로 `ncs_competency_areas`(영역 7) → `ncs_competencies`(하위능력 21) → `ncs_competency_elements`(요소 63)를 채운다. 다른 테이블에 기대지 않아 DB를 만든 뒤 아무 때나 실행해도 된다.
+
+```bash
+python -m app.competency_import
+```
+
+| 옵션         | 설명                                       |
+| ------------ | ------------------------------------------ |
+| `--dry-run`  | DB에 연결하지 않고 개수와 검증 결과만 출력 |
+| `--csv 경로` | 다른 CSV 파일을 읽음                       |
+
+- 코드(영역코드·하위능력코드·요소코드) 기준으로 갱신·추가한다. CSV에서 빠진 행은 DB에 그대로 남는다
+- 추천·비교과 연결은 하위능력(`ncs_competencies`) 단위로 한다. 아래 테이블은 스키마만 있고 아직 채우는 코드가 없다
+
+| 테이블                       | 내용                                                        |
+| ---------------------------- | ----------------------------------------------------------- |
+| `job_ncs_competencies`       | 직업을 먼저 고른 경우: 직업 → 능력 추천 (점수·순위·이유)    |
+| `track_set_ncs_competencies` | 트랙 세트·학과를 먼저 고른 경우: 트랙 세트·학과 → 능력 추천 |
+| `program_ncs_competencies`   | 비교과 프로그램 ↔ 능력 (점수·이유)                          |
+| `roadmap_ncs_competencies`   | 로드맵에 담은 능력 (`source` = `job` / `track_set`)         |
+| `roadmap_programs`           | 로드맵에 담은 비교과 (`competency_id` = 추천 근거 능력)     |
 
 ## 지식 그래프 구축 (`app/graph`)
 
@@ -114,7 +155,7 @@ python -m app.graph.run         # 뼈대(nodes, edges)는 이미 있다고 보�
 | `--only 단계명`   | 이 단계 하나만 실행                                                                                    |
 | `--yes`           | assign_fields, judge, verify 전 비용 확인 질문 생략                                                    |
 
-단계 순서: `build_ncs` → `build_courses` → `make_chunks` → `build_fields` → `assign_fields` → `embed` → `retrieve` → `judge` → `verify` → `aggregate` → `export`
+단계 순서: `build_ncs` → `build_courses` → `build_departments` → `make_chunks` → `build_fields` → `assign_fields` → `embed` → `retrieve` → `judge` → `verify` → `aggregate` → `export`
 (`run`은 `assign_fields`부터. `build_fields`는 `input/fields/field_top.csv`가 없으면 건너뛰고, `assign_fields`는 field 노드가 없으면 건너뛴다)
 
 - `assign_fields`(과목 분야 판단), `judge`(1단계 판단)와 `verify`(2단계 점검: 근거가 약한 2점 이상 엣지를 낮춤)는 OpenAI 호출 비용이 든다. 각 명령에 `--dry-run`을 붙이면 호출 수와 토큰 규모만 보여 준다. 옵션 없이 `run`을 실행하면 이 단계들 직전마다 같은 규모를 보여 주고 계속할지 묻는다(`--yes`로 생략).
@@ -129,9 +170,27 @@ python -m app.graph.run         # 뼈대(nodes, edges)는 이미 있다고 보�
 python -m app.graph.run --courses V021005 W080026 Y030018
 ```
 
-- 뼈대(`build_ncs`, `build_courses`, `make_chunks`)가 새 입력으로 만들어져 있어야 한다. 처음이면 `run_all --courses …`를 쓴다.
+- 뼈대(`build_ncs`, `build_courses`, `build_departments`, `make_chunks`)가 새 입력으로 만들어져 있어야 한다. 처음이면 `run_all --courses …`를 쓴다.
 - judge와 verify 직전에 호출 수·토큰 규모를 보여 주고 y/N을 묻는다. 시험 모드의 판단 결과는 `work/judge_cache_test.jsonl`, `work/verify_cache_test.jsonl`에 쌓이며, 같은 과목은 다시 돌려도 새 호출이 없다.
 - `--test`만 쓰면 코드에 정해진 규칙(전공/기타에서 시드 42로 30과목)으로 고른다. 과목 수는 `--sample-size N`으로 바꾼다(예: `run --sample-size 10`). 같은 시드라서 N을 늘려도 앞서 고른 과목이 그대로 들어간다(N이 30보다 크면 전공/기타 30개 뒤에 다른 구분의 과목이 더해진다). `--courses`를 함께 쓰면 `--courses`가 우선이고 `--sample-size`는 무시된다.
+
+### 트랙·교양·외부·학부 (`build_courses`, `build_departments`)
+
+`courses.json`의 `belongs[].track` 값에 따라 과목의 소속을 세 종류로 나눈다. 목록에 없는 값이 있거나, 같은 `major_code`가 서로 다른 이름·구분으로 나오면 저장하지 않고 오류로 멈춘다.
+
+| `belongs[].track` | 노드               | 엣지(과목 →)      |
+| ----------------- | ------------------ | ----------------- |
+| `전공/기타`       | `track`            | `course_track`    |
+| `교양`            | `liberal_area`     | `course_liberal`  |
+| `외부/학점인정`   | `external_program` | `course_external` |
+
+`build_departments`는 `input/hansung_depts_tracks.csv`(열 `group`, `name`, `kind`, `track_code`, `note`)로 `department` 노드와 `dept_track` 엣지(학부 → 트랙)를 만든다.
+
+- `group` 이름이 `…학부`면 `kind`는 `학부`, `…대학`이면 `학부묶음`이다.
+- `kind=구분` 행(교양·외부)은 건너뛴다. `group=미분류` 트랙은 학부에 연결하지 않는다(소속을 확인하면 `group`만 고치면 된다).
+- 표의 `track_code`가 `track` 노드에 없으면 오류로 멈춘다.
+
+DB 적재(`app.batch.base_data`)는 이전처럼 교양 구분·외부 과정도 `tracks`·`course_tracks`에 넣는다. 학부는 DB에 넣지 않는다.
 
 ### 과목 분야 연결 (`build_fields`, `assign_fields`)
 
@@ -249,15 +308,15 @@ python -m app.data_pipeline --from jobs --warm  # 지식그래프 빼고: 데이
 python -m app.data_pipeline --from jobs         # 지식그래프·warm 빼고: 데이터 저장만
 ```
 
-| 옵션 | 설명 |
-| --- | --- |
-| `--warm` | 마지막에 직업 분석 미리 하기 (선택, AI 비용·시간이 큼) |
-| `--test` | 테스트 모드: 시험 그래프(과목 30개), base·index 건너뜀, warm은 그 그래프에 있는 직업만 |
-| `--job`, `--sample N`, `--seed`, `--graph-only`, `--finder`, `--linker` | warm 단계에 그대로 넘김 |
-| `--from 단계` | 이 단계부터 끝까지 (`graph`, `jobs`, `base`, `duties`, `index`, `warm`) |
-| `--only 단계` | 이 단계 하나만 (예: `--only warm --job "SW 개발자"`) |
-| `--yes` | 지식그래프 단계의 확인 질문(y/N)을 하지 않음 |
-| `--dry-run` | 실행할 명령만 보여 주고 끝 |
+| 옵션                                                                    | 설명                                                                                   |
+| ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `--warm`                                                                | 마지막에 직업 분석 미리 하기 (선택, AI 비용·시간이 큼)                                 |
+| `--test`                                                                | 테스트 모드: 시험 그래프(과목 30개), base·index 건너뜀, warm은 그 그래프에 있는 직업만 |
+| `--job`, `--sample N`, `--seed`, `--graph-only`, `--finder`, `--linker` | warm 단계에 그대로 넘김                                                                |
+| `--from 단계`                                                           | 이 단계부터 끝까지 (`graph`, `jobs`, `base`, `duties`, `index`, `warm`)                |
+| `--only 단계`                                                           | 이 단계 하나만 (예: `--only warm --job "SW 개발자"`)                                   |
+| `--yes`                                                                 | 지식그래프 단계의 확인 질문(y/N)을 하지 않음                                           |
+| `--dry-run`                                                             | 실행할 명령만 보여 주고 끝                                                             |
 
 - 단계: `app.graph.run_all` → `app.job_import --no-llm` → `app.batch.base_data` → `app.batch.job_duty_list` → `app.search.index_build` → (선택) `app.batch.build_links`
 - 전체 그래프는 input의 모든 과목을 LLM으로 판단해서 비용·시간이 크다 (그래프 단계에서 비용을 보여 주고 y/N을 묻는다)
@@ -270,9 +329,9 @@ python -m app.data_pipeline --from jobs         # 지식그래프·warm 빼고: 
 데이터 사전 준비를 한 뒤 `backend/` 폴더에서 실행하면 브라우저가 열린다 (http://localhost:8300).
 
 ```bash
-python -m tests.combo_viewer --db              # 실제 DB에 저장 (API 서버와 같은 데이터)
-python -m tests.combo_viewer --db --no-fill    # 빈 학기 채우기(웹 + AI) 없이 (빠르고 비용 적음)
-python -m tests.combo_viewer                   # DB 없이 그래프 + 테스트 폴더(output/track_combos_test)에만 저장
+python -m tests.combo_viewer --db              # 실제 DB에 저장
+python -m tests.combo_viewer --db --no-fill    # 빈 학기 채우기 없이 (AI사용 적어짐)
+python -m tests.combo_viewer                   # DB 없이 output/track_combos_test에 임시DB에만 저장
 python -m tests.combo_viewer --db --job "SW 개발자" --reset   # 그 직업의 세트·로드맵을 지우고 다시
 ```
 

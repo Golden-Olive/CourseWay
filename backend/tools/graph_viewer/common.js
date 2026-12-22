@@ -7,6 +7,7 @@ common.js — 개요(index.html)와 상세(ego.html) 뷰어가 함께 쓰는 색
 
   // 한성대 = 따뜻한 계열, NCS = 차가운 계열, 통합 = 마젠타
   const TYPES = {
+    department: { graph: "hansung", color: "#7c2d12", shape: "diamond", size: 7, name: "학부" },
     track:   { graph: "hansung", color: "#c2410c", shape: "square",  size: 6,   name: "트랙" },
     course:  { graph: "hansung", color: "#fb923c", shape: "circle",  size: 5,   name: "과목" },
     unit:    { graph: "ncs",     color: "#38bdf8", shape: "circle",  size: 3,   name: "능력단위" },
@@ -17,6 +18,7 @@ common.js — 개요(index.html)와 상세(ego.html) 뷰어가 함께 쓰는 색
 
   const EDGE_STYLES = {
     course_track: { color: "#d6a77a", group: "hansung", name: "과목-트랙" },
+    dept_track:   { color: "#9a3412", group: "hansung", name: "학부-트랙" },
     job_segment:  { color: "#8aa4c8", group: "ncs",     name: "직업-세분류" },
     job_unit:     { color: "#8aa4c8", group: "ncs",     name: "직업-능력단위" },
     segment_unit: { color: "#8aa4c8", group: "ncs",     name: "세분류-능력단위" },

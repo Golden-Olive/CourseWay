@@ -7,8 +7,8 @@ graph-render.js — 상세(ego) 뷰어의 D3 렌더러. MailGrapher graph-render
   const { TYPES, EDGE_STYLES, SCORE_STYLE, shapeSvg, esc } = GV;
 
   // 왼쪽부터: 트랙 | 과목 | (통합) 요소 | 능력단위 | 세분류 | 직업
-  const COLUMN = { track: -2.2, course: -1.1, element: 0, unit: 1.1, segment: 2.2, job: 3.3 };
-  const R = { track: 11, course: 10, element: 6, unit: 9, segment: 9, job: 9 };
+  const COLUMN = { department: -3.3, track: -2.2, course: -1.1, element: 0, unit: 1.1, segment: 2.2, job: 3.3 };
+  const R = { department: 12, track: 11, course: 10, element: 6, unit: 9, segment: 9, job: 9 };
 
   function edgeStyle(e) {
     if (e.type === "course_element") {
@@ -40,7 +40,7 @@ graph-render.js — 상세(ego) 뷰어의 D3 렌더러. MailGrapher graph-render
     // 열 배경(영역 구분)
     const present = new Set(data.nodes.map((n) => n.t));
     const bands = [
-      { key: "hansung", from: -2.75, to: -0.55, color: "#fff7ed", title: "한성대" },
+      { key: "hansung", from: -3.8, to: -0.55, color: "#fff7ed", title: "한성대" },
       { key: "bridge", from: -0.55, to: 0.55, color: "#fdf4ff", title: "통합 (요소 판정)" },
       { key: "ncs", from: 0.55, to: 3.9, color: "#eff6ff", title: "NCS" },
     ];
@@ -96,8 +96,8 @@ graph-render.js — 상세(ego) 뷰어의 D3 렌더러. MailGrapher graph-render
 
     node.append("text")
       .text((d) => (d.label.length > 24 ? d.label.slice(0, 24) + "…" : d.label))
-      .attr("x", (d) => (d.t === "track" || d.t === "course" ? -(R[d.t] + 4) : R[d.t] + 4))
-      .attr("text-anchor", (d) => (d.t === "track" || d.t === "course" ? "end" : "start"))
+      .attr("x", (d) => (d.t === "department" || d.t === "track" || d.t === "course" ? -(R[d.t] + 4) : R[d.t] + 4))
+      .attr("text-anchor", (d) => (d.t === "department" || d.t === "track" || d.t === "course" ? "end" : "start"))
       .attr("dominant-baseline", "middle")
       .attr("font-size", 11).attr("font-weight", (d) => (d.center ? 700 : 400))
       .attr("paint-order", "stroke").attr("stroke", "#fff").attr("stroke-width", 3)

@@ -35,7 +35,8 @@ class NodeType:
     UNIT = "CompetencyUnit"
     ELEMENT = "CompetencyElement"
     SEGMENT = "NcsSegment"
-    TRACK = "Track"
+    TRACK = "Track"                # 전공 트랙 (교양 구분·외부 과정도 이 종류로 읽음)
+    DEPARTMENT = "Department"      # 학부 / 학부묶음
 
 
 class Rel:
@@ -45,21 +46,24 @@ class Rel:
     HAS_ELEMENT = "HAS_ELEMENT"    # 능력단위 → 능력단위요소
     INCLUDES = "INCLUDES"          # 세분류 → 능력단위
     IN_SEGMENT = "IN_SEGMENT"      # 직업 → 세분류
-    IN_TRACK = "IN_TRACK"          # 과목 → 트랙
+    IN_TRACK = "IN_TRACK"          # 과목 → 트랙 (교양 구분·외부 과정 포함)
+    HAS_TRACK = "HAS_TRACK"        # 학부 → 트랙
 
 
-# 필수로 보는 이수구분 (그래프 course_track.isu_type)
+# 필수로 보는 이수구분 (그래프 course_track·course_liberal·course_external의 isu_type)
 REQUIRED_ISU_TYPES = {"전필", "교필"}
 
 # 팀원 export 형식 → 위 이름으로 바꾸는 표
 EXPORT_NODE_TYPES = {
     "course": NodeType.COURSE, "job": NodeType.JOB, "unit": NodeType.UNIT,
     "element": NodeType.ELEMENT, "segment": NodeType.SEGMENT, "track": NodeType.TRACK,
+    "liberal_area": NodeType.TRACK, "external_program": NodeType.TRACK, "department": NodeType.DEPARTMENT,
 }
 EXPORT_RELS = {
     "job_unit": Rel.REQUIRES, "course_unit": Rel.COVERS, "course_element": Rel.COVERS_ELEMENT,
     "unit_element": Rel.HAS_ELEMENT, "segment_unit": Rel.INCLUDES,
     "job_segment": Rel.IN_SEGMENT, "course_track": Rel.IN_TRACK,
+    "course_liberal": Rel.IN_TRACK, "course_external": Rel.IN_TRACK, "dept_track": Rel.HAS_TRACK,
 }
 
 
