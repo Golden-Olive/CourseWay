@@ -1,20 +1,23 @@
 """데이터 사전 준비 파이프라인 (오프라인, 예전 이름 run_pipeline): 지식그래프 → DB 기준 데이터 적재 → 기본 데이터 보충 → 직무 목록 파일 → 검색 색인
 로드맵은 여기서 만들지 않음 → 상상로드 서비스가 요청 때 실시간으로 (app/roadmap/service.py)
 
-순서 (기본: 1~10)
+순서 (기본: 1~11)
 1. graph      : python -m app.graph.run_all       (input 전체로 지식그래프 만들기, OpenAI 비용 → judge·verify 전에 y/N 물음)
-2. jobs       : python -m app.job_import --no-llm (직업·직업 분야 → jobs, job_fields)
+2. jobs       : python -m app.job_import          (직업·직업 분야 → jobs, job_fields)
+                                                   * 분야 설명이 비어 있는 분야만 LLM으로 만듦 (테스트 모드는 --no-llm)
 3. tracks     : python -m app.track_import        (학부·트랙 → departments, tracks(코드·kind), input/hansung_depts_tracks.csv)
 4. courses    : python -m app.course_import       (과목·이수구분·계획서 → courses, course_tracks, course_sections, input/courses.json)
                                                    * 트랙 코드를 가리키므로 tracks 다음
 5. ncs_duties : python -m app.duty_import         (NCS 직무 → ncs_duties)
 6. ncs_common : python -m app.competency_import   (직업공통능력 영역·하위능력·요소 → ncs_competency_*, input/ncs_common_competency.csv)
 7. programs   : python -m app.program_import      (비교과 → programs, program_competencies, input/hsportal_programs_open.csv)
-   * 3~7은 팀원 적재 명령 (AI 없음, 원천 파일 그대로)
-8. base       : python -m app.batch.base_data     (위에 없는 것만 보충: 과목 설명 요약(LLM, 캐시) · 권장 학기 · 선수 과목)
-9. duties     : python -m app.batch.job_duty_list (직업 → 필요한 직무 목록 확인용 파일, NCS 매핑, AI 없음)
+8. students   : python -m app.user_import         (데모 학생·직무분석 → users, user_*, input/students_fake.json · job_analysis_fake.json)
+                                                   * 과목·트랙·비교과를 가리키므로 3~7 다음
+   * 3~8은 팀원 적재 명령 (AI 없음, 원천 파일 그대로)
+9. base       : python -m app.batch.base_data     (위에 없는 것만 보충: 과목 설명 요약(LLM, 캐시) · 권장 학기 · 선수 과목)
+10. duties    : python -m app.batch.job_duty_list (직업 → 필요한 직무 목록 확인용 파일, NCS 매핑, AI 없음)
                                                    * DB(job_duties)에는 직업 분석이 [A] 직무 찾기 직후 저장함
-10. index     : python -m app.search.index_build  (검색 색인: 과목 별칭 사전(LLM) + 이름 임베딩)
+11. index     : python -m app.search.index_build  (검색 색인: 과목 별칭 사전(LLM) + 이름 임베딩)
 (선택) warm: python -m app.batch.build_links     (직업 분석만 미리: 직무 → 과목(CRAG) → 트랙 세트 + 이유, 로드맵은 안 만듦)
                                                   * --warm을 붙이거나 --only warm 일 때만. 안 돌려도 요청 때 똑같이 분석함
                                                   * 직업 1개 약 45초 (181개면 약 2시간 15분), AI 비용 발생
@@ -27,7 +30,7 @@
 - 그래프: run_all --test (시드 42로 고른 과목 30개만, output/export/sample)
 - warm: --job으로 직업을 고르거나, 안 고르면 시험 그래프에 있는 직업만 (--graph-only)
 - 기본 데이터 보충(base)과 검색 색인(index)은 건너뜀 (LLM 비용). 넣고 싶으면 --only base / --only index
-- DB 기준 데이터 적재(3~7)는 AI가 없어서 테스트 모드에서도 함
+- DB 기준 데이터 적재(3~8)는 AI가 없어서 테스트 모드에서도 함
 
 - 각 단계는 원래 명령을 그대로 하위 프로세스로 실행 (따로 실행해도 됨)
 - 한 단계가 실패하면 거기서 멈춤
@@ -37,7 +40,7 @@ backend 폴더에서 실행 (자주 쓰는 4가지):
     python -m app.data_pipeline                                    # warm 빼고: 지식그래프 → 데이터 저장
     python -m app.data_pipeline --from jobs --warm                 # 지식그래프 빼고: 데이터 저장 → 직업 전부 미리 분석 + 직업공통능력
     python -m app.data_pipeline --from jobs                        # 지식그래프·warm 빼고: 데이터 저장만
-    (데이터 저장 = 직업 → 학부·트랙 → 과목 → 직무 → 직업공통능력 → 비교과 → 기본 데이터 보충 → 직무 목록 파일 → 검색 색인)
+    (데이터 저장 = 직업 → 학부·트랙 → 과목 → 직무 → 직업공통능력 → 비교과 → 데모 학생 → 기본 데이터 보충 → 직무 목록 파일 → 검색 색인)
 그 밖:
     python -m app.data_pipeline --test                             # 테스트: 시험 그래프 → 직업 목록 → 직무 목록 파일
     python -m app.data_pipeline --test --warm --job "인공지능 개발자"   # 테스트 + 직업 1개 미리 분석
@@ -50,18 +53,22 @@ backend 폴더에서 실행 (자주 쓰는 4가지):
     python -m app.data_pipeline --dry-run --test                   # 실행할 명령만 보여 주고 끝
 """
 import argparse
+import os
 import subprocess
 import sys
 import time
+from datetime import datetime
 
 from app.helpers.config import BACKEND_DIR
+from app.helpers.failure_log import ENV_NAME, LOG_DIR
 
-IMPORTS = ["tracks", "courses", "ncs_duties", "ncs_common", "programs"]   # 팀원 적재 명령 (원천 파일 → DB, AI 없음)
+IMPORTS = ["tracks", "courses", "ncs_duties", "ncs_common", "programs", "students"]   # 팀원 적재 명령 (원천 파일 → DB, AI 없음)
 PREPARE = ["graph", "jobs", *IMPORTS, "base", "duties", "index"]       # 데이터 준비 (기본)
 STEPS = PREPARE + ["warm", "competency"]                  # warm·competency는 선택 (--warm이면 둘 다)
 STEP_NAMES = {"graph": "지식그래프 만들기", "jobs": "직업 목록 넣기",
               "tracks": "학부·트랙 적재", "courses": "과목·이수구분·계획서 적재", "ncs_duties": "NCS 직무 적재",
               "ncs_common": "직업공통능력 적재", "programs": "비교과 프로그램 적재",
+              "students": "데모 학생·직무분석 적재",
               "base": "기본 데이터 보충 (과목 요약·권장 학기·선수 과목)",
               "duties": "직업별 필요한 직무 목록 확인용 파일 (NCS 매핑, AI 없음)",
               "index": "검색 색인 만들기 (별칭 사전 + 이름 임베딩, 검색용)",
@@ -85,12 +92,13 @@ def build_commands(args) -> dict[str, list[str]]:
         warm += ["--linker", args.linker]
     return {
         "graph": graph,
-        "jobs": ["app.job_import", "--no-llm"],
+        "jobs": ["app.job_import"] + (["--no-llm"] if args.test else []),   # 분야 설명(LLM)은 테스트 모드에서만 생략
         "tracks": ["app.track_import"],
         "courses": ["app.course_import"],
         "ncs_duties": ["app.duty_import"],
         "ncs_common": ["app.competency_import"],
         "programs": ["app.program_import"],
+        "students": ["app.user_import"],
         "base": ["app.batch.base_data"],
         "duties": ["app.batch.job_duty_list"],
         "index": ["app.search.index_build"],
@@ -108,6 +116,16 @@ def selected_steps(args) -> list[str]:
     if args.test:
         steps = [s for s in steps if s not in ("base", "index")]     # 테스트 모드는 기본 데이터 보충·검색 색인 안 함 (LLM 비용)
     return list(steps)
+
+
+def print_failures(path) -> None:
+    """이번 실행에서 쌓인 실패 건수와 파일 위치"""
+    if not path.exists():
+        print("  실패 기록: 없음")
+        return
+    with open(path, encoding="utf-8") as f:
+        count = sum(1 for _ in f)
+    print(f"  실패 기록: {count}건 → {path}")
 
 
 def main() -> None:
@@ -136,21 +154,25 @@ def main() -> None:
     if args.dry_run:
         return
 
+    failures = LOG_DIR / f"failures_{datetime.now():%Y%m%d_%H%M%S}.jsonl"
+    env = {**os.environ, ENV_NAME: str(failures)}
     done: list[tuple[str, float]] = []
     for i, step in enumerate(steps, 1):
         print(f"\n===== [{i}/{len(steps)}] {STEP_NAMES[step]} =====", flush=True)
         start = time.time()
-        result = subprocess.run([sys.executable, "-m", *commands[step]], cwd=BACKEND_DIR)
+        result = subprocess.run([sys.executable, "-m", *commands[step]], cwd=BACKEND_DIR, env=env)
         took = time.time() - start
         if result.returncode != 0:
             print(f"\n[파이프라인] '{STEP_NAMES[step]}' 단계에서 실패 (종료 코드 {result.returncode}, {took:.0f}초) → 멈춤")
             print(f"  이 단계부터 다시: python -m app.data_pipeline --from {step} ...")
+            print_failures(failures)
             sys.exit(result.returncode)
         done.append((step, took))
 
     print("\n===== [파이프라인] 끝 =====")
     for step, took in done:
         print(f"  {STEP_NAMES[step]}: {took:.0f}초")
+    print_failures(failures)
     if "warm" in steps:
         print("  결과 파일: output/roadmap/직업이름.json  (로드맵 확인: python -m tests.combo_viewer)")
     if "duties" in steps:

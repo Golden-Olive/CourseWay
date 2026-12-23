@@ -14,6 +14,7 @@ from concurrent.futures import ThreadPoolExecutor
 from functools import lru_cache
 
 from app.crag.interfaces import LLM
+from app.helpers.failure_log import record_failure
 from app.repositories.ncs_files import load_duty_units, load_job_duties
 
 from .models import Competency, CompetencyScore, Program
@@ -93,6 +94,7 @@ class ProgramMatcher:
             result = self._llm.chat_json(self.PROMPT.format(max=MAX_PER_PROGRAM, competencies=lines, items=items))
         except Exception as e:
             logger.warning("[비교과 매칭] LLM 실패 → 이 묶음은 다음에 다시 (%s)", e)
+            record_failure("competency", "비교과 " + ", ".join(p.title for p in part), e)
             return {}
         out = {}
         for item in result.get("items") or []:
@@ -152,9 +154,11 @@ class JobCompetencyScorer:
                 competencies=competency_lines(competencies)))
         except Exception as e:
             logger.warning("[직업공통능력] %s LLM 실패 → 다음에 다시 (%s)", job_name, e)
+            record_failure("competency", f"직업 {job_name}", e)
             return []
         scores = _parse_scores(result.get("items"), {c.code for c in competencies})
         if not scores:
+            record_failure("competency", f"직업 {job_name}", "LLM 답에 쓸 수 있는 점수가 없음")
             return []
         got = {s.code for s in scores}
         scores += [CompetencyScore(c.code, 0.0) for c in competencies if c.code not in got]
