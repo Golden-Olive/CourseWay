@@ -81,7 +81,6 @@ export default function ExtracurricularSection({ abilities, status, flashId, foc
     <div className="ec" ref={root} data-ec>
       <div className="ec-head">
         <h2>나의 비교과</h2>
-        <p>직업공통능력별로 참여할 수 있는 비교과 프로그램이에요</p>
         <button type="button" className="ec-top" onClick={onToTop}>↑ 학기별 로드맵</button>
       </div>
       {status !== 'ready' || n === 0 ? (
