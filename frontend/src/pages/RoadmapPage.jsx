@@ -220,6 +220,7 @@ export default function RoadmapPage({ user, picked, starting = false, onNeedStar
     const sec = left?.querySelector('.ec')
     if (!sec) return
     left.scrollTo({ top: sec.offsetTop, behavior: 'smooth' })
+    setFocusType(null) // 유형 범례 강조는 풀고, 머리글만 강조한다
     setFlashId(id)
     clearTimeout(flashTimer.current)
     flashTimer.current = setTimeout(() => setFlashId(null), 1400)
