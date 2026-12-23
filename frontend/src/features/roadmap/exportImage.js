@@ -1,5 +1,7 @@
 // 로드맵을 PDF 한 쪽으로 저장한다. 캔버스에 직접 그린 뒤, 그 그림(JPEG)을 PDF 페이지에 그대로 넣는다.
-// 외부 라이브러리 없이 PDF 파일 구조를 직접 만든다(글자는 그림이라 PDF 안에서 선택·검색되지 않는다).
+// PDF 파일은 shared/pdf.js가 외부 라이브러리 없이 만든다(글자는 그림이라 PDF 안에서 선택·검색되지 않는다).
+import { downloadBlob, jpegsToPdf } from '../../shared/pdf.js'
+
 const FONT = '"Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif'
 const BLUE = '#0f5be8'
 const INK = '#121a30'
@@ -186,45 +188,9 @@ export async function saveRoadmapPdf({ siteName, title = '나의 상상로드', 
   text(ctx, '한성대학교 HSU e-advisor 진로로드맵 공모전 · 팀 황금올리브', W / 2, H - 52, { size: 22, color: '#8a95aa', align: 'center' })
 
   const jpeg = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.92))
-  const blob = jpegToPdf(new Uint8Array(await jpeg.arrayBuffer()), canvas.width, canvas.height)
-  const a = document.createElement('a')
-  a.href = URL.createObjectURL(blob)
-  a.download = `${siteName}_${jobName}_상상로드.pdf`
-  a.click()
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000)
-}
-
-// JPEG 한 장을 PDF 한 쪽으로 만든다. 쪽 크기는 그림 크기(px)를 pt로 바꾼 값(1px = 0.75pt).
-function jpegToPdf(jpeg, w, h) {
-  const pw = +(w * 0.75).toFixed(2)
-  const ph = +(h * 0.75).toFixed(2)
-  const enc = new TextEncoder()
-  const draw = `q ${pw} 0 0 ${ph} 0 0 cm /Im0 Do Q`
-  const objs = [
-    '<< /Type /Catalog /Pages 2 0 R >>',
-    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
-    `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pw} ${ph}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>`,
-    [`<< /Type /XObject /Subtype /Image /Width ${w} /Height ${h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpeg.length} >>\nstream\n`, jpeg, '\nendstream'],
-    `<< /Length ${draw.length} >>\nstream\n${draw}\nendstream`,
-  ]
-  const parts = []
-  let size = 0
-  const push = (x) => {
-    const b = typeof x === 'string' ? enc.encode(x) : x
-    parts.push(b)
-    size += b.length
-  }
-  push('%PDF-1.4\n')
-  const offsets = []
-  objs.forEach((o, i) => {
-    offsets.push(size)
-    push(`${i + 1} 0 obj\n`)
-    ;(Array.isArray(o) ? o : [o]).forEach(push)
-    push('\nendobj\n')
-  })
-  const xref = size
-  push(`xref\n0 ${objs.length + 1}\n0000000000 65535 f \n`)
-  offsets.forEach((off) => push(`${String(off).padStart(10, '0')} 00000 n \n`))
-  push(`trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`)
-  return new Blob(parts, { type: 'application/pdf' })
+  // 쪽 크기는 그림 크기(px)를 pt로 바꾼 값(1px = 0.75pt)이고, 그림이 쪽을 가득 채운다
+  const pw = +(canvas.width * 0.75).toFixed(2)
+  const ph = +(canvas.height * 0.75).toFixed(2)
+  const blob = jpegsToPdf([{ jpeg: new Uint8Array(await jpeg.arrayBuffer()), width: canvas.width, height: canvas.height, pageWidth: pw, pageHeight: ph, x: 0, y: 0, drawWidth: pw, drawHeight: ph }])
+  downloadBlob(blob, `${siteName}_${jobName}_상상로드.pdf`)
 }
