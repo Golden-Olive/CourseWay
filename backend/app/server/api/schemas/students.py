@@ -16,6 +16,7 @@ class CourseOut(BaseModel):
     credits: int
     category: str          # 전공필수, 교양필수 등
     inProgress: bool       # 수강 중이면 true (성적 없음)
+    description: str = ""  # 과목 설명 (없으면 빈 문자열)
 
 
 class SemesterOut(BaseModel):

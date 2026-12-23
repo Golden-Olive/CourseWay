@@ -50,15 +50,15 @@ export async function getJobSets(job, { onAnalyzing, isAlive }) {
 // ----------------------------------------------------------------------
 // 학생 수강 과목 (백엔드 app/server/api/routers/students.py)
 //   POST /students/courses  본문 { studentId } (학번이 주소에 드러나지 않도록 POST)
-//   - 200: { studentId, name, semesters: [{ semester:'1-1', courses:[{ code, name, credits, category, inProgress }] }] }
+//   - 200: { studentId, name, semesters: [{ semester:'1-1', courses:[{ code, name, credits, category, inProgress, description }] }] }
 //   - 404: 없는 학번
 // ----------------------------------------------------------------------
 export const getStudentCourses = (studentId) => apiPost('/api/students/courses', { studentId })
 
-// 응답 → 수강 기록 [{ semester:'1-1', code, name, credits, category, inProgress }]
+// 응답 → 수강 기록 [{ semester:'1-1', code, name, credits, category, inProgress, description }]
 export const toRecords = (res) =>
   res.semesters.flatMap((s) =>
-    s.courses.map((c) => ({ semester: s.semester, code: c.code, name: c.name, credits: c.credits, category: c.category, inProgress: Boolean(c.inProgress) })),
+    s.courses.map((c) => ({ semester: s.semester, code: c.code, name: c.name, credits: c.credits, category: c.category, inProgress: Boolean(c.inProgress), description: c.description ?? '' })),
   )
 
 const LABELS = ['1-1', '1-2', '2-1', '2-2', '3-1', '3-2', '4-1', '4-2']

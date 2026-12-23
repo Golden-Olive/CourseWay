@@ -45,7 +45,8 @@ def get_student_courses(body: StudentCoursesRequest, current_id: str = Depends(g
     semesters: dict[str, list[CourseOut]] = {}      # dict는 넣은 순서를 유지함
     for c in student.courses:
         semesters.setdefault(c.semester, []).append(
-            CourseOut(code=c.code, name=c.name, credits=c.credits, category=c.category, inProgress=c.in_progress)
+            CourseOut(code=c.code, name=c.name, credits=c.credits, category=c.category, inProgress=c.in_progress,
+                      description=c.description)
         )
     return StudentCoursesResponse(
         studentId=student.id,

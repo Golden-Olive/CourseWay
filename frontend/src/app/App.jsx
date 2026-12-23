@@ -160,7 +160,7 @@ export default function App() {
         <RoadmapPage key={`${user?.studentId ?? 'guest'}-${roadKey}`} user={user} picked={picked} starting={starting} onNeedStart={() => setStarting(true)} />
       ) : (
         <>
-          {page === 'guide' ? <GuidePage onRoadmap={handleRoadmap} onTour={() => { setTour((t) => t + 1); handleRoadmap() }} /> : <StartPage key={startKey} onStart={handleStart} onGuide={handleGuide} onJobAnalysis={handleJobAnalysis} onSearch={openSearch} />}
+          {page === 'guide' ? <GuidePage onRoadmap={handleRoadmap} onSearch={() => openSearch()} onJobAnalysis={handleJobAnalysis} /> : <StartPage key={startKey} onStart={handleStart} onGuide={handleGuide} onJobAnalysis={handleJobAnalysis} onSearch={openSearch} />}
           {page === 'guide' && <Footer onGuide={handleGuide} onSearch={() => openSearch()} page={page} />}
         </>
       )}

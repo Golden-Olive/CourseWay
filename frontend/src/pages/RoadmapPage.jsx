@@ -327,7 +327,7 @@ export default function RoadmapPage({ user, picked, starting = false, onNeedStar
     return baseCatalog.map((courses, s) => {
       const now = inProgress.filter((c) => c.semester === LABELS[s])
       if (now.length)
-        return now.map((c) => courseByName.get(c.name) ?? { code: c.code, name: c.name, credits: c.credits, kinds: kindsFromCategory(c.category), units: unitsByCode.get(c.code) ?? [] })
+        return now.map((c) => courseByName.get(c.name) ?? { code: c.code, name: c.name, credits: c.credits, kinds: kindsFromCategory(c.category), description: c.description ?? '', units: unitsByCode.get(c.code) ?? [] })
       return courses.filter((c) => !codes.has(c.code) && !keys.has(courseKey(c.name)))
     })
   }, [baseCatalog, completedRes, guest]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -359,7 +359,7 @@ export default function RoadmapPage({ user, picked, starting = false, onNeedStar
     (s < current
       ? completed.filter((c) => c.semester === LABELS[s]).map((c) => {
           const road = courseByName.get(c.name)
-          return { name: c.name, credits: c.credits, kinds: road?.kinds.length ? road.kinds : kindsFromCategory(c.category), description: road?.description ?? '', units: unitsByCode.get(c.code) ?? [] }
+          return { name: c.name, credits: c.credits, kinds: road?.kinds.length ? road.kinds : kindsFromCategory(c.category), description: road?.description || c.description || '', units: unitsByCode.get(c.code) ?? [] }
         })
       : catalog[s]
     ).slice().sort(byKind)
