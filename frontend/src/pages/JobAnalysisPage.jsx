@@ -11,6 +11,7 @@ import TipBubble from '../features/jobAnalysis/components/TipBubble.jsx'
 import CompanyList from '../features/jobAnalysis/components/CompanyList.jsx'
 import PrintReport from '../features/jobAnalysis/components/PrintReport.jsx'
 import { ChevronIcon } from '../features/jobAnalysis/components/icons.jsx'
+import SavePdfButton from '../features/roadmap/components/SavePdfButton.jsx'
 
 // 직무분석 흐름: ① 내 역량 3D 도시(전체 화면) → ② '맞춤 기업 찾기'로 추천 기업 패널 열기 → ③ 기업을 누르면 분석 화면
 // 이 화면은 데이터를 불러오고 선택 상태만 들고 있으며, 계산은 analysis.js, 그리기는 각 컴포넌트가 맡는다
@@ -72,7 +73,7 @@ export default function JobAnalysisPage({ user }) {
             <h2 className="ja-title">{user ? `${user.name}의` : '나의'} 직무역량 분석</h2>
             <p className="ja-title-sub">내 역량과 기업이 원하는 역량을 비교해 봐요</p>
           </div>
-          <button type="button" className="ja-pdf" onClick={() => setSaving(true)} disabled={saving}>{saving ? '저장 중…' : 'PDF 저장'}</button>
+          <SavePdfButton onClick={() => setSaving(true)} disabled={saving} label={saving ? '저장 중…' : undefined} />
         </header>
         {!open && (
           <button

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { getJobMatches } from '../recommendApi.js'
+import { fillOf } from '../../../shared/scoreColor.js'
 
 // 상상로드 왼쪽에서 열리는 '로드맵 변경' 사이드바. 화면을 떠나지 않고 트랙 조합이나 직업을 바꾼다.
 //   트랙 조합 탭: 지금 직업의 추천 세트 (이미 받아 둔 jobSets를 그대로 쓴다)
@@ -7,10 +8,6 @@ import { getJobMatches } from '../recommendApi.js'
 //   kind: 무엇을 고르는 사이드바인지. 직업으로 시작했으면 'tracks'(추천 트랙 조합), 트랙으로 시작했으면 'jobs'(추천 직업)
 //   onApply({ set }) 또는 onApply({ jobId }): 아래 버튼을 눌러 바꿀 때, onRestart: 처음부터 새로 만들기
 const TIP_EDGE = 120 // 말풍선이 화면 위아래에 붙지 않게 두는 여백(px)
-// 적합도 막대 색: 카드 순서가 아니라 점수(%)가 속한 구간으로 정하는 단색(그라데이션 없음). 같은 구간이면 늘 같은 색
-//   90~100 → 9~10칸 / 70~89 → 7~8칸 / 50~69 → 5~6칸 / 30~49 → 3~4칸 / 1~29 → 1~2칸
-const FILL_STEPS = [[90, '#1d4ed8'], [70, '#2563eb'], [50, '#3b82f6'], [30, '#60a5fa'], [0, '#93c5fd']]
-const fillOf = (pct) => FILL_STEPS.find(([min]) => pct >= min)[1]
 const SEPARATORS = Array.from({ length: 9 }, (_, i) => (i + 1) * 10) // 10칸을 나누는 선의 위치(%)
 
 export default function ChangeSidebar({ open, onToggle, kind = 'tracks', jobId, jobName, set, setName, sets, onApply, onRestart }) {
