@@ -59,6 +59,7 @@ class TakenCourse:
     credits: int
     category: str
     in_progress: bool
+    description: str = ""     # 과목 설명 (courses.description, 없으면 빈 문자열)
 
 
 # ======================================================================

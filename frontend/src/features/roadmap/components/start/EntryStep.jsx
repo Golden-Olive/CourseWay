@@ -4,10 +4,9 @@ export default function EntryStep({ onJob, onTrack }) {
     <div className="entry">
       <h2 id="modal-title">무엇으로 진로 로드맵을 만들까요?</h2>
       <div className="entry-list">
-        <button className="entry-card main" onClick={onJob}>
+        <button className="entry-card" onClick={onJob}>
           <b>희망 직업 선택</b>
           <span>목표 직무에 맞는 최적의 트랙 조합 추천</span>
-          <em>추천</em>
         </button>
         <button className="entry-card" onClick={onTrack}>
           <b>전공·트랙 선택</b>

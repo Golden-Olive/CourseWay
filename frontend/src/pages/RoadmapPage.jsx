@@ -1,8 +1,11 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { ANALYSIS_FAILED, getJobSets, getRoadmap, toCatalog, toNcs, toUnits, getFields, toFields, findJobIn, getStudentCourses, toRecords } from '../features/roadmap/api.js'
 import { loadPlan, savePlan } from '../features/roadmap/planStore.js'
+import { navView, onNav, pushNav, replaceNav } from '../app/navHistory.js'
 import RoadBar from '../features/roadmap/components/RoadBar.jsx'
 import SemesterDetail from '../features/roadmap/components/SemesterDetail.jsx'
+import ChangeSidebar from '../features/roadmap/components/ChangeSidebar.jsx'
+import Loading from '../features/roadmap/components/start/Loading.jsx'
 import { byName } from '../shared/sort.js'
 import ExtracurricularSection from '../features/roadmap/extracurricular/ExtracurricularSection.jsx'
 import { getExtracurricular, toExtracurricular } from '../features/roadmap/extracurricular/extracurricularApi.js'
@@ -55,11 +58,12 @@ const LEGEND = [
 ]
 
 // 과목 나열 순서(KIND_RANK): 전필(전기 포함) → 전선 → 교필 → 그 밖. 트랙마다 다르면 가장 앞선 구분을 따른다.
-
 // 시작 모달에서 고른 직업·트랙 세트를 저장된 계획에 반영한다. 로드맵 과목은 (직업, 세트)마다 다르므로 바뀌면 다시 전체 선택부터.
-// set이 없으면(검색에서 직업만 골라 옴) 같은 직업을 보던 계획은 그대로 두고, 다른 직업이면 1위 세트로 새로 시작한다
-const withPicked = (plan, { jobId, set }) =>
-  jobId === plan.jobId && (set == null || set === plan.set) ? plan : { ...plan, jobId, set, selected: [], custom: false }
+// set이 없으면(검색에서 직업만 골라 옴) 같은 직업을 보던 계획은 그대로 두고(via만 갱신), 다른 직업이면 1위 세트로 새로 시작한다
+const withPicked = (plan, { jobId, set, via }) =>
+  jobId === plan.jobId && (set == null || set === plan.set)
+    ? { ...plan, via }
+    : { ...plan, jobId, set, via, selected: [], custom: false }
 
 // 상상로드를 받는 동안·받지 못했을 때의 안내 문구
 const NOTICE = {
@@ -93,7 +97,7 @@ export default function RoadmapPage({ user, picked, starting = false, onNeedStar
   const [focusKind, setFocusKind] = useState(null) // 범례에서 고른 구분 키. 그 과목들을 강조한다
   const [focusUnit, setFocusUnit] = useState(null) // 직무역량 목록에서 고른 역량 이름. 그 역량을 채우는 과목들을 강조한다
   // 학기 상세: detail은 펼친 학기 번호(없으면 null), closing은 접히는 중
-  const [detail, setDetail] = useState(null)
+  const [detail, setDetail] = useState(() => navView().detail ?? null) // 뒤로·앞으로 온 경우 그 학기를 다시 펼친다
   const [closing, setClosing] = useState(false)
   const [bugiWalking, setBugiWalking] = useState(false)
   const [hoverUnits, setHoverUnits] = useState(null) // 학기 상세 카드에 올린 과목이 채우는 역량 이름들
@@ -106,8 +110,19 @@ export default function RoadmapPage({ user, picked, starting = false, onNeedStar
   const [flashId, setFlashId] = useState(null) // 사이드바에서 고른 능력 칸을 잠깐 강조
   const [view, setView] = useState('sem') // 왼쪽에서 지금 보이는 영역: 'sem'(학기별 로드맵) | 'ec'(나의 비교과). 사이드바가 이에 맞춰 바뀐다
   const [focusType, setFocusType] = useState(null) // 범례에서 고른 비교과 유형. 그 유형의 프로그램만 또렷하게
-  const startClose = () => setClosing(true)
+  const [changing, setChanging] = useState(false) // 왼쪽 '로드맵 변경' 사이드바가 열려 있는가
+  const [rebuilding, setRebuilding] = useState(false) // 사이드바로 바꿔서 로드맵을 다시 만드는 중인가
+  // 학기 상세를 손으로 닫을 때는 기록 칸을 고쳐 써, 뒤로가기 한 번이면 이전 화면으로 가게 한다
+  const startClose = (fromNav = false) => {
+    if (!fromNav) replaceNav({ detail: null })
+    setClosing(true)
+  }
+  const pickDetail = (s) => {
+    replaceNav({ detail: s }) // 상세 안에서 학기를 바꾸는 건 기록을 새로 쌓지 않는다
+    setDetail(s)
+  }
   const openDetail = (s) => {
+    pushNav({ detail: s })
     leftRef.current?.scrollTo({ top: 0 })
     setFocusKind(null)
     setFocusUnit(null)
@@ -228,8 +243,27 @@ export default function RoadmapPage({ user, picked, starting = false, onNeedStar
     return () => el.removeEventListener('scroll', check)
   }, [job?.id, detail])
   const onEc = view === 'ec' && detail === null
-  usePageScroll(leftRef, !!job && detail === null && !starting) // 휠·방향키로 한 화면씩
+  usePageScroll(leftRef, !!job && detail === null && !starting && !changing) // 휠·방향키로 한 화면씩
   useEffect(() => setFocusType(null), [job?.id])
+  // 브라우저 뒤로·앞으로: 기록에 적힌 학기 상세로 맞춘다
+  useEffect(
+    () =>
+      onNav((view) => {
+        const next = view.detail ?? null
+        if (next === detail) return
+        if (next === null) setClosing(true) // 접히는 애니메이션이 끝나면 onClosed가 detail을 비운다
+        else {
+          setClosing(false)
+          setDetail(next)
+        }
+      }),
+    [detail],
+  )
+
+  // 다 만들었거나 실패하면 '다시 만드는 중' 화면을 걷는다
+  useEffect(() => {
+    if (api || (notice && !WAITING.has(notice))) setRebuilding(false)
+  }, [api, notice])
   useEffect(() => {
     if (!focusType) return
     const onKey = (e) => e.key === 'Escape' && setFocusType(null)
@@ -293,7 +327,7 @@ export default function RoadmapPage({ user, picked, starting = false, onNeedStar
     return baseCatalog.map((courses, s) => {
       const now = inProgress.filter((c) => c.semester === LABELS[s])
       if (now.length)
-        return now.map((c) => courseByName.get(c.name) ?? { code: c.code, name: c.name, credits: c.credits, kinds: kindsFromCategory(c.category), units: unitsByCode.get(c.code) ?? [] })
+        return now.map((c) => courseByName.get(c.name) ?? { code: c.code, name: c.name, credits: c.credits, kinds: kindsFromCategory(c.category), description: c.description ?? '', units: unitsByCode.get(c.code) ?? [] })
       return courses.filter((c) => !codes.has(c.code) && !keys.has(courseKey(c.name)))
     })
   }, [baseCatalog, completedRes, guest]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -325,7 +359,7 @@ export default function RoadmapPage({ user, picked, starting = false, onNeedStar
     (s < current
       ? completed.filter((c) => c.semester === LABELS[s]).map((c) => {
           const road = courseByName.get(c.name)
-          return { name: c.name, credits: c.credits, kinds: road?.kinds.length ? road.kinds : kindsFromCategory(c.category), units: unitsByCode.get(c.code) ?? [] }
+          return { name: c.name, credits: c.credits, kinds: road?.kinds.length ? road.kinds : kindsFromCategory(c.category), description: road?.description || c.description || '', units: unitsByCode.get(c.code) ?? [] }
         })
       : catalog[s]
     ).slice().sort(byKind)
@@ -463,7 +497,11 @@ export default function RoadmapPage({ user, picked, starting = false, onNeedStar
                             onKeyDown={(e) => e.stopPropagation()}
                           >
                             <span className="cn">{c.name}</span>
-                            <i className="ck" aria-hidden="true" />
+                            <i className="ck" aria-hidden="true">
+                              <svg viewBox="0 0 12 12">
+                                <path d="M3 6.3l2.1 2.1L9.1 4.1" />
+                              </svg>
+                            </i>
                           </button>
                         )}
                       </li>
@@ -486,7 +524,7 @@ export default function RoadmapPage({ user, picked, starting = false, onNeedStar
               getOrigin={(i) => semRefs.current[i]?.getBoundingClientRect()}
               onHoverUnits={setHoverUnits}
               getNameRect={(i, j) => semRefs.current[i]?.querySelectorAll('li')[j]?.querySelector('.cn')?.getBoundingClientRect()}
-              onPick={setDetail}
+              onPick={pickDetail}
               onToggle={toggle}
               onBack={startClose}
               onClosed={() => {
@@ -687,6 +725,32 @@ export default function RoadmapPage({ user, picked, starting = false, onNeedStar
       )}
 
       {!job && <div className="rm-empty" />}
+      {rebuilding && (
+        <div className="cs-wait">
+          <Loading scene="change" text="로드맵을 다시 만드는 중..." note="기다리게 해서 미안해요. 조금만 기다려 주세요" />
+        </div>
+      )}
+      {job && (
+        <ChangeSidebar
+          open={changing}
+          onToggle={setChanging}
+          kind={plan.via === 'track' ? 'jobs' : 'tracks'}
+          jobId={plan.jobId}
+          jobName={job.name}
+          set={api?.road?.set ?? plan.set ?? null}
+          setName={tracks.join(' · ')}
+          sets={api?.jobSets?.sets ?? null}
+          onApply={(next) => {
+            setRebuilding(true)
+            update({ ...plan, ...next, selected: [], custom: false })
+            setChanging(false)
+          }}
+          onRestart={() => {
+            setChanging(false)
+            onNeedStart()
+          }}
+        />
+      )}
       <RoadBar key={'r-' + (job?.id ?? 'none')} labels={LABELS} current={current} focus={detail !== null && !closing ? detail : null} onWalk={setBugiWalking} goal={job ? job.name : '목표 직업'} />
     </main>
   )

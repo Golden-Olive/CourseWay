@@ -112,7 +112,7 @@ class DbStudentRepository:
             ), {"uid": user.id}).all()
             rows = conn.execute(text(
                 "SELECT semester_no, COALESCE(uc.course_code, c.code, '') AS code, uc.course_name, uc.credits, "
-                "uc.category, uc.in_progress "
+                "uc.category, uc.in_progress, c.description "
                 "FROM user_completed_courses uc LEFT JOIN courses c ON c.id = uc.course_id "
                 "WHERE uc.user_id = :uid ORDER BY uc.semester_no, uc.sort_order, uc.id"
             ), {"uid": user.id}).all()
@@ -125,7 +125,8 @@ class DbStudentRepository:
             name=user.name,
             courses=tuple(
                 TakenCourse(semester=semester_label(r.semester_no), code=r.code, name=r.course_name,
-                            credits=r.credits, category=r.category or "", in_progress=bool(r.in_progress))
+                            credits=r.credits, category=r.category or "", in_progress=bool(r.in_progress),
+                            description=r.description or "")
                 for r in rows
             ),
             grade=(current + 1) // 2,

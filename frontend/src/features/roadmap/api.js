@@ -14,12 +14,13 @@ import { FIELD_STYLES } from './fieldStyles.js'
 //   GET /sangsang/roadmap?job=&set=         → { job, set, tracks, total_credits, semesters:[{ semester, credits, courses:[{ code, name, credit, reason }] }] }
 // ----------------------------------------------------------------------
 const AI_TIMEOUT = 60_000 // 처음 고른 세트는 추천 이유를 AI로 쓴다
+const START_TIMEOUT = 30_000 // 서버를 켠 뒤 첫 상상로드 요청은 서버가 그래프를 읽고 서비스를 준비하느라 오래 걸릴 수 있다
 const BUILD_TIMEOUT = 300_000 // 처음 여는 (직업, 세트)는 로드맵을 만들어 저장한다(수십 초)
 const POLL_MS = 3000
 const POLL_MAX = 100
 
 export const ANALYSIS_FAILED = 409 // 직업 분석 실패(서버가 로드맵 요청에 주는 상태 코드와 같은 값)
-export const getTracks = () => apiGet('/api/sangsang/tracks')
+export const getTracks = () => apiGet('/api/sangsang/tracks', {}, { timeout: START_TIMEOUT })
 export const getTrackJobs = (set) => apiGet('/api/sangsang/track/jobs', { set }, { timeout: AI_TIMEOUT })
 export const getRoadmap = (job, set) => apiGet('/api/sangsang/roadmap', { job, set }, { timeout: BUILD_TIMEOUT })
 
@@ -49,15 +50,15 @@ export async function getJobSets(job, { onAnalyzing, isAlive }) {
 // ----------------------------------------------------------------------
 // 학생 수강 과목 (백엔드 app/server/api/routers/students.py)
 //   POST /students/courses  본문 { studentId } (학번이 주소에 드러나지 않도록 POST)
-//   - 200: { studentId, name, semesters: [{ semester:'1-1', courses:[{ code, name, credits, category, inProgress }] }] }
+//   - 200: { studentId, name, semesters: [{ semester:'1-1', courses:[{ code, name, credits, category, inProgress, description }] }] }
 //   - 404: 없는 학번
 // ----------------------------------------------------------------------
 export const getStudentCourses = (studentId) => apiPost('/api/students/courses', { studentId })
 
-// 응답 → 수강 기록 [{ semester:'1-1', code, name, credits, category, inProgress }]
+// 응답 → 수강 기록 [{ semester:'1-1', code, name, credits, category, inProgress, description }]
 export const toRecords = (res) =>
   res.semesters.flatMap((s) =>
-    s.courses.map((c) => ({ semester: s.semester, code: c.code, name: c.name, credits: c.credits, category: c.category, inProgress: Boolean(c.inProgress) })),
+    s.courses.map((c) => ({ semester: s.semester, code: c.code, name: c.name, credits: c.credits, category: c.category, inProgress: Boolean(c.inProgress), description: c.description ?? '' })),
   )
 
 const LABELS = ['1-1', '1-2', '2-1', '2-2', '3-1', '3-2', '4-1', '4-2']
@@ -80,7 +81,8 @@ export function toCatalog(road, jobSets) {
   return LABELS.map((label) =>
     (road.semesters.find((s) => s.semester === label)?.courses ?? []).map((c) => {
       const kinds = kindsOf(c, road.tracks, mine.get(c.code))
-      return { code: c.code, name: c.name, credits: c.credit, kinds, required: kinds.some((k) => REQUIRED.has(k.type)), units: units.get(c.code) ?? [] }
+      // description: 과목 설명(서버 input/courses.json의 강의계획서 개요). 학기 상세의 '과목 설명'에 쓴다
+      return { code: c.code, name: c.name, credits: c.credit, kinds, description: c.description ?? '', required: kinds.some((k) => REQUIRED.has(k.type)), units: units.get(c.code) ?? [] }
     }),
   )
 }

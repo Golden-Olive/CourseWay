@@ -44,7 +44,9 @@ function Grid({ n }) {
 function Legend() {
   return (
     <ul className="ja-radar-legend">
-      <li><i className="is-mine" />나의 수준</li>
+      <li><i className="is-met" /><b>충족</b>기업 기준 이상</li>
+      <li><i className="is-short" /><b>부족</b>기업 기준 미만</li>
+      <li className="is-split"><i className="is-mine" />나의 수준</li>
       <li><i className="is-req" />기업이 원하는 수준</li>
     </ul>
   )
