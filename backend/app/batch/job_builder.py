@@ -23,6 +23,7 @@ from dataclasses import dataclass, field
 from app.crag.models import CRAGEvidence
 from app.domain.models import Job
 from app.domain.track_combo import TrackCombo
+from app.helpers.failure_log import record_failure
 from app.repositories.roadmap_repository import RoadmapRepository
 from app.repositories.track_combo_store import TrackComboStore
 
@@ -193,6 +194,7 @@ class JobRoadmapBuilder:
                 links, report.evidence[duty.id] = self._linker.link_with_evidence(duty)
             except Exception as e:
                 logger.warning("    실패: %s", e)
+                record_failure("warm", f"직업 {job.name} / 직무 {duty.name}", e)
                 report.failed.append(duty.name)
                 continue
             self._ensure_base(course_codes=[l.course_id for l in links])
