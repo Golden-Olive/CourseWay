@@ -151,13 +151,14 @@
 .ja-cta small { display: block; font-size: 1rem; color: var(--ja-sub); }
 .ja-cta svg { width: 1.2rem; height: 1.2rem; color: var(--blue); }
 .ja-head-row { display: flex; align-items: center; gap: 1.1rem; }
-.ja-logo { --tone: var(--blue); position: relative; width: 3.6rem; height: 3.6rem; flex: none; display: grid; place-items: center; border-radius: 1.05rem; background: color-mix(in srgb, var(--tone) 12%, #fff); box-shadow: inset 0 0 0 0.0625rem color-mix(in srgb, var(--tone) 16%, #fff); color: var(--tone); }
-.ja-logo-ico { width: 58%; height: 58%; stroke-width: 1.7; }
-.ja-logo-initial { position: absolute; right: -0.3rem; bottom: -0.3rem; display: grid; place-items: center; width: 1.65rem; height: 1.65rem; border: 0.125rem solid #fff; border-radius: 50%; background: #2a3346; color: #fff; font-size: 0.85rem; font-weight: 800; line-height: 1; }
+/* 로고 파일(logos/)이 있으면 그림, 없으면 같은 틀에 첫 글자 */
+.ja-logo { --tone: var(--blue); width: 3.6rem; height: 3.6rem; flex: none; display: grid; place-items: center; border-radius: 0.9rem; background: #fff; box-shadow: 0 0 0 0.0625rem var(--ja-edge); color: var(--tone); overflow: hidden; }
+.ja-logo img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.ja-logo-initial { font-size: 1.6rem; font-weight: 800; line-height: 1; }
 .ja-logo.is-empty { background: #fff; box-shadow: none; border: 1px dashed #c9d3e6; border-radius: 1rem; color: #b6c0d3; }
 .ja-logo.is-empty svg { width: 1.9rem; height: 1.9rem; }
-.ja-logo.is-sm { width: 2.3rem; height: 2.3rem; border-radius: 0.7rem; }
-.ja-logo.is-sm .ja-logo-initial { right: -0.3rem; bottom: -0.3rem; width: 1.15rem; height: 1.15rem; border-width: 0.1rem; font-size: 0.62rem; }
+.ja-logo.is-sm { width: 3.4rem; height: 3.4rem; border-radius: 0.85rem; }
+.ja-logo.is-sm .ja-logo-initial { font-size: 1.45rem; }
 .ja-company-head h2 { font-size: 1.95rem; font-weight: 800; letter-spacing: -0.02em; }
 .ja-company-head .ja-skel { margin-top: 0.4rem; }
 .ja-role { margin-top: 0.1rem; font-size: 1.05rem; color: var(--ja-sub); }
@@ -212,9 +213,9 @@
 .ja-fulfill { display: flex; align-items: center; gap: 1.5rem; padding: 0.9rem 0; border-bottom: 1px solid var(--ja-line); }
 .ja-fulfill-label { font-size: 1.2rem; font-weight: 800; color: var(--ja-label); white-space: nowrap; }
 .ja-fulfill-track { flex: 1; height: 0.5rem; border-radius: 99rem; background: #eaeef5; overflow: hidden; }
-.ja-fulfill-fill { height: 100%; border-radius: inherit; background: var(--ja-met); animation: ja-grow .7s cubic-bezier(.22, 1, .36, 1) both; transform-origin: left; }
+.ja-fulfill-fill { height: 100%; border-radius: inherit; background: var(--blue); animation: ja-grow .7s cubic-bezier(.22, 1, .36, 1) both; transform-origin: left; }
 .ja-fulfill.is-warn .ja-fulfill-fill { background: var(--ja-short); }
-.ja-fulfill.is-good .ja-fulfill-num { color: var(--ja-met); }
+.ja-fulfill.is-good .ja-fulfill-num { color: var(--blue); }
 .ja-fulfill.is-warn .ja-fulfill-num { color: var(--ja-short); }
 @keyframes ja-grow { from { transform: scaleX(0); } }
 .ja-fulfill-count { font-size: 1rem; color: var(--gray); white-space: nowrap; }
@@ -245,34 +246,24 @@
 .ja-sort select { height: 100%; padding: 0 2rem 0 2.15rem; border: 0; border-radius: inherit; background: none; font: inherit; font-size: 0.95rem; font-weight: 700; color: inherit; appearance: none; cursor: pointer; outline: none; }
 .ja-sort select option { color: var(--ink); font-weight: 500; }
 .ja-companies ul { flex: 1; min-height: 0; overflow-y: auto; list-style: none; padding-right: 0.25rem; scrollbar-width: thin; scrollbar-color: #cdd6e6 transparent; }
-.ja-company-row { position: relative; width: 100%; display: grid; grid-template-columns: 2.3rem 9rem 1fr 7rem 4.5rem 1.4rem; align-items: center; gap: 1rem; padding: 0.65rem 1rem; border-radius: 0.6rem; text-align: left; font-size: 1.12rem; transition: background .15s; }
-.ja-company-row:hover { background: #f6f8fc; }
-.ja-company-row.is-on { background: #eef3fd; }
-.ja-company-name { font-weight: 600; }
-.ja-company-row.is-on .ja-company-name { font-weight: 800; color: var(--blue); }
-.ja-company-role { font-size: 1.02rem; color: var(--ja-sub); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ja-company-pick { display: flex; align-items: center; gap: 0.4rem; font-size: 1rem; font-weight: 600; }
-.ja-company-pick img { width: 1.7rem; height: 1.7rem; object-fit: contain; }
-.ja-company-pct { text-align: right; color: #a5aec0; }
-.ja-company-row.is-on .ja-company-pct { color: var(--blue); font-weight: 800; }
-.ja-company-chev { width: 1.2rem; height: 1.2rem; color: var(--blue); opacity: 0; }
-.ja-company-row.is-on .ja-company-chev { opacity: 1; }
-
-.ja-company-bar { display: none; }
-/* 목록만 볼 때(기업을 고르기 전): 카드처럼 크게, 충족률 막대와 함께 하나씩 나타난다 */
+/* 카드 한 줄: 로고 | 기업명·직무 배지·부기픽·% / 충족률 글자와 막대 */
+.ja-company-row { width: 100%; display: grid; grid-template-columns: 3.4rem 10.75rem minmax(0, 1fr) auto 4.5rem 1.2rem; align-items: center; gap: 0.55rem 1rem; padding: 1.15rem 1.3rem; border-radius: 0.9rem; text-align: left; background: #fff; box-shadow: inset 0 0 0 0.0625rem var(--ja-edge); transition: background .15s, box-shadow .15s; }
+.ja-company-row:hover { background: #f8faff; box-shadow: inset 0 0 0 0.0625rem var(--blue); }
+.ja-company-row .ja-logo { grid-row: 1 / 3; }
+.ja-company-name { font-size: 1.28rem; font-weight: 700; line-height: 1.25; color: var(--ink); word-break: keep-all; overflow-wrap: anywhere; }
+.ja-company-role { min-width: 0; }
+.ja-company-role > span { display: inline-block; max-width: 100%; padding: 0.25rem 0.75rem; border-radius: 99rem; background: #f1f5f9; font-size: 1rem; font-weight: 600; color: #475569; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: middle; }
+.ja-company-pick > span { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.15rem 0.75rem 0.15rem 0.3rem; border-radius: 99rem; background: #eff6ff; font-size: 1rem; font-weight: 700; color: var(--blue); white-space: nowrap; }
+.ja-company-pick img { width: 1.6rem; height: 1.6rem; object-fit: contain; }
+.ja-company-pct { text-align: right; font-size: 1.4rem; font-weight: 800; color: var(--blue); }
+.ja-company-chev { width: 1.2rem; height: 1.2rem; color: var(--blue); opacity: .5; }
+.ja-company-meter { grid-column: 2 / -1; display: flex; align-items: center; gap: 0.9rem; font-size: 1rem; font-weight: 500; color: var(--ja-sub); white-space: nowrap; }
+.ja-company-bar { flex: 1; height: 0.5rem; border-radius: 99rem; background: #e5e9f1; overflow: hidden; }
+.ja-company-bar i { display: block; height: 100%; border-radius: inherit; background: var(--blue); }
+/* 목록이 열리면 카드가 하나씩 나타난다 */
 .ja-panel-bar + .ja-companies { border-top: 0; padding-top: 0; }
-.ja-panel-bar + .ja-companies li { margin-bottom: 1.1rem; animation: ja-rise .45s cubic-bezier(.22, 1, .36, 1) backwards; animation-delay: calc(.2s + var(--i) * 60ms); }
-.ja-panel-bar + .ja-companies .ja-company-row { grid-template-columns: 3.2rem 10rem 1fr 7rem 4.5rem 1.4rem; padding: 1.55rem 1.3rem 1.95rem; border-radius: 0.9rem; font-size: 1.28rem; box-shadow: inset 0 0 0 0.0625rem #e6ebf3; transition: background .15s, box-shadow .15s; }
-.ja-panel-bar + .ja-companies .ja-company-row:hover { box-shadow: inset 0 0 0 0.0625rem var(--blue); }
-.ja-panel-bar + .ja-companies .ja-company-chev { opacity: .5; }
-.ja-panel-bar + .ja-companies .ja-company-bar { display: block; position: absolute; left: 5.5rem; right: 1.3rem; bottom: 0.9rem; height: 0.32rem; border-radius: 99rem; background: #eaeef5; overflow: hidden; }
-.ja-company-bar i { display: block; height: 100%; border-radius: inherit; background: var(--ja-met); }
 .ja-panel-bar + .ja-companies .ja-companies-head { margin-bottom: 1rem; }
-.ja-panel-bar + .ja-companies .ja-logo.is-sm { width: 3.2rem; height: 3.2rem; border-radius: 0.95rem; }
-.ja-panel-bar + .ja-companies .ja-company-role { font-size: 1.12rem; }
-.ja-panel-bar + .ja-companies .ja-company-pick { font-size: 1.1rem; }
-.ja-panel-bar + .ja-companies .ja-company-pick img { width: 2.1rem; height: 2.1rem; }
-.ja-panel-bar + .ja-companies .ja-company-pct { font-size: 1.4rem; font-weight: 700; }
+.ja-panel-bar + .ja-companies li { margin-bottom: 0.9rem; animation: ja-rise .45s cubic-bezier(.22, 1, .36, 1) backwards; animation-delay: calc(.2s + var(--i) * 60ms); }
 
 @media (prefers-reduced-motion: reduce) {
   .ja-skel, .ja-radar-req, .ja-radar-mine, .ja-fulfill-fill, .ja-cta, .ja-detail > *, .ja-panel-bar + .ja-companies li { animation: none; }

@@ -107,7 +107,7 @@ export default function JobAnalysisPage({ user }) {
                 추천 기업 목록
               </button>
             ) : (
-              <p>기업을 누르면 내 역량과 비교해 줄게요</p>
+              <p>기업을 선택하면, 기업의 인재상과 내가 가진 역량을 비교해요</p>
             )}
             <button type="button" className="ja-close" onClick={closePanel} aria-label="추천 기업 닫기">✕</button>
           </div>

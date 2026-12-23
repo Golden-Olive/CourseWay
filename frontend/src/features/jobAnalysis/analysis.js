@@ -1,7 +1,7 @@
 // 직무분석 계산 (순수 함수). 3D 도시, 역량 목록, 지표, 레이더가 모두 같은 결과를 쓴다.
 
 export const STRONG_LEVEL = 60 // 이 이상이면 '달성'으로 센다
-export const GOOD_FULFILLMENT = 80 // 종합 충족률 막대가 초록이 되는 기준
+export const GOOD_FULFILLMENT = 80 // 종합 충족률 막대가 파랑이 되는 기준
 
 // 기업 하나와 내 역량 비교
 // - items: 요구 역량별 { id, name, common, mine, required, gap(내 - 요구, %p), met }
