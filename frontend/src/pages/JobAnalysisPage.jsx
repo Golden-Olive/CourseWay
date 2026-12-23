@@ -72,7 +72,7 @@ export default function JobAnalysisPage({ user }) {
             <h2 className="ja-title">{user ? `${user.name}의` : '나의'} 직무분석</h2>
             <p className="ja-title-sub">내 역량과 기업이 원하는 역량을 비교해 봐요</p>
           </div>
-          <button type="button" className="ja-pdf" onClick={() => setSaving(true)} disabled={saving}>PDF 저장</button>
+          <button type="button" className="ja-pdf" onClick={() => setSaving(true)} disabled={saving}>{saving ? '저장 중…' : 'PDF 저장'}</button>
         </header>
         {!open && (
           <button

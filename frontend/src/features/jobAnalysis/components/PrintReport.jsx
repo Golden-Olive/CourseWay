@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import * as THREE from 'three'
 import { buildingStates, certificateStatus, compareCompany, josa, rankCompanies, summarize } from '../analysis.js'
 import { snapshotCity } from './city/citySnapshot.js'
+import { savePagesAsPdf } from './savePagesAsPdf.js'
 import CompetencyList from './CompetencyList.jsx'
 import StatBar from './StatBar.jsx'
 import CompanyHeader from './CompanyHeader.jsx'
@@ -41,7 +42,7 @@ function Title({ name, sub }) {
   )
 }
 
-// PDF로 저장할 문서. 화면에는 보이지 않고 인쇄할 때만 나온다
+// PDF로 저장할 문서. 화면 밖에 그려 두고 쪽마다 찍는다
 // 1장: 나의 직무분석 3D + 역량 목록·지표 / 2장: 추천 기업 / 3장부터: 기업마다 3D + 분석 화면
 export default function PrintReport({ model, userName, onDone }) {
   const rootRef = useRef(null)
@@ -60,32 +61,24 @@ export default function PrintReport({ model, userName, onDone }) {
     return { ranked, cover, details: details.map((d, i) => ({ ...d, shot: shots[i] })), summary: summarize(model) }
   }, [model])
 
-  // 그림이 모두 읽힌 뒤 인쇄 창을 연다
+  // 문서가 그려지면 PDF 파일로 만들어 내려받는다
   useEffect(() => {
-    let alive = true
-    const images = [...rootRef.current.querySelectorAll('img')]
-    const oldTitle = document.title
-    const restore = () => {
-      document.title = oldTitle
-      onDone()
-    }
-    Promise.all(images.map((img) => img.decode().catch(nothing))).then(() => {
-      if (!alive) return
-      document.title = `직무분석_${userName ?? '나'}`
-      window.addEventListener('afterprint', restore, { once: true })
-      window.print()
-    })
+    let cancelled = false
+    savePagesAsPdf(rootRef.current, `직무분석_${userName ?? '나'}.pdf`, () => cancelled)
+      .catch((error) => {
+        console.error('[직무분석] PDF 저장 실패:', error)
+        if (!cancelled) window.alert('PDF를 만들지 못했어요. 다시 눌러 주세요.')
+      })
+      .finally(() => {
+        if (!cancelled) onDone()
+      })
     return () => {
-      alive = false
-      window.removeEventListener('afterprint', restore)
-      document.title = oldTitle
+      cancelled = true
     }
   }, [data, userName, onDone])
 
   return createPortal(
     <div className="ja-page is-open ja-report" ref={rootRef}>
-      <style>{'@page { size: A4 landscape; margin: 8mm; }'}</style>
-
       <section className="ja-report-page is-cover">
         <Title name={title} sub="내가 보유한 직무 역량" />
         <div className="ja-report-cover">

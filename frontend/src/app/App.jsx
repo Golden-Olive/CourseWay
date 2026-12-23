@@ -37,6 +37,7 @@ export default function App() {
     return onNav((view) => {
       const next = view.page ?? 'start'
       setPageState(next)
+      setLoginOpen(false) // 뒤로·앞으로 이동하면 떠 있던 로그인 창은 닫는다
       if (next !== 'roadmap') setStarting(false)
       sessionStorage.setItem('courseway.page', next)
     })
@@ -71,6 +72,17 @@ export default function App() {
     window.addEventListener(AUTH_EXPIRED_EVENT, onExpired)
     return () => window.removeEventListener(AUTH_EXPIRED_EVENT, onExpired)
   }, [])
+
+  // 직무분석은 로그인해야 볼 수 있다. 화면은 넘어가고(내용은 흐리게 가림) 그 위에 로그인 창을 띄운다
+  function handleJobAnalysis() {
+    setPage('jobAnalysis')
+    if (!user) setLoginOpen(true)
+  }
+
+  // 새로고침·뒤로가기로 로그인 없이 직무분석에 들어온 경우에도 로그인 창을 띄운다
+  useEffect(() => {
+    if (page === 'jobAnalysis' && !user) setLoginOpen(true)
+  }, [page, user])
 
   function finishStart(choice) {
     setStarting(false)
@@ -127,10 +139,20 @@ export default function App() {
 
   return (
     <>
-      <Header user={user} onLogin={() => setLoginOpen(true)} onLogout={handleLogout} onHome={handleHome} onRoadmap={handleRoadmap} onGuide={handleGuide} onSearch={() => openSearch()} onJobAnalysis={() => setPage('jobAnalysis')} page={page} />
+      <Header user={user} onLogin={() => setLoginOpen(true)} onLogout={handleLogout} onHome={handleHome} onRoadmap={handleRoadmap} onGuide={handleGuide} onSearch={() => openSearch()} onJobAnalysis={handleJobAnalysis} page={page} />
       {page === 'jobAnalysis' ? (
         <Suspense fallback={null}>
-          <JobAnalysisPage key={user?.studentId ?? 'guest'} user={user} />
+          {user ? (
+            <JobAnalysisPage key={user.studentId} user={user} />
+          ) : (
+            // 로그인 전: 예시 화면을 흐리게 깔고 누를 수 없게 한다(inert)
+            <div className="ja-locked">
+              <div className="ja-locked-preview" inert="" aria-hidden="true">
+                <JobAnalysisPage key="guest" user={null} />
+              </div>
+              <button type="button" className="ja-locked-btn" onClick={() => setLoginOpen(true)}>로그인하고 직무분석 보기</button>
+            </div>
+          )}
         </Suspense>
       ) : page === 'search' ? (
         <SearchPage key={search.key} user={user} seed={search.seed} conversations={conversations} setConversations={setConversations} onRoadmap={openRoadmapFor} />
@@ -138,7 +160,7 @@ export default function App() {
         <RoadmapPage key={`${user?.studentId ?? 'guest'}-${roadKey}`} user={user} picked={picked} starting={starting} onNeedStart={() => setStarting(true)} />
       ) : (
         <>
-          {page === 'guide' ? <GuidePage onRoadmap={handleRoadmap} onTour={() => { setTour((t) => t + 1); handleRoadmap() }} /> : <StartPage key={startKey} onStart={handleStart} onGuide={handleGuide} onJobAnalysis={() => setPage('jobAnalysis')} onSearch={openSearch} />}
+          {page === 'guide' ? <GuidePage onRoadmap={handleRoadmap} onTour={() => { setTour((t) => t + 1); handleRoadmap() }} /> : <StartPage key={startKey} onStart={handleStart} onGuide={handleGuide} onJobAnalysis={handleJobAnalysis} onSearch={openSearch} />}
           {page === 'guide' && <Footer onGuide={handleGuide} onSearch={() => openSearch()} page={page} />}
         </>
       )}
