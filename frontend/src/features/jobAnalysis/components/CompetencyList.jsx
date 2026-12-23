@@ -22,7 +22,7 @@ export default function CompetencyList({ competencies, states, selectedId, onSel
             return (
               <li key={c.id}>
                 <button type="button" className={cls} style={{ '--v': c.level }} onClick={() => onSelect(c.id === selectedId ? null : c.id)} aria-pressed={c.id === selectedId}>
-                  <span className="ja-comp-name">{c.name}</span>
+                  <span className="ja-comp-name" title={c.name}>{c.name}</span>
                   <span className="ja-comp-val">{c.level}%</span>
                 </button>
               </li>
