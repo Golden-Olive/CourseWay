@@ -26,7 +26,7 @@ export default function CompanyList({ ranked, selectedId, order, onOrder, onSele
         </label>
       </div>
       <ul>
-        {ranked.map(({ company: c, fulfillment }, index) => {
+        {ranked.map(({ company: c, fulfillment, pick }, index) => {
           const on = c.id === selectedId
           return (
             <li key={c.id} style={{ '--i': index }}>
@@ -35,9 +35,9 @@ export default function CompanyList({ ranked, selectedId, order, onOrder, onSele
                 <span className="ja-company-name">{c.name}</span>
                 <span className="ja-company-role">{c.role}</span>
                 <span className="ja-company-pick">
-                  {c.pick && (
+                  {pick && (
                     <>
-                      <img src="/bugi-closed.png" alt="" />
+                      <img src="/bugi-face.png" alt="" />
                       부기픽
                     </>
                   )}

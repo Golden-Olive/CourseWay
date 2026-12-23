@@ -76,7 +76,8 @@
 .ja-comp-row { --c: var(--ja-base); position: relative; width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; padding: 0.22rem 0.7rem 0.42rem; font-size: 1.02rem; font-weight: 600; color: var(--ja-label); text-align: left; border-radius: 0.45rem; transition: background .15s, color .15s, padding .65s, font-size .65s; }
 /* 이름 아래 막대: 보유 수준(--v %)만큼 채운다 */
 .ja-comp-row::after { content: ''; position: absolute; left: 0.7rem; right: 0.7rem; bottom: 0.12rem; height: 0.22rem; border-radius: 99rem; background: linear-gradient(to right, var(--c) calc(var(--v) * 1%), #e9edf5 0); }
-.ja-comp-val { font-weight: 800; color: var(--c); }
+.ja-comp-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ja-comp-val { flex-shrink: 0; min-width: 3ch; text-align: right; white-space: nowrap; font-weight: 800; color: var(--c); }
 .ja-comp-row:hover { background: #f6f8fc; }
 .ja-comp-row.is-idle { --c: #b9c2d3; color: #8a95aa; }
 .ja-comp-row.is-met, .ja-comp-row.is-short { color: var(--ink); font-weight: 800; }
