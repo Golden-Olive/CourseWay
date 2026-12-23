@@ -1,25 +1,50 @@
 import { useEffect, useRef, useState } from 'react'
 import { SITE } from '../shared/config/site.js'
 
-// 실제 화면(오른쪽 패널)의 어느 줄을 가리키는지: y는 이미지 높이 기준, x는 이미지 너비 기준 위치
-const TERMS = [
-  { y: 0.028, x: 0.74, q: `${SITE.feature}란?`, d: '직업을 고르면 학기별 추천 과목을 길처럼 보여 주는 나만의 로드맵이에요.' },
-  { y: 0.2, x: 0.33, q: '추천 트랙이란?', d: '직업과 가장 잘 맞는 전공 트랙 조합이에요. 맨 위 파란색이 가장 추천해요.' },
-  { y: 0.471, x: 0.32, q: '졸업학점이란?', d: '졸업에 필요한 130학점 중 얼마나 채웠는지 보여 줘요.' },
-  { y: 0.674, x: 0.47, q: '직무역량 · NCS란?', d: '직업에 필요한 능력 기준이고, 고른 과목이 얼마나 채우는지 보여 줘요.' },
-]
+// 먼저 알아두기: 실제 화면 한 장 + 줄마다 이어 붙인 설명
+//   img=그림, ratio=그림 가로/세로, pitch=설명 사이 간격(rem), terms: y·x는 그림 크기 대비 점 위치(0~1), q=제목, d=설명
+//   그림은 로그인 화면(데모 계정)을 캡처한 것. 화면이 바뀌면 다시 찍고 ratio와 점 위치를 맞춘다
+const ROAD_TERMS = {
+  title: `먼저 알아두기 · ${SITE.feature}`,
+  img: '/guide/g-terms.jpg',
+  alt: `${SITE.feature} 오른쪽 패널`,
+  ratio: 578 / 967,
+  pitch: 12,
+  terms: [
+    { y: 0.043, x: 0.24, q: '선택한 직업이란?', d: `로드맵을 만든 직업이에요. 위쪽 메뉴의 ${SITE.feature}를 누르면 다른 직업으로 바꿀 수 있어요.` },
+    { y: 0.2, x: 0.2, q: '추천 트랙이란?', d: "직업과 가장 잘 맞는 전공 트랙 조합이에요. 로그인하면 아래에 '내 트랙'도 함께 보여요." },
+    // 점 오른쪽에 글자가 있는 줄은 글자 끝(또는 그림 오른쪽 끝)에 점을 둬서 선이 글자를 지나가지 않게 한다
+    { y: 0.459, x: 0.93, q: '취득학점 · 비교과 점수란?', d: '고른 과목으로 졸업 130학점을 얼마나 채우는지와, 지금까지 쌓은 비교과 점수를 보여 줘요.' },
+    { y: 0.776, x: 1, q: '직무역량 · NCS란?', d: "직업에 필요한 능력 기준이에요. '○과목'을 누르면 그 능력을 채우는 과목이 강조돼요." },
+  ],
+  next: '직무분석도 알아두기',
+}
 
-// 먼저 알아두기: 이미지 크기(rem)와 설명 간격. CSS의 --H, --W, --gap과 같은 값이어야 한다
+const JOB_TERMS = {
+  title: '먼저 알아두기 · 직무분석',
+  img: '/guide/g-ja-terms.jpg',
+  alt: '직무분석 기업 비교 화면',
+  ratio: 1446 / 1789,
+  pitch: 9.5,
+  terms: [
+    { y: 0.121, x: 0.63, q: '요구 자격증이란?', d: '기업이 원하는 자격증이에요. 체크 표시가 붙은 건 이미 가진 자격증이에요.' },
+    { y: 0.172, x: 0.99, q: '역량 비교 차트란?', d: '파란 선은 나의 수준, 점선은 기업이 원하는 수준이에요. 초록은 충족, 분홍은 부족한 역량이에요.' },
+    { y: 0.532, x: 0.99, q: '종합 충족률이란?', d: '기업이 원하는 역량을 내가 얼마나 채웠는지 한 숫자로 보여 줘요.' },
+    { y: 0.612, x: 0.99, q: '길부기 한마디란?', d: '가장 부족한 역량과 먼저 도전하면 좋은 자격증을 알려 줘요.' },
+    { y: 0.745, x: 0.99, q: '추천 기업 · 부기픽이란?', d: '내 역량과 잘 맞는 기업 목록이에요. 부기픽은 길부기가 특히 추천하는 기업이에요.' },
+  ],
+  next: '이제 사용법을 알아부기',
+}
+
+// 그림 높이(rem)와 그림·설명 사이 간격. CSS의 --H, --gap과 같은 값이어야 한다
 const AH = 45
-const AW = AH * 0.476
 const AGAP = 9
-const APITCH = 12
-const anchorY = (i) => TERMS[0].y * AH + i * APITCH // 설명 제목 높이 (첫 줄은 직선, 나머지는 같은 간격)
 
 const FAQ = [
-  { q: '로그인 없이도 쓸 수 있나요?', a: '네, 바로 쓸 수 있어요. 단, 선택은 저장되지 않으니 PDF로 남겨 두세요.' },
-  { q: '직업이나 트랙을 바꾸려면 어떻게 하나요?', a: '상상로드를 다시 누르거나 오른쪽 패널의 직업 바꾸기를 누르면 시작 화면이 열려요.' },
-  { q: '검색에는 무엇을 물어볼 수 있나요?', a: '과목, 트랙, 직업, 졸업학점을 말하듯 물어보세요.' },
+  { q: '로그인 없이도 쓸 수 있나요?', a: '네, 바로 쓸 수 있어요. 단, 고른 과목은 저장되지 않고, 직무분석은 로그인해야 쓸 수 있어요.' },
+  { q: '직업이나 트랙을 바꾸려면 어떻게 하나요?', a: `위쪽 메뉴의 ${SITE.feature}를 누르면 시작 화면이 다시 열려요.` },
+  { q: '튜토리얼을 다시 보려면 어떻게 하나요?', a: `${SITE.feature} 시작 화면 아래의 튜토리얼 보기를 누르세요.` },
+  { q: '검색에는 무엇을 물어볼 수 있나요?', a: '과목, 트랙, 직업, 졸업학점, 비교과를 말하듯 물어보세요.' },
 ]
 
 // 사용법 단계 데이터: t=제목, d=설명, tip=상상부기 한마디(+손이 누를 곳 dot),
@@ -27,64 +52,92 @@ const FAQ = [
 // 사진이 생기면 blank를 지우고 imgs나 scenes를 넣으면 된다. 순서와 문구는 이 배열에서 바꾼다.
 const BLANK = 1.9
 
+// 핵심 기능: 직업 → 트랙 조합 / 트랙·학과 → 직업 추천. 그림 대신 두 갈래 카드(picks)를 크게 보여 준다
 const START = {
-  t: '상상로드 시작하기',
-  d: '직업이나 트랙을 고르면 추천 카드가 나오고, 카드를 누르면 로드맵이 만들어져요.',
-  blank: true,
-  ratio: BLANK,
+  area: SITE.feature, // 번호 위 작은 기능 표시
+  t: `${SITE.feature} 시작하기`,
+  d: '희망 직업을 고르면 맞는 트랙 조합을, 트랙이나 학과를 고르면 어울리는 직업을 추천해요. 추천 카드를 고르면 로드맵이 만들어져요.',
+  note: '처음 들어오면 튜토리얼이 화면을 하나씩 짚어 줘요.',
+  picks: [
+    { from: '희망 직업', to: '맞는 트랙 조합', tag: '추천' },
+    { from: '전공·트랙', to: '어울리는 직업' },
+  ],
   tip: { say: '직업부터 갈까요, 트랙부터 갈까요?' },
+  cta: 'roadmap',
 }
 
-// 과목 고르기 + 결과 패널 + 나의 비교과(아래로 내려가면 오른쪽 패널이 비교과 기준으로 바뀐다)
-const WORK_TAIL = '오른쪽 패널에서 졸업학점과 직무역량이 바로 바뀌어요. 아래로 내려가면 나의 비교과도 볼 수 있어요.'
-
+// 추천 과목 보기 + 골라 담아 계획 짜기 + 학점 계산
 const WORK = {
-  t: '과목 고르고 결과 보기',
-  d: '과목을 누르면 담기고, ' + WORK_TAIL,
+  area: SITE.feature,
+  t: '추천 과목으로 계획 짜기',
+  d: '로드맵의 추천 과목을 누르면 과목 설명과 관련 직무 같은 정보를 볼 수 있어요. 과목을 골라 담으면 나만의 계획이 되고, 학점도 바로 계산돼요.',
   scenes: [
     { src: '/guide/g-roadmap.jpg', dot: [0.19, 0.465] },
-    { src: '/guide/g-detail.jpg', dot: [0.125, 0.355], scroll: true },
-    { id: 'ec', blank: true, up: true }, // 나의 비교과 화면 사진이 생기면 blank 대신 src: '/guide/g-ec.jpg'를 넣는다
+    { src: '/guide/g-detail.jpg', dot: [0.125, 0.355] },
   ],
   ratio: 1400 / 729,
-  cap: '학기 카드를 누르면 크게 열리고, 아래로 내려가면 나의 비교과가 나와요',
+  cap: '학기 카드를 누르면 크게 열려 과목 설명을 볼 수 있어요',
   tip: { say: '과목을 눌러 담아봐요!' },
   note: '로그인하면 이수 완료 학기는 고정돼요.', // 로그인 여부에 따라 달라지는 한 줄
-  cta: true, // 핵심 사용법을 본 뒤라 여기에도 '진로로드맵 만들러 가기' 버튼을 둔다 (마지막 단계에는 항상 있다)
 }
 
+// 나의 비교과: 로드맵 아래로 내려가면 나온다 (사진이 생기면 blank 대신 imgs: [{ src: '/guide/g-ec.jpg', cap }]를 넣는다)
+const EXTRA = {
+  area: SITE.feature,
+  t: '비교과 찾고 신청하기',
+  d: '로드맵 아래로 내려가면 직무역량별로 도움이 되는 비교과 프로그램이 모여 있어요. 마우스를 올리면 일정과 설명이 나오고, 신청하러 가기를 누르면 프로그램 사이트에서 바로 신청할 수 있어요.',
+  blank: true,
+  ratio: BLANK,
+  tip: { say: '과목 밖에서도 역량을 쌓아요!' },
+}
+
+// 로드맵과 직무역량 분석 결과를 PDF로 남겨 자기소개서·면접·학업 계획에 쓴다 (직무분석 PDF 저장은 추가 예정)
 const SAVE = {
+  area: `${SITE.feature} · 직무분석`,
   t: 'PDF로 저장하기',
-  d: 'PDF로 저장을 누르면 내 로드맵이 한 장으로 저장돼요.',
-  note: '선택은 이 브라우저에만 저장돼요. 다른 곳에서 보려면 PDF로 남겨 두세요.',
+  d: '내 로드맵과 직무역량 분석 결과를 PDF로 저장할 수 있어요. 자기소개서나 면접 준비, 학업 계획을 세울 때 그대로 꺼내 쓸 수 있어요.',
+  note: '로그인하지 않으면 선택이 저장되지 않으니 PDF로 남겨 두세요.',
   scenes: [
     { src: '/guide/g-pdfbtn.png', dot: [0.775, 0.111] },
     { src: '/guide/g-saved.jpg', toast: 'PDF로 저장됐어요 ✓' },
   ],
   ratio: 1920 / 910,
   cap: 'PDF로 저장 버튼을 누르면 한 장짜리 PDF가 저장돼요',
-  tip: { say: '한 번에 저장!' },
+  tip: { say: '자소서에 바로 활용!' },
 }
 
 const SEARCH = {
+  area: '검색',
   t: '검색으로 물어보기',
-  d: '홈 검색창이나 상단바에서 궁금한 걸 말하듯 물어보세요.',
+  d: '과목, 트랙, 직업, 졸업학점을 말하듯 물어보면 추천 과목·비교과·직업 카드로 답해 줘요. 이어서 물어보기와 최근 질문으로 대화를 이어 가요.',
+  note: '추천 질문을 누르면 바로 물어볼 수 있어요.',
   blank: true,
   ratio: BLANK,
   tip: { say: '궁금하면 바로 물어봐요!' },
+  cta: 'search',
 }
 
 const JOBANALYSIS = {
-  t: '직무분석',
-  d: '기업을 고르면 부족한 역량과 필요한 자격증을 알려 줘요.',
+  area: '직무분석',
+  t: '기업과 내 역량 비교하기',
+  d: '추천 기업을 고르면 내 역량과 기업이 원하는 역량을 비교해 충족률, 부족한 역량, 필요한 자격증을 알려 줘요.',
+  note: '로그인이 필요한 기능이에요. 로그인하면 내 수강 기록으로 역량을 분석해요.',
   blank: true,
   ratio: BLANK,
   tip: { say: '내게 맞는 기업은?' },
+  cta: 'job',
+}
+
+// 단계 끝 바로가기 버튼: cta 값 → 문구와 누르면 갈 곳(GuidePage의 prop 이름)
+const CTA = {
+  roadmap: { label: '진로로드맵 만들러 가기', go: 'onRoadmap' },
+  search: { label: '검색 하러 가기', go: 'onSearch' },
+  job: { label: '직무 분석 결과 보러가기', go: 'onJobAnalysis' },
 }
 
 // 로그인 여부에 따라 달라지는 곳은 단계 끝의 note 한 줄로만 알린다 (그림은 로그인 화면 기준)
-const STEPS = [START, WORK, SAVE, SEARCH, JOBANALYSIS]
-const DIFF = '로그인하면 내 수강 기록이 반영돼요. 선택은 이 브라우저에 저장되고, 로그인하지 않으면 저장되지 않으니 PDF로 남겨 두세요.'
+const STEPS = [START, WORK, EXTRA, SEARCH, JOBANALYSIS, SAVE]
+const DIFF = '로그인하면 내 수강 기록과 트랙, 비교과가 반영되고, 고른 과목이 이 브라우저에 저장돼요. 직무분석도 내 역량으로 보여 줘요. 로그인하지 않으면 저장되지 않으니 PDF로 남겨 두세요.'
 
 // 손과 퍼지는 링: 눌러야 할 곳을 가리킨다 (dot: 그림 크기 대비 [가로, 세로] 0~1)
 function Tap({ dot }) {
@@ -163,9 +216,58 @@ function SceneShot({ scenes, ratio, cap }) {
   )
 }
 
+// 먼저 알아두기 한 쪽: 그림의 점에서 꺾은선으로 같은 간격의 설명 제목까지 잇는다 (첫 줄은 직선)
+function Anno({ a, onNext }) {
+  const W = AH * a.ratio
+  const anchorY = (i) => a.terms[0].y * AH + i * a.pitch
+  // 꺾이는 세로선 위치: 선끼리 겹치거나 엇갈리지 않게 줄마다 다르게 둔다
+  //   아래로 꺾이는 선은 위쪽 줄일수록 오른쪽, 위로 꺾이는 선은 아래쪽 줄일수록 오른쪽
+  const n = a.terms.length
+  const bend = (i) => {
+    const down = anchorY(i) >= a.terms[i].y * AH
+    const k = n > 1 ? (down ? n - 1 - i : i) / (n - 1) : 0.5
+    return W + AGAP * (0.2 + 0.55 * k)
+  }
+  return (
+    <section className="g-panel g-terms" data-label={a.title}>
+      <div className="g-inner col">
+        <h2 className="g-title reveal">{a.title}</h2>
+        <div className="g-anno" style={{ '--W': `${W}rem` }}>
+          <img className="pic reveal" src={a.img} alt={a.alt} />
+          <svg className="lines reveal" viewBox={`0 0 ${W + AGAP} ${AH}`} aria-hidden="true">
+            {a.terms.map((x, i) => {
+              const sx = x.x * W + 0.9
+              const ly = x.y * AH
+              const bx = bend(i)
+              return (
+                <g key={x.q}>
+                  <path d={`M${sx} ${ly}H${bx}V${anchorY(i)}H${W + AGAP - 0.8}`} />
+                  <circle cx={sx} cy={ly} r="0.42" />
+                </g>
+              )
+            })}
+          </svg>
+          {a.terms.map((x, i) => (
+            <div key={x.q} className="note reveal" style={{ '--t': `${anchorY(i) - 1.5}rem`, '--d': `${0.12 * (i + 1)}s` }}>
+              <h3>{x.q}</h3>
+              <p>{x.d}</p>
+            </div>
+          ))}
+        </div>
+        <button className="scroll-cue reveal" style={{ '--d': '.4s' }} onClick={onNext}>
+          {a.next}
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 4v15M6 13l6 6 6-6" />
+          </svg>
+        </button>
+      </div>
+    </section>
+  )
+}
+
 const next = (e) => e.currentTarget.closest('.g-panel')?.nextElementSibling?.scrollIntoView({ behavior: 'smooth' })
 
-export default function GuidePage({ onRoadmap, onTour }) {
+export default function GuidePage(go) {
   const [pages, setPages] = useState([])
   const [cur, setCur] = useState(0)
 
@@ -287,16 +389,11 @@ export default function GuidePage({ onRoadmap, onTour }) {
               <span>란?</span>
             </h1>
             <p className="statement reveal" style={{ '--d': '.16s' }}>
-              가고 싶은 직업으로 향하는 길을 보여주는 {SITE.feature}
+              가고 싶은 직업으로 향하는 길을 함께 찾아 주는 {SITE.name}
             </p>
             <p className="body reveal" style={{ '--d': '.24s' }}>
-              {SITE.feature}는 한성대학교 학생을 위한 진로로드맵이에요. 직업이나 트랙을 고르면 학기별 추천 과목을 길처럼 보여 줘요. 과목을 고를 때마다 졸업학점과 직무역량이 바로 바뀌어요.
+              한성대학교 학생을 위한 진로 도우미예요. {SITE.feature}로 학기별 추천 과목을 길처럼 보고, 검색으로 궁금한 걸 묻고, 직무분석으로 원하는 기업과 내 역량을 비교해요.
             </p>
-            {onTour && (
-              <button className="g-cta reveal" style={{ '--d': '.28s' }} onClick={onTour}>
-                상상로드 튜토리얼 보기
-              </button>
-            )}
             <button
               className="scroll-cue reveal"
               style={{ '--d': '.32s' }}
@@ -312,39 +409,8 @@ export default function GuidePage({ onRoadmap, onTour }) {
         </div>
       </section>
 
-      <section className="g-panel g-terms">
-        <div className="g-inner col">
-          <h2 className="g-title reveal">먼저 알아두기</h2>
-          <div className="g-anno">
-            <img className="pic reveal" src="/guide/g-terms.jpg" alt="상상로드 오른쪽 패널" />
-            <svg className="lines reveal" viewBox={`0 0 ${AW + AGAP} ${AH}`} aria-hidden="true">
-              {TERMS.map((x, i) => {
-                const sx = x.x * AW + 0.9
-                const ly = x.y * AH
-                const bx = AW + AGAP * 0.45
-                return (
-                  <g key={x.q}>
-                    <path d={`M${sx} ${ly}H${bx}V${anchorY(i)}H${AW + AGAP - 0.8}`} />
-                    <circle cx={sx} cy={ly} r="0.42" />
-                  </g>
-                )
-              })}
-            </svg>
-            {TERMS.map((x, i) => (
-              <div key={x.q} className="note reveal" style={{ '--t': `${anchorY(i) - 1.5}rem`, '--d': `${0.12 * (i + 1)}s` }}>
-                <h3>{x.q}</h3>
-                <p>{x.d}</p>
-              </div>
-            ))}
-          </div>
-          <button className="scroll-cue reveal" style={{ '--d': '.4s' }} onClick={next}>
-            이제 사용법을 알아부기
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M12 4v15M6 13l6 6 6-6" />
-            </svg>
-          </button>
-        </div>
-      </section>
+      <Anno a={ROAD_TERMS} onNext={next} />
+      <Anno a={JOB_TERMS} onNext={next} />
 
       <section className="g-panel" data-label="로그인하면?">
         <div className="g-inner how">
@@ -364,8 +430,9 @@ export default function GuidePage({ onRoadmap, onTour }) {
 
       {STEPS.map((s, i) => (
         <section className="g-panel" key={s.t}>
-          <div className="g-inner step">
+          <div className={`g-inner step${s.picks ? ' key' : ''}`}>
             <div className="g-text">
+              {s.area && <p className="g-area reveal">{s.area}</p>}
               <span className="no reveal">{String(i + 1).padStart(2, '0')}</span>
               <h3 className="reveal" style={{ '--d': '.08s' }}>{s.t}</h3>
               <p className="reveal" style={{ '--d': '.16s' }}>{s.d}</p>
@@ -376,18 +443,32 @@ export default function GuidePage({ onRoadmap, onTour }) {
                   <p>{s.tip.say}</p>
                 </div>
               )}
-              <button className="scroll-cue reveal" style={{ '--d': '.24s' }} onClick={next}>
-                {i < STEPS.length - 1 ? `다음은 ${STEPS[i + 1].t}` : '궁금한 점은 여기서 확인해부기'}
+              {s.cta && go[CTA[s.cta].go] && (
+                <button className="g-cta reveal" style={{ '--d': '.24s' }} onClick={go[CTA[s.cta].go]}>
+                  {CTA[s.cta].label}
+                </button>
+              )}
+              <button className="scroll-cue reveal" style={{ '--d': '.32s' }} onClick={next}>
+                {i < STEPS.length - 1 ? STEPS[i + 1].t : '궁금한 점은 여기서 확인해부기'}
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M12 4v15M6 13l6 6 6-6" />
                 </svg>
               </button>
-              {(s.cta || i === STEPS.length - 1) && onRoadmap && (
-                <button className="g-cta reveal" style={{ '--d': '.32s' }} onClick={onRoadmap}>
-                  진로로드맵 만들러 가기
-                </button>
-              )}
             </div>
+            {s.picks && (
+              <ul className="g-picks reveal from-right" style={{ '--d': '.2s' }}>
+                {s.picks.map((p) => (
+                  <li key={p.from}>
+                    <span className="from">{p.from}</span>
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M4 12h15M13 6l6 6-6 6" />
+                    </svg>
+                    <b>{p.to}</b>
+                    {p.tag && <em>{p.tag}</em>}
+                  </li>
+                ))}
+              </ul>
+            )}
             {s.blank && (
               <div className="g-shots reveal from-right" style={{ '--d': '.2s' }}>
                 <figure className="scene">

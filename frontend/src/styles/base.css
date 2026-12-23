@@ -356,7 +356,7 @@ html:has(.guide) .footer { scroll-snap-align: end; }
 .g-terms .g-title { margin-bottom: 0.5rem; }
 .g-anno { --H: 45rem; --W: calc(var(--H) * 0.476); --gap: 9rem; position: relative; height: var(--H); margin-top: 1rem; }
 .g-anno .pic { display: block; height: var(--H); width: var(--W); }
-.g-anno .note { position: absolute; left: calc(var(--W) + var(--gap)); top: calc(var(--y) * var(--H) - 1.5rem); width: 80rem; }
+.g-anno .note { position: absolute; left: calc(var(--W) + var(--gap)); top: calc(var(--y) * var(--H) - 1.5rem); width: 80rem; max-width: calc(100% - var(--W) - var(--gap)); } /* --W는 그림마다 GuidePage의 Anno가 정한다 */
 .g-anno .note h3 { font-size: 2.5rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.25; }
 .g-anno .note p { margin-top: 0.75rem; font-size: 1.5rem; line-height: 1.7; color: var(--gray); text-align: justify; }
 .g-anno .ln { position: absolute; top: 1.5rem; right: 100%; margin-right: 1.25rem; width: calc((1 - var(--x)) * var(--W) + var(--gap) - 2rem); border-top: 0.125rem dashed #9bbcff; }
@@ -429,9 +429,9 @@ html:has(.guide) .footer { scroll-snap-align: end; }
 .g-tap svg { position: absolute; left: -2.01rem; top: -.58rem; width: 4.6rem; height: 4.6rem; fill: #fff; stroke: #121a30; stroke-width: 1.1; stroke-linejoin: round; filter: drop-shadow(0 .2rem .35rem rgba(0, 0, 0, .4)); transform-origin: 2.01rem .58rem; animation: gTap 1.7s ease-in-out infinite; }
 @keyframes gRing { 0%, 30% { transform: scale(.4); opacity: 0; } 40% { opacity: 1; } 100% { transform: scale(2.2); opacity: 0; } }
 @keyframes gTap { 0%, 100% { transform: translate(.2rem, .5rem); } 35% { transform: translate(0, 0) scale(.92); } 50% { transform: translate(0, 0); } }
-.g-cta { display: inline-block; margin-top: 1.5rem; padding: 0; background: none; color: var(--blue); font-size: 1.625rem; font-weight: 700; text-decoration: underline; text-underline-offset: .4rem; }
+.g-cta { display: inline-block; margin-top: 1.5rem; padding: 1rem 2rem; border-radius: .375rem; background: var(--blue); color: #fff; font-size: 1.5rem; font-weight: 700; transition: background .15s; }
 .g-cta::after { content: ' →'; }
-.g-cta:hover, .g-cta:focus-visible { color: #0b44b3; }
+.g-cta:hover, .g-cta:focus-visible { background: #0b44b3; }
 @media (prefers-reduced-motion: reduce) { .g-tap .ring, .g-tap svg { animation: none; } }
 
 /* 사용법: 장면이 이어지는 영상 같은 그림 */
@@ -468,12 +468,23 @@ html:has(.guide) .footer { scroll-snap-align: end; }
 .g-scene .sc-blank { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: #eef2f9; color: #8a96ab; font-size: 1.7cqw; }
 @media (prefers-reduced-motion: reduce) { .g-scroll { display: none; } .g-scene .sc.up { transform: none; transition: none; } }
 
-/* 단계 아래 '다음은 …' 링크와 '진로로드맵 만들러 가기' 링크 사이를 넉넉히 띄운다 */
-button + .g-cta { display: block; margin-top: 2.75rem; }
+/* 단계 끝: 바로가기 버튼 → 그 아래 다음 단계 예고 문구 */
+.step .g-text .g-cta { display: inline-block; margin-top: 2.5rem; }
+.step .g-text .g-cta + .scroll-cue { display: flex; }
+
+/* 단계 번호 위의 작은 기능 표시 (상상로드 / 검색 / 직무분석) */
+.step .g-text .g-area { margin: 0 0 .75rem; font-size: 1.375rem; font-weight: 700; line-height: 1.4; color: var(--ink); }
+
+/* 핵심 단계(추천 받기): 그림 대신 두 갈래 추천 카드를 크게 */
+.g-picks { list-style: none; display: flex; flex-direction: column; gap: 2rem; max-width: 56rem; width: 100%; justify-self: center; }
+.g-picks li { position: relative; display: flex; align-items: center; gap: 1.75rem; padding: 3rem 3.5rem; background: #fff; border: .125rem solid #d5dbe8; border-radius: .75rem; box-shadow: 0 .25rem 1.25rem rgba(18, 26, 48, .06); }
+.g-picks li:first-child { border-color: var(--blue); box-shadow: 0 .5rem 1.75rem rgba(15, 91, 232, .14); }
+.g-picks .from { font-size: 2rem; font-weight: 700; color: var(--ink); white-space: nowrap; }
+.g-picks svg { width: 2.5rem; height: 2.5rem; flex: none; fill: none; stroke: #9db4de; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.g-picks b { font-size: 2.5rem; font-weight: 800; letter-spacing: -0.01em; color: var(--blue); white-space: nowrap; }
+.g-picks em { position: absolute; top: -1rem; left: 3rem; padding: .25rem .875rem; border-radius: 99rem; background: var(--blue); color: #fff; font-size: 1.125rem; font-style: normal; font-weight: 700; }
+.step.key h3 { font-size: 4rem; }
 
 /* 로그인 여부에 따라 달라지는 곳을 알리는 단계 끝의 작은 한 줄 */
 .g-note { display: block; margin-top: .6rem; font-size: 1.125rem; line-height: 1.5; color: var(--gray); word-break: keep-all; }
 
-/* 첫 화면의 '튜토리얼 다시 보기'와 '사용법은 아래서 확인해부기' 링크를 서로 띄운다 */
-.g-lead > .g-cta { display: block; margin-top: 2.25rem; }
-.g-lead > .g-cta + .scroll-cue { display: flex; margin-top: 3.5rem; }
