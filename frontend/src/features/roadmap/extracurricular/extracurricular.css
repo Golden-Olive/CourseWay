@@ -130,3 +130,14 @@
 .ec-legend .ec-type.counsel { color: #b86e00; border-color: #f0cf9a; }
 .ec-legend .ec-type.etc { color: #5b6375; border-color: #cfd5e0; }
 .ec-row.study { --k: #d23f8c; }
+
+/* ---- 12-23 말풍선 유형 딱지도 범례와 같은 흰 바탕 + 옅은 외곽선 ---- */
+.ec-tip .ec-type { background: #fff; border: 0.0625rem solid transparent; font-weight: 800; letter-spacing: 0; padding: 0.3333rem 0.4167rem; white-space: nowrap; }
+.ec-tip .ec-type.study { color: #d23f8c; border-color: #edb2d1; }
+.ec-tip .ec-type.major { color: #6b4fe8; border-color: #c4b8f7; }
+.ec-tip .ec-type.career { color: #0b8a5a; border-color: #a6dbc6; }
+.ec-tip .ec-type.counsel { color: #b86e00; border-color: #f0cf9a; }
+.ec-tip .ec-type.etc { color: #5b6375; border-color: #cfd5e0; }
+
+/* 유형 딱지 글자 세로 중앙: Pretendard 한글은 line-height 1에서 위로 약 0.9px 치우쳐 보여 위 여백을 늘리고 아래를 줄인다(높이는 그대로) */
+.ec-tip .ec-type, .ec-legend .ec-type { padding: 0.4062rem 0.4167rem 0.2604rem; }

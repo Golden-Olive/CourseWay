@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import { getJobMatches } from '../recommendApi.js'
-import ScoreBar from './start/ScoreBar.jsx'
 
 // 상상로드 왼쪽에서 열리는 '로드맵 변경' 사이드바. 화면을 떠나지 않고 트랙 조합이나 직업을 바꾼다.
 //   트랙 조합 탭: 지금 직업의 추천 세트 (이미 받아 둔 jobSets를 그대로 쓴다)
@@ -8,6 +7,9 @@ import ScoreBar from './start/ScoreBar.jsx'
 //   kind: 무엇을 고르는 사이드바인지. 직업으로 시작했으면 'tracks'(추천 트랙 조합), 트랙으로 시작했으면 'jobs'(추천 직업)
 //   onApply({ set }) 또는 onApply({ jobId }): 아래 버튼을 눌러 바꿀 때, onRestart: 처음부터 새로 만들기
 const TIP_EDGE = 120 // 말풍선이 화면 위아래에 붙지 않게 두는 여백(px)
+// 적합도 막대 색: 순위가 높을수록 진한 파랑, 아래로 갈수록 연한 파랑의 단색(그라데이션 없음). 6위부터는 가장 연한 색
+const RANK_FILL = ['#1d4ed8', '#2563eb', '#3b82f6', '#60a5fa', '#93c5fd', '#bfdbfe']
+const SEPARATORS = Array.from({ length: 9 }, (_, i) => (i + 1) * 10) // 10칸을 나누는 선의 위치(%)
 
 export default function ChangeSidebar({ open, onToggle, kind = 'tracks', jobId, jobName, set, setName, sets, onApply, onRestart }) {
   const [pick, setPick] = useState(null) // 고른 카드. null이면 지금 적용된 것
@@ -91,7 +93,7 @@ export default function ChangeSidebar({ open, onToggle, kind = 'tracks', jobId, 
             {message ? (
               <p className="cs-status" role="status">{message}</p>
             ) : (
-              cards.map((c) => (
+              cards.map((c, rank) => (
                 <button
                   key={c.id}
                   type="button"
@@ -113,12 +115,21 @@ export default function ChangeSidebar({ open, onToggle, kind = 'tracks', jobId, 
                   </span>
                   <span className="cs-row cs-score">
                     <small>적합도</small>
-                    <ScoreBar score={c.score} hideLabel />
+                    <span
+                      className="cs-bar"
+                      role="img"
+                      aria-label={`적합도 10점 만점에 ${Number(Math.min(10, Math.max(0, c.score)).toFixed(2))}점`}
+                      style={{ '--w': `${Math.min(100, Math.max(0, c.score * 10))}%`, '--rank': RANK_FILL[Math.min(rank, RANK_FILL.length - 1)] }}
+                    >
+                      {SEPARATORS.map((left) => (
+                        <i key={left} style={{ left: `${left}%` }} />
+                      ))}
+                    </span>
                   </span>
                   {c.id === chosen && (
                     <svg className="cs-check" viewBox="0 0 24 24" role="img" aria-label="선택됨">
                       <circle cx="12" cy="12" r="12" />
-                      <path d="M7 12.4l3.4 3.4L17 9.2" />
+                      <path d="M7 12.2l3.3 3.3L17 8.5" />
                     </svg>
                   )}
                 </button>
