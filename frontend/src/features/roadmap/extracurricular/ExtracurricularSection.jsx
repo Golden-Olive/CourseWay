@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import AbilityColumn from './AbilityColumn.jsx'
 import ProgramTooltip from './ProgramTooltip.jsx'
+import SavePdfButton from '../components/SavePdfButton.jsx'
 
 const CLOSE_DELAY = 160 // 줄에서 말풍선으로 마우스를 옮기는 동안 닫히지 않게 하는 시간(ms)
 const SWITCH_DELAY = 160 // 말풍선이 떠 있을 때 다른 줄로 바꾸기 전에 기다리는 시간(ms). 대각선으로 지나가다 바뀌는 것을 막는다
@@ -8,8 +9,8 @@ const SWITCH_DELAY = 160 // 말풍선이 떠 있을 때 다른 줄로 바꾸기 
 // 학기 카드 아래 '나의 비교과' 영역. 직업공통능력마다 칸 하나(최대 4열, 넘으면 다음 줄).
 //   abilities: [{ id, name, programs }], status: 'loading' | 'failed' | 'ready'
 //   flashId: 사이드바에서 고른 능력(잠깐 강조)
-//   focusType: 범례에서 고른 프로그램 유형(그 유형만 또렷하게), onToTop: '↑ 학기별 로드맵'
-export default function ExtracurricularSection({ abilities, status, flashId, focusType, onToTop }) {
+//   focusType: 범례에서 고른 프로그램 유형(그 유형만 또렷하게), onToTop: '↑ 학기별 로드맵', onSavePdf: 'PDF로 저장'
+export default function ExtracurricularSection({ abilities, status, flashId, focusType, onToTop, onSavePdf }) {
   const root = useRef(null)
   const timer = useRef(null)
   const pending = useRef(null) // 다른 줄로 말풍선을 바꾸려는 대기 중인 타이머
@@ -81,7 +82,7 @@ export default function ExtracurricularSection({ abilities, status, flashId, foc
     <div className="ec" ref={root} data-ec>
       <div className="ec-head">
         <h2>나의 비교과</h2>
-        <p>직업공통능력별로 참여할 수 있는 비교과 프로그램이에요</p>
+        <SavePdfButton onClick={onSavePdf} disabled={status !== 'ready' || n === 0} />
         <button type="button" className="ec-top" onClick={onToTop}>↑ 학기별 로드맵</button>
       </div>
       {status !== 'ready' || n === 0 ? (

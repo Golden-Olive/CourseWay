@@ -33,18 +33,21 @@ export default function CompanyList({ ranked, selectedId, order, onOrder, onSele
               <button type="button" className={on ? 'ja-company-row is-on' : 'ja-company-row'} onClick={() => onSelect(on ? null : c.id)} aria-pressed={on}>
                 <CompanyLogo company={c} small />
                 <span className="ja-company-name">{c.name}</span>
-                <span className="ja-company-role">{c.role}</span>
+                <span className="ja-company-role"><span>{c.role}</span></span>
                 <span className="ja-company-pick">
                   {pick && (
-                    <>
+                    <span>
                       <img src="/bugi-face.png" alt="" />
                       부기픽
-                    </>
+                    </span>
                   )}
                 </span>
                 <span className="ja-company-pct">{fulfillment}%</span>
                 <ChevronIcon className="ja-company-chev" />
-                <span className="ja-company-bar" aria-hidden="true"><i style={{ width: `${fulfillment}%` }} /></span>
+                <span className="ja-company-meter" aria-hidden="true">
+                  충족률 {fulfillment}%
+                  <span className="ja-company-bar"><i style={{ width: `${fulfillment}%` }} /></span>
+                </span>
               </button>
             </li>
           )

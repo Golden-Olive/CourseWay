@@ -132,6 +132,11 @@ export default function TrackPicker({ groups, failed = false, initial, onNext, o
             <span key={t.code} className="picked">
               {i > 0 && <i>·</i>}
               <b>{t.name}</b>
+              <button type="button" className="pk-x" aria-label={`${t.name} 선택 취소`} onClick={() => toggle(t)}>
+                <svg viewBox="0 0 10 10" aria-hidden="true">
+                  <path d="M2.5 2.5l5 5M7.5 2.5l-5 5" />
+                </svg>
+              </button>
             </span>
           ))}
           {!done && <span className="hint">{picked.length ? '트랙을 1개 더 선택하세요' : '트랙을 선택하세요'}</span>}

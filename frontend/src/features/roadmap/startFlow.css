@@ -31,6 +31,10 @@
 
 /* 트랙 선택: 고른 트랙 표시와 3번째 트랙 안내 */
 .jp-path .picked { display: flex; align-items: center; gap: 0.6667rem; }
+/* 고른 트랙 옆의 작은 취소 버튼: 흰 바탕 + 회색 외곽선 원 안에 x */
+.jp-path .pk-x { flex: none; width: 1.5rem; height: 1.5rem; display: grid; place-items: center; border: 1px solid #cbd5e1; border-radius: 50%; background: #fff; color: #94a3b8; transition: border-color 150ms ease, color 150ms ease; }
+.jp-path .pk-x svg { width: 0.8333rem; height: 0.8333rem; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; }
+.jp-path .pk-x:hover, .jp-path .pk-x:focus-visible { border-color: #94a3b8; color: #475569; }
 .jp-path .hint { color: #a3abbb; }
 /* 고른 트랙이 들어 있는 구분: 지금 펼친 구분(.on)보다 옅게 */
 .jp-col li.has-picked { background: #f5f8ff; color: #0f5be8; }

@@ -2,9 +2,9 @@
 .cs-dim { position: fixed; inset: 0; z-index: 90; background: rgba(15, 23, 42, 0.45); animation: cs-dim-in 220ms ease both; }
 @keyframes cs-dim-in { from { opacity: 0; } }
 
-.cs { position: fixed; left: 0; top: 0; z-index: 91; width: 28.3333rem; height: 100vh; display: flex; transform: translateX(-100%); transition: transform 260ms cubic-bezier(.22, 1, .36, 1); }
+.cs { position: fixed; left: 0; top: 0; z-index: 91; width: 32.5rem; height: 100vh; display: flex; transform: translateX(-100%); transition: transform 260ms cubic-bezier(.22, 1, .36, 1); }
 .cs.open { transform: none; }
-.cs-in { flex: 1; min-width: 0; display: flex; flex-direction: column; background: #fff; border-right: 1px solid #e5e7eb; box-shadow: 0.5rem 0 1.1667rem rgba(15, 23, 42, .16); }
+.cs-in { flex: 1; min-width: 0; display: flex; flex-direction: column; background: #fff; box-shadow: 0.5rem 0 1.1667rem rgba(15, 23, 42, .16); }
 
 /* 오른쪽 경계의 손잡이: 닫혀 있을 때도 이것만 보인다 */
 .cs-tab { position: absolute; left: 100%; top: 50%; width: 2.3333rem; height: 4rem; margin-top: -2rem; display: grid; place-items: center; background: #fff; border: 1px solid #e5e7eb; border-left: 0; border-radius: 0 0.5rem 0.5rem 0; box-shadow: 0.1667rem 0 0.6667rem rgba(15, 23, 42, .12); color: #334155; }
@@ -12,50 +12,50 @@
 .cs:not(.open) .cs-tab svg { transform: scaleX(-1); }
 .cs-tab:hover { color: var(--blue); border-color: var(--blue); }
 
-/* 제목만 둔다 (닫기는 오른쪽 손잡이가 겸한다) */
-.cs-top { flex: none; display: flex; align-items: center; padding: 1.5rem 1.6667rem 0; }
-.cs-top h2 { font-size: 1.6667rem; line-height: 3rem; font-weight: 700; color: #111827; }
-.cs-x { width: 2.3333rem; height: 2.3333rem; display: grid; place-items: center; border-radius: 50%; color: #475569; }
-.cs-x:hover { background: #eef1f7; }
-.cs-x svg { width: 1.3333rem; height: 1.3333rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+/* 12-23 새 사양서(390px 기준, 좌우 여백 24px) */
+.cs-top { flex: none; padding: 2rem 2rem 0; }
+.cs-top h2 { font-size: 2rem; line-height: 2.6667rem; font-weight: 800; letter-spacing: -0.5px; color: #0f172a; }
 
+/* 지금 기준이 되는 직업(또는 트랙 조합) + 총 개수 배지, 아래 구분선 */
+.cs-base { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 0.8333rem; margin: 0.5833rem 2rem 0; padding-bottom: 1.3333rem; border-bottom: 1px solid #e2e8f0; }
+.cs-base b { min-width: 0; font-size: 1.1667rem; font-weight: 600; line-height: 2rem; color: #2563eb; word-break: keep-all; }
+.cs-base small { flex: none; height: 2rem; padding: 0 0.9167rem; display: inline-flex; align-items: center; border-radius: 1rem; background: #f1f5f9; font-size: 1rem; font-weight: 600; color: #64748b; }
 
-/* 지금 기준이 되는 직업(또는 트랙 조합) */
-.cs-base { flex: none; display: flex; align-items: baseline; justify-content: space-between; gap: 0.8333rem; margin: 1.3333rem 1.6667rem 0; padding-bottom: 1.1667rem; border-bottom: 1px solid #eef1f7; }
-.cs-base b { min-width: 0; font-size: 1.1667rem; font-weight: 700; color: var(--blue); word-break: keep-all; }
-.cs-base small { flex: none; font-size: 1rem; color: #94a3b8; }
-
-/* 오른쪽 끝에 4px 얇은 스크롤바를 따로 두어(자리를 늘 비워 둠) 카드 좌우 여백이 20px로 같아 보인다 */
-.cs-list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; display: flex; flex-direction: column; gap: 1rem; padding: 1.1667rem 1.3333rem 1.3333rem 1.6667rem; }
+/* 오른쪽 끝에서 4px 안쪽에 4px 스크롤바(자리를 늘 비워 둠). 카드는 왼쪽 24px, 오른쪽 24px(스크롤바 포함) */
+.cs-list { flex: 1; min-height: 0; margin-right: 0.3333rem; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; display: flex; flex-direction: column; gap: 1.1667rem; padding: 1.6667rem 1.3333rem 1.6667rem 2rem; }
 .cs-list::-webkit-scrollbar { width: 0.3334rem; }
 .cs-list::-webkit-scrollbar-thumb { border-radius: 0.1667rem; background: #cbd5e1; }
-.cs-list::-webkit-scrollbar-track { background: transparent; }
+.cs-list::-webkit-scrollbar-track { border-radius: 0.1667rem; background: #f1f5f9; }
 .cs-status { margin: 1.1667rem 0.1667rem; font-size: 1.0833rem; line-height: 1.6; color: #64748b; }
 
-.cs-card { --fill: #94a3b8; position: relative; flex: none; height: 9rem; padding: 0 1.1667rem; display: flex; flex-direction: column; justify-content: center; border: 1px solid #e5e7eb; border-radius: 0.6667rem; background: #fff; text-align: left; transition: background-color 150ms ease, border-color 150ms ease; }
-.cs-card:hover { background: #f8fafc; border-color: #cbd5e1; }
-.cs-card.on { --fill: var(--blue); border: 1.5px solid var(--blue); background: #fff; }
-.cs-card.on .cs-row b { color: var(--blue); }
-/* 두 줄 자리를 늘 차지한다: 학과 하나뿐인 카드는 그 가운데에 두어 아래 적합도 바의 높이가 카드마다 같다 */
-.cs-rows { height: 3.3333rem; display: flex; flex-direction: column; justify-content: center; gap: 0.1667rem; }
-.cs-row { height: 1.5833rem; display: flex; align-items: center; gap: 0.6667rem; }
-.cs-row small { flex: none; width: 2.9167rem; font-size: 0.9167rem; color: #94a3b8; }
-.cs-row b { min-width: 0; font-size: 1.1667rem; font-weight: 700; letter-spacing: -.02em; color: #111827; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-/* '적합도'는 1트랙·2트랙과 같은 라벨 칸에 두고, 막대는 트랙 이름과 같은 선에서 시작한다 */
-.cs-score { margin-top: 0.8333rem; }
-.cs-card .score { gap: 0; margin-top: 0; line-height: 1; }
-.cs-card .score-cells i { height: 0.4583rem; }
-/* 직업 카드는 이름 한 줄뿐이라 낮게, 상하 여백은 트랙 조합 카드와 같은 18.5px */
-.cs-list.jobs .cs-card { height: 7.25rem; }
-.cs-list.jobs .cs-rows { height: 1.5833rem; }
-.cs-card .score-cells, .cs-card .score-fill { gap: 0.3735rem; }
-.cs-card .score-cells i { width: 1.2139rem; }
-.cs-check { position: absolute; top: 1.3333rem; right: 1.1667rem; width: 1.6667rem; height: 1.6667rem; }
-.cs-check circle { fill: #eff6ff; }
-.cs-check path { fill: none; stroke: var(--blue); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+/* 카드: 기본은 흰 바탕 + 옅은 테두리, 선택은 테두리·그림자 없이 연한 파랑 바탕 + 오른쪽 위 체크 */
+.cs-card { --track: #f1f5f9; --mask: #fff; position: relative; flex: none; height: 9.75rem; padding: 1.5833rem 1.6667rem 0; display: flex; flex-direction: column; border: 1px solid #f1f5f9; border-radius: 1.3333rem; background: #fff; text-align: left; transition: background-color 150ms ease, border-color 150ms ease; }
+.cs-card:hover { border-color: #cbd5e1; }
+.cs-card.on { --track: #dbeafe; --mask: #eff6ff; border-color: transparent; background: #eff6ff; }
+.cs-card.on:hover { border-color: transparent; }
+.cs-rows { height: 4rem; display: flex; flex-direction: column; justify-content: center; }
+.cs-row { height: 2rem; display: flex; align-items: center; }
+.cs-row small { flex: none; width: 4.3333rem; font-size: 0.9167rem; color: #94a3b8; }
+.cs-row b { min-width: 0; font-size: 1.3333rem; font-weight: 700; line-height: 1.8333rem; color: #1e293b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cs-card.on .cs-row b { color: #1d4ed8; }
+/* 직업 카드는 이름 한 줄(90px), 트랙 조합 카드는 두 줄 */
+.cs-list.jobs .cs-card { height: 7.5rem; }
+.cs-list.jobs .cs-rows { height: 1.8333rem; }
+.cs-list.jobs .cs-row { height: 1.8333rem; }
+
+/* 적합도: 라벨 + 214px 막대(높이 7px). 칸 사이 3.5px 선은 카드 바탕색으로 가려 10칸처럼 보이게 한다 */
+.cs-score { height: 0.5833rem; margin-top: 1.4167rem; display: flex; align-items: center; }
+.cs-score small { flex: none; width: 4.3333rem; font-size: 1rem; font-weight: 500; line-height: 1; color: #64748b; }
+.cs-card.on .cs-score small { font-weight: 600; color: #3b82f6; }
+.cs-bar { position: relative; flex: none; width: 17.8333rem; height: 0.5833rem; border-radius: 0.2917rem; background: var(--track); overflow: hidden; }
+.cs-bar::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: var(--w); border-radius: 0.2917rem; background: var(--rank); }
+.cs-bar i { position: absolute; top: 0; bottom: 0; width: 0.2917rem; margin-left: -0.1458rem; background: var(--mask); }
+.cs-check { position: absolute; top: 1.5rem; right: 1.5rem; width: 2rem; height: 2rem; }
+.cs-check circle { fill: #2563eb; }
+.cs-check path { fill: none; stroke: #fff; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 
 /* 카드에 마우스를 올리면 사이드바 오른쪽에 뜨는 추천 이유 */
-.cs-tip { position: fixed; left: 29.6667rem; z-index: 92; width: 20.6667rem; padding: 1.1667rem 1.3333rem; border-radius: 0.6667rem; background: #fff; box-shadow: 0 0.6667rem 1.6667rem rgba(15, 23, 42, .18); transform: translateY(-50%); pointer-events: none; animation: cs-tip-in 160ms ease both; }
+.cs-tip { position: fixed; left: 33.8333rem; z-index: 92; width: 20.6667rem; padding: 1.1667rem 1.3333rem; border-radius: 0.6667rem; background: #fff; box-shadow: 0 0.6667rem 1.6667rem rgba(15, 23, 42, .18); transform: translateY(-50%); pointer-events: none; animation: cs-tip-in 160ms ease both; }
 .cs-tip::before { content: ''; position: absolute; left: -0.4167rem; top: 50%; width: 0.8333rem; height: 0.8333rem; margin-top: -0.4167rem; border-radius: 0.1667rem; background: #fff; transform: rotate(45deg); }
 .cs-tip b { display: block; font-size: 1.0417rem; font-weight: 700; color: #111827; }
 .cs-tip p { margin-top: 0.5rem; font-size: 1rem; line-height: 1.7; color: #475569; }
@@ -64,13 +64,14 @@
 /* 트랙·직업을 바꿔 로드맵을 다시 만드는 동안 상상로드를 덮는 화면 */
 .cs-wait { position: fixed; left: 0; right: 0; top: var(--header); bottom: 0; z-index: 95; display: grid; place-items: center; background: rgba(255, 255, 255, .94); animation: cs-dim-in 220ms ease both; }
 
-.cs-foot { position: relative; flex: none; padding: 1.1667rem 1.6667rem 1.6667rem; border-top: 1px solid #f1f5f9; }
+/* 아래 고정 영역: 높이 108px, 버튼 52px(그림자 없음) */
+.cs-foot { position: relative; flex: none; padding: 1.25rem 2rem 0.8333rem; border-top: 1px solid #f1f5f9; background: rgba(255, 255, 255, .95); }
 /* 목록 끝이 흐려지며 더 스크롤할 수 있음을 알린다 */
 .cs-foot::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: 2.3333rem; background: linear-gradient(rgba(255, 255, 255, 0), #fff); pointer-events: none; }
-.cs-go { width: 100%; height: 3.6667rem; border-radius: 0.6667rem; background: var(--blue); color: #fff; font-size: 1.1667rem; font-weight: 700; transition: background-color 150ms ease, color 150ms ease; }
+.cs-go { width: 100%; height: 4.3333rem; border-radius: 1.1667rem; background: #2563eb; color: #fff; font-size: 1.3333rem; font-weight: 700; transition: background-color 150ms ease, color 150ms ease; }
 .cs-go:disabled { background: #e2e8f0; color: #94a3b8; cursor: default; }
-.cs-new { display: block; width: 100%; margin-top: 0.9167rem; font-size: 1rem; color: #64748b; }
-.cs-new:hover { color: var(--blue); text-decoration: underline; text-underline-offset: 0.25rem; }
+.cs-new { display: block; width: 100%; margin-top: 0.8333rem; font-size: 1.0833rem; font-weight: 500; line-height: 1.6667rem; color: #64748b; }
+.cs-new:hover { color: #2563eb; text-decoration: underline; text-underline-offset: 0.25rem; }
 
 @media (prefers-reduced-motion: reduce) {
   .cs, .cs-tab svg, .cs-card, .cs-go { transition: none; }

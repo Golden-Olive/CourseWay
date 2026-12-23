@@ -4,12 +4,14 @@ import { loadPlan, savePlan } from '../features/roadmap/planStore.js'
 import { navView, onNav, pushNav, replaceNav } from '../app/navHistory.js'
 import RoadBar from '../features/roadmap/components/RoadBar.jsx'
 import SemesterDetail from '../features/roadmap/components/SemesterDetail.jsx'
+import SavePdfButton from '../features/roadmap/components/SavePdfButton.jsx'
 import ChangeSidebar from '../features/roadmap/components/ChangeSidebar.jsx'
 import Loading from '../features/roadmap/components/start/Loading.jsx'
 import { byName } from '../shared/sort.js'
 import ExtracurricularSection from '../features/roadmap/extracurricular/ExtracurricularSection.jsx'
 import { getExtracurricular, toExtracurricular } from '../features/roadmap/extracurricular/extracurricularApi.js'
 import usePageScroll from '../features/roadmap/extracurricular/usePageScroll.js'
+import { saveExtracurricularPdf } from '../features/roadmap/extracurricular/exportExtracurricular.js'
 import { PROGRAM_TYPES } from '../features/roadmap/extracurricular/programTypes.js'
 import { SITE } from '../shared/config/site.js'
 import { saveRoadmapPdf } from '../features/roadmap/exportImage.js'
@@ -220,6 +222,7 @@ export default function RoadmapPage({ user, picked, starting = false, onNeedStar
     const sec = left?.querySelector('.ec')
     if (!sec) return
     left.scrollTo({ top: sec.offsetTop, behavior: 'smooth' })
+    setFocusType(null) // 유형 범례 강조는 풀고, 머리글만 강조한다
     setFlashId(id)
     clearTimeout(flashTimer.current)
     flashTimer.current = setTimeout(() => setFlashId(null), 1400)
@@ -347,7 +350,7 @@ export default function RoadmapPage({ user, picked, starting = false, onNeedStar
     update({ ...plan, custom: true, selected: selected.has(name) ? [...selected].filter((n) => n !== name) : [...selected, name] })
 
   // 남은 모든 학기의 과목을 한 번에 선택/해제
-  const allOn = pickable.every((n) => selected.has(n))
+  const allOn = pickable.length > 0 && pickable.every((n) => selected.has(n))
   const toggleAll = () =>
     update({ ...plan, custom: true, selected: allOn ? [...selected].filter((n) => !pickable.includes(n)) : [...new Set([...selected, ...pickable])] })
 
@@ -411,6 +414,17 @@ export default function RoadmapPage({ user, picked, starting = false, onNeedStar
     })
   }
 
+  function saveExtracurricular() {
+    saveExtracurricularPdf({
+      siteName: SITE.name,
+      title: guest ? '나의 비교과' : `${user.name} 님의 비교과`,
+      jobName: job.name,
+      field,
+      abilities: extraAbilities,
+      record: guest ? null : { total: extra.total, goal: extra.goal || 800, doneCount: extra.doneCount, donePrograms: extra.donePrograms },
+    })
+  }
+
   const shownCredits = useCountUp(totalCredits)
 
   return (
@@ -428,15 +442,7 @@ export default function RoadmapPage({ user, picked, starting = false, onNeedStar
           <div className="rm-sempage">
           <div className="rm-hellorow">
             <h2 className="rm-hello" key={'h-' + job.id}>{guest ? '나의' : `${user.name} 님의`} 상상로드</h2>
-            {(
-              <div className="hello-actions">
-                {detail === null && (
-                  <button className="sel-all" onClick={toggleAll}>
-                    {allOn ? '전체 해제' : '과목 전체 선택'}
-                  </button>
-                )}
-              </div>
-            )}
+            {detail === null && <SavePdfButton onClick={saveImage} />}
             {completedRes.failed && detail === null && (
               <p className="rm-status failed" role="status">
                 수강 기록을 불러오지 못했어요.
@@ -456,11 +462,13 @@ export default function RoadmapPage({ user, picked, starting = false, onNeedStar
               </button>
             )}
             {detail === null && (
-              <button className="save-img" onClick={saveImage}>
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14" />
-                </svg>
-                PDF로 저장
+              <button type="button" className={`hd-btn sel-all${allOn ? ' on' : ''}`} role="checkbox" aria-checked={allOn} onClick={toggleAll}>
+                <i className="ck" aria-hidden="true">
+                  <svg viewBox="0 0 12 12">
+                    <path d="M3 6.3l2.1 2.1L9.1 4.1" />
+                  </svg>
+                </i>
+                <span>과목 전체 선택</span>
               </button>
             )}
           </div>
@@ -540,7 +548,7 @@ export default function RoadmapPage({ user, picked, starting = false, onNeedStar
             </button>
           )}
           </div>
-          {detail === null && <ExtracurricularSection abilities={extraAbilities} status={extraStatus} flashId={flashId} focusType={focusType} onToTop={goTop} />}
+          {detail === null && <ExtracurricularSection abilities={extraAbilities} status={extraStatus} flashId={flashId} focusType={focusType} onToTop={goTop} onSavePdf={saveExtracurricular} />}
           </div>
 
           <aside className="panel" style={{ '--field': found.field.color, '--field-ink': found.field.ink }}>
