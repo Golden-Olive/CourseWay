@@ -1,49 +1,11 @@
 // 로드맵을 PDF 한 쪽으로 저장한다. 캔버스에 직접 그린 뒤, 그 그림(JPEG)을 PDF 페이지에 그대로 넣는다.
-// PDF 파일은 shared/pdf.js가 외부 라이브러리 없이 만든다(글자는 그림이라 PDF 안에서 선택·검색되지 않는다).
-import { downloadBlob, jpegsToPdf } from '../../shared/pdf.js'
-
-const FONT = '"Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif'
-const BLUE = '#0f5be8'
-const INK = '#121a30'
-const GRAY = '#5b6375'
-
-function rr(ctx, x, y, w, h, r) {
-  ctx.beginPath()
-  ctx.moveTo(x + r, y)
-  ctx.arcTo(x + w, y, x + w, y + h, r)
-  ctx.arcTo(x + w, y + h, x, y + h, r)
-  ctx.arcTo(x, y + h, x, y, r)
-  ctx.arcTo(x, y, x + w, y, r)
-  ctx.closePath()
-}
-
-function text(ctx, s, x, y, { size = 24, weight = 400, color = INK, align = 'left', max } = {}) {
-  ctx.font = `${weight} ${size}px ${FONT}`
-  ctx.fillStyle = color
-  ctx.textAlign = align
-  ctx.textBaseline = 'alphabetic'
-  let out = s
-  if (max) while (ctx.measureText(out).width > max && out.length > 1) out = out.slice(0, -1)
-  if (out !== s) out = out.slice(0, -1) + '…'
-  ctx.fillText(out, x, y)
-  return ctx.measureText(out).width
-}
-
-function loadImage(src) {
-  return new Promise((resolve) => {
-    const img = new Image()
-    img.onload = () => resolve(img)
-    img.onerror = () => resolve(null)
-    img.src = src
-  })
-}
+// 종이·머리글·카드 같은 공통 그리기는 pdfSheet.js에 있고, 비교과 PDF(extracurricular/exportExtracurricular.js)와 같이 쓴다.
+import { BLUE, FONT, GRAY, INK, PAD, W, createSheet, drawCard, drawFoot, drawHead, loadImage, saveSheet, text } from './pdfSheet.js'
 
 export async function saveRoadmapPdf({ siteName, title = '나의 상상로드', jobName, field, tracks, myLabel = '내 트랙', myLine = null, semesters, totalCredits, graduation, ncs, ncsGot, ncsNeed }) {
   if (document.fonts?.ready) await document.fonts.ready
   const logo = await loadImage('/logo-full.png')
 
-  const W = 1800
-  const PAD = 80
   const GAP = 24
   const COLS = 4
   const cardW = (W - PAD * 2 - GAP * (COLS - 1)) / COLS
@@ -62,32 +24,8 @@ export async function saveRoadmapPdf({ siteName, title = '나의 상상로드', 
   const sumH = Math.max(leftH, rightH)
   const H = sumTop + sumH + 120
 
-  const scale = 1.5
-  const canvas = document.createElement('canvas')
-  canvas.width = Math.round(W * scale)
-  canvas.height = Math.round(H * scale)
-  const ctx = canvas.getContext('2d')
-  ctx.scale(scale, scale)
-
-  ctx.fillStyle = '#f6f8fc'
-  ctx.fillRect(0, 0, W, H)
-
-  // 위쪽: 로고, 이름, 제목
-  if (logo) ctx.drawImage(logo, PAD, 30, 84 * (logo.width / logo.height), 84) // 로고(한성길부기 워드마크)
-  text(ctx, new Date().toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' }), W - PAD, 94, { size: 24, color: '#8a95aa', align: 'right' })
-  text(ctx, title, PAD, 190, { size: 64, weight: 800 })
-  const tw = (() => {
-    ctx.font = `800 64px ${FONT}`
-    return ctx.measureText(title).width
-  })()
-  // 직업 이름표
-  const chipX = PAD + tw + 36
-  ctx.font = `800 34px ${FONT}`
-  const cw = ctx.measureText(jobName).width + 56
-  rr(ctx, chipX, 144, cw, 62, 31)
-  ctx.fillStyle = field.color
-  ctx.fill()
-  text(ctx, jobName, chipX + 28, 188, { size: 34, weight: 800, color: field.ink })
+  const { canvas, ctx } = createSheet(H)
+  drawHead(ctx, { logo, title, jobName, field })
 
   // 학기 카드 8개
   semesters.forEach((s, i) => {
@@ -96,18 +34,7 @@ export async function saveRoadmapPdf({ siteName, title = '나의 상상로드', 
     const x = PAD + c * (cardW + GAP)
     const y = rowTop[r]
     const h = cardH(r)
-    ctx.save()
-    ctx.shadowColor = 'rgba(18, 26, 48, .07)'
-    ctx.shadowBlur = 24
-    ctx.shadowOffsetY = 6
-    rr(ctx, x, y, cardW, h, 24)
-    ctx.fillStyle = s.past ? '#eef1f6' : '#fff' // 이미 들은 학기는 연한 회색 카드
-    ctx.fill()
-    ctx.restore()
-    rr(ctx, x + 0.5, y + 0.5, cardW - 1, h - 1, 24)
-    ctx.strokeStyle = '#dbe2ef'
-    ctx.lineWidth = 1
-    ctx.stroke()
+    drawCard(ctx, x, y, cardW, h, s.past ? '#eef1f6' : '#fff') // 이미 들은 학기는 연한 회색 카드
     text(ctx, s.label, x + 28, y + 62, { size: 46, weight: 800, color: s.past ? INK : BLUE })
     text(ctx, `${s.credits}학점`, x + cardW - 28, y + 58, { size: 22, color: '#8a95aa', align: 'right' })
     ctx.fillStyle = '#e8ecf4'
@@ -131,18 +58,7 @@ export async function saveRoadmapPdf({ siteName, title = '나의 상상로드', 
   // 아래쪽: 결과 요약 (학기 카드와 같은 그림자/테두리)
   const BW = W - PAD * 2
   const SPAD = 56 // 박스 안쪽 여백(좌우 동일)
-  ctx.save()
-  ctx.shadowColor = 'rgba(18, 26, 48, .07)'
-  ctx.shadowBlur = 24
-  ctx.shadowOffsetY = 6
-  rr(ctx, PAD, sumTop, BW, sumH, 24)
-  ctx.fillStyle = '#fff'
-  ctx.fill()
-  ctx.restore()
-  rr(ctx, PAD + 0.5, sumTop + 0.5, BW - 1, sumH - 1, 24)
-  ctx.strokeStyle = '#dbe2ef'
-  ctx.lineWidth = 1
-  ctx.stroke()
+  drawCard(ctx, PAD, sumTop, BW, sumH)
 
   const leftW = BW * 0.72
   const colL = PAD + SPAD // 왼쪽 칸 시작
@@ -185,12 +101,6 @@ export async function saveRoadmapPdf({ siteName, title = '나의 상상로드', 
     text(ctx, myLine, colR + lw + 14, yy, { size: 22, weight: 600, color: INK })
   }
 
-  text(ctx, '한성대학교 HSU e-advisor 진로로드맵 공모전 · 팀 황금올리브', W / 2, H - 52, { size: 22, color: '#8a95aa', align: 'center' })
-
-  const jpeg = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.92))
-  // 쪽 크기는 그림 크기(px)를 pt로 바꾼 값(1px = 0.75pt)이고, 그림이 쪽을 가득 채운다
-  const pw = +(canvas.width * 0.75).toFixed(2)
-  const ph = +(canvas.height * 0.75).toFixed(2)
-  const blob = jpegsToPdf([{ jpeg: new Uint8Array(await jpeg.arrayBuffer()), width: canvas.width, height: canvas.height, pageWidth: pw, pageHeight: ph, x: 0, y: 0, drawWidth: pw, drawHeight: ph }])
-  downloadBlob(blob, `${siteName}_${jobName}_상상로드.pdf`)
+  drawFoot(ctx, H)
+  await saveSheet(canvas, `${siteName}_${jobName}_상상로드.pdf`)
 }
