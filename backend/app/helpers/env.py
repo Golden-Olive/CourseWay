@@ -40,6 +40,14 @@ def get_judge_model():
     return load_env_value("JUDGE_MODEL")
 
 
+def llm_params(model, temperature=0):
+    """모델별 샘플링·추론 설정. gpt-6-luna는 추론 강도(.env의 JUDGE_EFFORT, 없으면 medium)를 보내고 temperature는 보내지 않는다.
+    다른 모델은 temperature만 보낸다. 주의: 판단 캐시 키에는 추론 강도가 없으므로 강도를 바꿔 다시 돌리려면 해당 모델 캐시 줄을 빼야 한다."""
+    if model.startswith("gpt-6-luna"):
+        return {"reasoning_effort": load_env_value("JUDGE_EFFORT") or "medium"}
+    return {"temperature": temperature}
+
+
 def get_api_key():
     """OPENAI_API_KEY를 환경변수나 .env에서 읽어 온다."""
     return load_env_value("OPENAI_API_KEY")

@@ -9,7 +9,7 @@ import sys
 import time
 from typing import Protocol
 
-from app.helpers.env import get_api_key, require_judge_model
+from app.helpers.env import get_api_key, llm_params, require_judge_model
 
 from .records import JobFieldRecord
 
@@ -64,7 +64,7 @@ class OpenAIFieldDescriber:
             try:
                 self.calls += 1
                 res = self.client.chat.completions.create(
-                    model=self.model, temperature=0, response_format={"type": "json_object"},
+                    model=self.model, **llm_params(self.model, 0), response_format={"type": "json_object"},
                     messages=[{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": prompt}])
                 return self._parse(res.choices[0].message.content, fields)
             except (ValueError, KeyError, TypeError, json.JSONDecodeError) + retry_errors as e:
