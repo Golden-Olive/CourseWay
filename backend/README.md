@@ -89,9 +89,9 @@ python -m app.course_import   # input/courses.json → courses(420), course_trac
 python -m app.duty_import     # input/ncs_clpos_unit.csv + ncs_ksa_ability_attitude.csv → ncs_duties(676)
 ```
 
-| 옵션                                                             | 설명                                       |
-| ---------------------------------------------------------------- | ------------------------------------------ |
-| `--dry-run`                                                      | DB에 연결하지 않고 개수와 검증 결과만 출력 |
+| 옵션                                                               | 설명                                       |
+| ------------------------------------------------------------------ | ------------------------------------------ |
+| `--dry-run`                                                        | DB에 연결하지 않고 개수와 검증 결과만 출력 |
 | `--csv 경로` (track·duty, duty는 여러 개) / `--json 경로` (course) | 다른 파일을 읽음                           |
 
 - 트랙: CSV의 `group`이 `departments`가 된다(교양·외부/학점인정·미분류 묶음도 학부 행으로 들어감, `tracks.department_id`가 필수라서). `kind`는 트랙→트랙, 학과→학과, 구분·연계전공→기타. `tracks.code`(트랙 코드) 기준으로 갱신해서 학부나 이름이 바뀌어도 같은 행이 유지된다
@@ -152,27 +152,27 @@ python -m app.competency_import
 python -m app.user_import
 ```
 
-| 옵션                   | 설명                                                                  |
-| ---------------------- | --------------------------------------------------------------------- |
-| `--dry-run`            | DB에 연결하지 않고 개수와 검증 결과만 출력                            |
-| `--students 경로`      | 다른 학생 JSON 파일을 읽음                                            |
-| `--job-analysis 경로`  | 다른 직무분석 JSON 파일을 읽음                                        |
-| `--password-env 이름`  | 초기 비밀번호를 이 환경변수에서 읽음 (기본은 데모 비밀번호 `test1234`) |
-| `--reset-password`     | 이미 있는 사용자의 비밀번호도 초기 비밀번호로 바꿈                    |
+| 옵션                  | 설명                                                                   |
+| --------------------- | ---------------------------------------------------------------------- |
+| `--dry-run`           | DB에 연결하지 않고 개수와 검증 결과만 출력                             |
+| `--students 경로`     | 다른 학생 JSON 파일을 읽음                                             |
+| `--job-analysis 경로` | 다른 직무분석 JSON 파일을 읽음                                         |
+| `--password-env 이름` | 초기 비밀번호를 이 환경변수에서 읽음 (기본은 데모 비밀번호 `test1234`) |
+| `--reset-password`    | 이미 있는 사용자의 비밀번호도 초기 비밀번호로 바꿈                     |
 
 - 학번(`users.login_id`) 기준으로 갱신·추가하고, 그 학생의 자식 표는 지우고 다시 넣는다. 여러 번 실행해도 결과가 같다
 - 비밀번호는 scrypt 해시로만 저장한다. 이미 있는 사용자의 비밀번호는 `--reset-password` 없이는 건드리지 않는다
 - 졸업요건 현황(`graduation_requirements`)은 이수 과목에서 계산되는 값이라 저장하지 않는다
 - 적재한 학생으로 로그인할 수 있다 (학번 / `test1234`). 로그인 방식은 아래 "로그인과 토큰"
 
-| 테이블 (개인정보)                                                  | 내용                                       |
-| ------------------------------------------------------------------ | ------------------------------------------ |
-| `users`, `user_tracks`, `user_completed_courses`                   | 계정(비밀번호 해시)·전공·이수 과목·성적    |
-| `user_certificates`, `user_programs`                               | 자격증, 비교과 이수 이력                   |
-| `user_job_analyses`, `user_competencies`, `user_competency_courses` | 직무분석 요약, 직무 역량과 근거 과목       |
-| `user_common_competencies`                                         | 공통 역량                                  |
-| `user_company_matches`, `user_company_requirements`, `user_company_courses` | 추천 기업, 역량 요구 수준, 추천 과목 |
-| `companies`                                                        | 기업 공개 정보 (개인정보 아님)             |
+| 테이블 (개인정보)                                                           | 내용                                    |
+| --------------------------------------------------------------------------- | --------------------------------------- |
+| `users`, `user_tracks`, `user_completed_courses`                            | 계정(비밀번호 해시)·전공·이수 과목·성적 |
+| `user_certificates`, `user_programs`                                        | 자격증, 비교과 이수 이력                |
+| `user_job_analyses`, `user_competencies`, `user_competency_courses`         | 직무분석 요약, 직무 역량과 근거 과목    |
+| `user_common_competencies`                                                  | 공통 역량                               |
+| `user_company_matches`, `user_company_requirements`, `user_company_courses` | 추천 기업, 역량 요구 수준, 추천 과목    |
+| `companies`                                                                 | 기업 공개 정보 (개인정보 아님)          |
 
 ## 지식 그래프 구축 (`app/graph`)
 
@@ -315,10 +315,10 @@ python -m app.batch.build_links                       # DB의 직업 전부 (181
 직업에 필요한 직업공통능력 영역(최대 3개)과 영역별 비교과 프로그램(최대 15개)을 추천한다 (`GET /extracurricular`).
 AI 매칭 2가지를 미리 저장해 둘 수 있다 (선택). 안 해 두면 API가 요청 때 필요한 것만 계산하고 저장한다.
 
-| 매칭 | 저장 표 | 안 해 뒀을 때 |
-| --- | --- | --- |
-| 비교과 프로그램 ↔ 직업공통능력 (하위능력 1~5개) | `program_ncs_competencies` | 첫 요청 때 안 된 프로그램 전부를 한 번 매칭 |
-| 직업 ↔ 직업공통능력 (하위능력 21개 점수·순위·이유) | `job_ncs_competencies` | 그 직업을 처음 요청할 때 그 직업만 |
+| 매칭                                               | 저장 표                    | 안 해 뒀을 때                               |
+| -------------------------------------------------- | -------------------------- | ------------------------------------------- |
+| 비교과 프로그램 ↔ 직업공통능력 (하위능력 1~5개)    | `program_ncs_competencies` | 첫 요청 때 안 된 프로그램 전부를 한 번 매칭 |
+| 직업 ↔ 직업공통능력 (하위능력 21개 점수·순위·이유) | `job_ncs_competencies`     | 그 직업을 처음 요청할 때 그 직업만          |
 
 ```bash
 python -m app.competency.build                     # 비교과 매칭 + 직업 전부 (이미 한 것은 건너뜀)
@@ -396,20 +396,21 @@ DB를 만든 뒤(위 "DB 만들기") `backend/` 폴더에서 실행한다.
 
 ```bash
 python -m app.data_pipeline --warm              # 전부: 지식그래프 → DB 적재(직업·학부·트랙·과목·직무·직업공통능력·비교과) → 보충 → 직업 미리 분석 + 직업공통능력
+python -m app.data_pipeline --warm --yes       # 중간에 사용자 응답 기다리는 거 없이 바로
 python -m app.data_pipeline                     # warm 빼고
 python -m app.data_pipeline --from jobs --warm  # 지식그래프 빼고
 python -m app.data_pipeline --from jobs         # 지식그래프·warm 빼고: DB 적재 + 보충만
 ```
 
-| 옵션                                                                    | 설명                                                                                   |
-| ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| `--warm`                                                                | 마지막에 직업 분석 + 직업공통능력 미리 하기 (선택, AI 비용·시간이 큼)                  |
-| `--test`                                                                | 테스트 모드: 시험 그래프(과목 30개), base·index 건너뜀(DB 적재는 함), warm은 그 그래프에 있는 직업만 |
-| `--job`, `--sample N`, `--seed`, `--graph-only`, `--finder`, `--linker` | warm 단계에 그대로 넘김                                                                |
+| 옵션                                                                    | 설명                                                                                                                                               |
+| ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--warm`                                                                | 마지막에 직업 분석 + 직업공통능력 미리 하기 (선택, AI 비용·시간이 큼)                                                                              |
+| `--test`                                                                | 테스트 모드: 시험 그래프(과목 30개), base·index 건너뜀(DB 적재는 함), warm은 그 그래프에 있는 직업만                                               |
+| `--job`, `--sample N`, `--seed`, `--graph-only`, `--finder`, `--linker` | warm 단계에 그대로 넘김                                                                                                                            |
 | `--from 단계`                                                           | 이 단계부터 끝까지 (`graph`, `jobs`, `tracks`, `courses`, `ncs_duties`, `ncs_common`, `programs`, `base`, `duties`, `index`, `warm`, `competency`) |
-| `--only 단계`                                                           | 이 단계 하나만 (예: `--only warm --job "SW 개발자"`, `--only competency`)              |
-| `--yes`                                                                 | 지식그래프 단계의 확인 질문(y/N)을 하지 않음                                           |
-| `--dry-run`                                                             | 실행할 명령만 보여 주고 끝                                                             |
+| `--only 단계`                                                           | 이 단계 하나만 (예: `--only warm --job "SW 개발자"`, `--only competency`)                                                                          |
+| `--yes`                                                                 | 지식그래프 단계의 확인 질문(y/N)을 하지 않음                                                                                                       |
+| `--dry-run`                                                             | 실행할 명령만 보여 주고 끝                                                                                                                         |
 
 - 단계: `app.graph.run_all` → `app.job_import --no-llm` → `app.track_import` → `app.course_import` → `app.duty_import` → `app.competency_import` → `app.program_import` → `app.batch.base_data` → `app.batch.job_duty_list` → `app.search.index_build` → (선택) `app.batch.build_links` → `app.competency.build`
 - 3~7단계(학부·트랙, 과목, 직무, 직업공통능력, 비교과)는 팀원 적재 명령을 그대로 부른다 (AI 없음, `--test`에서도 돈다). 과목이 트랙 코드를 가리키므로 트랙 → 과목 순서
@@ -418,6 +419,53 @@ python -m app.data_pipeline --from jobs         # 지식그래프·warm 빼고: 
 - 한 단계가 실패하면 거기서 멈추고, 다시 시작할 `--from` 명령을 알려 준다
 - warm을 안 해도 된다: 직업을 처음 고를 때 그 자리에서 분석하고(약 45초) 저장한다. warm을 해 뒀으면 저장된 것을 바로 쓴다
 - 직업공통능력(competency)도 안 해도 된다: 비교과 추천을 처음 요청할 때 필요한 것만 계산한다. 혼자 돌리려면 `--only competency`
+
+### 중간에 끊겼을 때
+
+DB는 그대로 두고, 끊긴 단계부터 --from으로 다시 실행한다.
+
+서버에서는 처음부터 로그를 남기며 실행한다.
+
+```bash
+nohup python -m app.data_pipeline --warm --yes > pipeline.log 2>&1 &
+```
+
+1. 어디서 끊겼는지 확인
+
+```bash
+grep "=====" pipeline.log | tail -n 1
+```
+
+2. 그 단계부터 다시 실행 (예: warm에서 끊긴 경우)
+
+```bash
+nohup python -m app.data_pipeline --from warm --warm --yes >> pipeline.log 2>&1 &
+```
+
+- --from 뒤에는 끊긴 단계 이름: graph, jobs, tracks, courses, ncs_duties, ncs_common, programs, students, base, duties, index, warm, competency
+- --warm은 꼭 유지한다. 빼면 competency(warm보다 앞 단계에서 끊겼으면 warm도)가 빠진다
+- 로그는 >>로 이어 쓴다. >는 이전 로그를 덮어쓴다
+
+| 단계       | 다시 실행하면                              |
+| ---------- | ------------------------------------------ |
+| graph      | 저장된 AI 판단은 재사용하고 남은 것만 호출 |
+| DB 적재    | 같은 항목은 갱신 (중복 없음)               |
+| base       | 이미 요약한 과목은 캐시 사용               |
+| warm       | 분석이 끝난 직업·직무는 건너뜀             |
+| competency | 저장된 것은 건너뜀                         |
+
+> **주의:** 다시 실행할 때 db/schema.sql을 돌리지 않는다 (데이터가 전부 삭제됨). output 폴더도 지우지 않는다 (AI 캐시가 사라져 비용이 다시 발생).
+
+### 실패한 작업 확인
+
+warm·competency에서 일부가 실패해도 파이프라인은 끝까지 진행한다. 실패한 항목만 output/logs/failures*날짜*시각.jsonl에 쌓이고, 끝에 건수와 파일 위치가 출력된다 (실패가 없으면 파일을 만들지 않음).
+
+실패한 것만 다시 시도:
+
+```bash
+python -m app.data_pipeline --only warm
+python -m app.data_pipeline --only competency
+```
 
 ## 로드맵 테스트 화면 (`tests/combo_viewer.py`, 개발용)
 
