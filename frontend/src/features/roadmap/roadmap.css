@@ -456,16 +456,7 @@ button.course:focus-visible { outline: 0.125rem solid color-mix(in srgb, var(--b
 @keyframes d-out { to { opacity: 0; } }
 .d-head { margin-top: 0; }
 
-/* 비로그인 모드: 이미지로 저장 버튼 */
-.save-img { display: inline-flex; align-items: center; gap: 0.5rem; height: 2.5rem; padding: 0 1.25rem 0 1rem; border: 0.0625rem solid var(--blue); border-radius: 99rem; background: #fff; color: var(--blue); font-size: 1.0625rem; font-weight: 700; cursor: pointer; transition: background .2s, color .2s; }
-.save-img svg { width: 1.25rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform .3s cubic-bezier(.34, 1.56, .64, 1); }
-.save-img:hover, .save-img:focus-visible { background: var(--blue); color: #fff; }
-.save-img:hover svg { transform: translateY(0.125rem); }
 
-/* 제목 줄 오른쪽 버튼 묶음 + 과목 전체 선택 */
-.hello-actions { margin-left: auto; margin-right: 2.5rem; display: flex; align-items: center; gap: 0.75rem; }
-.sel-all { height: 2.5rem; padding: 0 1.25rem; border: 0.0625rem solid #c9d2e3; border-radius: 99rem; background: #fff; color: var(--gray); font-size: 1.0625rem; font-weight: 700; cursor: pointer; transition: background .2s, color .2s, border-color .2s; }
-.sel-all:hover, .sel-all:focus-visible { border-color: var(--blue); color: var(--blue); }
 
 /* 이미 들은 학기(이수 완료): 카드 배경만 연한 회색. 호버는 다른 카드와 똑같이 떠오른다. 과목은 넣고 뺄 수 없다 */
 .rm-left .semesters > .sem.past::after { background: #eef1f6; box-shadow: 0 0 0 0.0625rem #dde2ec; }
@@ -503,14 +494,9 @@ button.course:hover .ck { border-color: var(--blue); }
 .rm-body,
 .roadmap.titled .rm-body { grid-template-columns: 1fr 21.6667rem; padding: 1.3333rem 3rem 0 4rem; }
 
-/* 제목 줄: 제목 + 과목 전체 선택, 오른쪽 끝에 저장 */
+/* 제목 줄 */
 .rm-left { --fs-hello: 2.1667rem; }
 .rm-hellorow { gap: 0.8333rem; margin-bottom: 1rem; }
-.rm-hellorow .sel-all { height: 2.5rem; padding: 0 1rem; border-color: #cfd7e6; color: #2a3346; font-size: 1.0833rem; font-weight: 600; }
-.hello-actions { align-self: flex-end; }
-.save-img { height: 2rem; padding: 0 0.25rem; border: 0; background: none; color: var(--gray); font-size: 1.0833rem; font-weight: 600; }
-.save-img svg { width: 1.1667rem; height: 1.1667rem; }
-.save-img:hover, .save-img:focus-visible { background: none; color: var(--blue); }
 
 /* 학기 카드 */
 .rm-left .semesters { column-gap: 1rem; padding-right: 2.5rem; }
@@ -609,9 +595,6 @@ button.course:hover .ck { border-color: var(--blue); }
 .legend dl { margin-top: 0.6667rem; }
 .roadmap .road-bugi { width: 5.75rem; }
 
-/* 12-18: 왼쪽(제목 옆) PDF로 저장, 오른쪽 끝 과목 전체 선택. 오른쪽 끝은 2-2 카드 오른쪽 끝(카드 영역 padding-right)과 맞춘다 */
-.hello-actions { margin-right: 3.5rem; align-self: center; }
-.hello-actions .sel-all { height: 2.5rem; padding: 0 1rem; border-color: #cfd7e6; color: #2a3346; font-size: 1.0833rem; font-weight: 600; }
 
 /* 범례 오른쪽 끝(교양필수·일반선택)을 직무역량 퍼센트 오른쪽 끝에 맞춘다: .units의 padding-right(0.75rem) + li의 padding-right(0.375rem) */
 .legend dl { margin-right: 1.125rem; }
@@ -873,14 +856,11 @@ button.course:hover .ck { border-color: #2a3346; }
 button.course:hover .ck { border-color: #aab3c3; }
 .rm-left .semesters > .sem { cursor: default; }
 .rm-left .semesters > .sem header { cursor: pointer; }
-.rm-hellorow .hello-actions { margin: 0; align-self: center; }
-.rm-hellorow .save-img { margin-left: auto; margin-right: 1.5833rem; } /* 글자 오른쪽 끝 = 2-2 학점 글자 오른쪽 끝 */
 
 /* ---- 12-21 수정3: 과목 박스 오른쪽 끝 = 학점 글자 끝 = PDF 저장 글자 끝 ---- */
 /* 스크롤바가 자리를 차지해 박스가 좁아지지 않게 숨기고(휠 스크롤은 됨), 좌우 여백을 없앤다 */
 .rm-left .semesters.plan-b > .sem ul { margin-inline: 0; padding-inline: 0; }
 .rm-left .semesters.plan-b > .sem header { padding-right: 0; }
-.rm-hellorow .save-img { margin-right: 1.4167rem; }
 
 /* ---- 12-21 학기 상세 디테일: 전체 보기와 통일(새 색 없음) ---- */
 /* 목록: 이수구분 딱지·화살표 없이, 오른쪽 끝에 전체 보기와 같은 동그란 체크박스 */
@@ -914,27 +894,32 @@ button.course:hover .ck { border-color: #aab3c3; }
    스크롤바 자리(gutter)를 늘 잡아 두어서 박스 폭은 바뀌지 않고, 스크롤바 오른쪽 끝 = 학기 카드 오른쪽 끝(학점 글자 끝) */
 .rm-left .semesters.plan-b > .sem ul { margin-right: 0; padding-right: 0.5rem; scrollbar-width: thin; scrollbar-gutter: stable; scrollbar-color: transparent transparent; }
 .rm-left .semesters.plan-b > .sem ul:hover { scrollbar-color: #c5cddc transparent; }
-/* "N학점" 글자와 PDF 버튼 글자의 오른쪽 끝을 과목 박스 오른쪽 끝에 맞춘다 (박스 오른쪽 = 스크롤바 자리 + 여백만큼 안쪽) */
+/* "N학점" 글자와 과목 전체 선택 글자의 오른쪽 끝을 과목 박스 오른쪽 끝에 맞춘다 (박스 오른쪽 = 스크롤바 자리 + 여백만큼 안쪽) */
 .rm-left .semesters.plan-b > .sem header { padding-right: 1.3333rem; }
-.rm-hellorow .save-img { margin-right: 2.75rem; }
 
 
-/* ---- 12-22 사용자 명세: 과목 체크박스(학기 목록·학기 상세 공통) ---- */
+/* ---- 12-22 사용자 명세: 과목 체크박스(학기 목록·학기 상세·과목 전체 선택 공통) ---- */
 /* 체크 아이콘은 늘 보이고 색으로만 선택을 알린다. 과목 박스 자체는 그대로 둔다 */
 .course .ck,
+.sel-all .ck,
 .ds-list .ck { flex: none; display: grid; place-items: center; width: 1.3333rem; height: 1.3333rem; margin: 0; padding: 0; border: 1px solid #e2e8f0; border-radius: 50%; background: #f8fafc; transition: background-color .15s, border-color .15s; }
 .course .ck::after,
 .ds-list .ck::after { content: none; }
 /* viewBox가 12칸이고 그림도 12px이라 stroke-width 숫자가 그대로 px이 된다 */
 .course .ck svg,
+.sel-all .ck svg,
 .ds-list .ck svg { width: 1rem; height: 1rem; fill: none; stroke: #cbd5e1; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; transition: stroke .15s; }
 .course.on .ck,
+.sel-all.on .ck,
 .ds-list .ck.y { background: #eff6ff; border-color: transparent; }
 .course.on .ck svg,
+.sel-all.on .ck svg,
 .ds-list .ck.y svg { stroke: #0f5be8; stroke-width: 2; }
 button.course:hover .ck,
+.sel-all:hover .ck,
 .ds-list .ck:hover { border-color: #cbd5e1; }
 .course.on .ck:hover,
+.sel-all.on:hover .ck,
 .ds-list .ck.y:hover { border-color: transparent; }
 
 /* ---- 12-22 학기 상세 목록: 체크박스를 줄 오른쪽 끝으로 ---- */
@@ -950,3 +935,13 @@ button.course:hover .ck,
 
 /* ---- 12-22 과목 설명 들여쓰기 제거(사용자 요청) ---- */
 .ds-desc { text-indent: 0; }
+
+/* ---- 12-23 제목 줄 버튼: 테두리 없이 아이콘 + 글자. 제목 바로 옆 PDF로 저장, 오른쪽 끝 과목 전체 선택 ---- */
+.hd-btn { flex: none; display: inline-flex; align-items: center; gap: 0.5rem; padding: 0 0.25rem; border: 0; background: none; color: #475569; font-size: 1.1667rem; font-weight: 600; white-space: nowrap; cursor: pointer; transition: color .2s; }
+.hd-btn:hover, .hd-btn:focus-visible { color: var(--blue); }
+.hd-btn:disabled { opacity: .4; pointer-events: none; }
+.save-img svg { width: 1.3333rem; height: 1.3333rem; fill: none; stroke: #64748b; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; transition: stroke .2s, transform .3s cubic-bezier(.34, 1.56, .64, 1); }
+.save-img:hover svg, .save-img:focus-visible svg { stroke: currentColor; }
+.save-img:hover svg { transform: translateY(0.125rem); }
+/* 글자 오른쪽 끝 = 과목 박스 오른쪽 끝 */
+.rm-hellorow .sel-all { margin-left: auto; margin-right: 2.75rem; }

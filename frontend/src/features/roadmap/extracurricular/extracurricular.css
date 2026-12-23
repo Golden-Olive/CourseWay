@@ -6,7 +6,7 @@
 .rm-sempage { flex: 0 0 100%; min-height: 0; display: flex; flex-direction: column; scroll-snap-align: start; }
 
 .ec { flex: 0 0 100%; min-height: 100%; display: flex; flex-direction: column; box-sizing: border-box; padding: 0 2.5rem var(--bugi-room, 4.5rem) 0; scroll-snap-align: start; }
-.ec-head { display: flex; align-items: baseline; gap: 1rem; margin-bottom: 1.25rem; }
+.ec-head { display: flex; align-items: center; gap: 0.8333rem; margin-bottom: 1.25rem; }
 .ec-head h2 { font-size: 2.125rem; font-weight: 800; color: var(--ink); letter-spacing: -0.01em; }
 .ec-head p { font-size: 1.0833rem; color: #8a95aa; }
 .ec-top { margin-left: auto; border: 0; background: none; padding: 0; font: inherit; font-size: 1.0833rem; font-weight: 700; color: var(--blue); cursor: pointer; }

@@ -4,6 +4,7 @@ import * as THREE from 'three'
 import { buildingStates, certificateStatus, compareCompany, josa, rankCompanies, summarize } from '../analysis.js'
 import { snapshotCity } from './city/citySnapshot.js'
 import { savePagesAsPdf } from './savePagesAsPdf.js'
+import { SITE } from '../../../shared/config/site.js'
 import CompetencyList from './CompetencyList.jsx'
 import StatBar from './StatBar.jsx'
 import CompanyHeader from './CompanyHeader.jsx'
@@ -44,9 +45,9 @@ function Title({ name, sub }) {
 
 // PDF로 저장할 문서. 화면 밖에 그려 두고 쪽마다 찍는다
 // 1장: 나의 직무분석 3D + 역량 목록·지표 / 2장: 추천 기업 / 3장부터: 기업마다 3D + 분석 화면
-export default function PrintReport({ model, userName, onDone }) {
+export default function PrintReport({ model, userName, studentId, onDone }) {
   const rootRef = useRef(null)
-  const title = `${userName ?? '나'}의 직무분석`
+  const title = `${userName ?? '나'}의 직무역량 분석`
 
   const data = useMemo(() => {
     const ranked = rankCompanies(model, 'desc')
@@ -64,7 +65,7 @@ export default function PrintReport({ model, userName, onDone }) {
   // 문서가 그려지면 PDF 파일로 만들어 내려받는다
   useEffect(() => {
     let cancelled = false
-    savePagesAsPdf(rootRef.current, `직무분석_${userName ?? '나'}.pdf`, () => cancelled)
+    savePagesAsPdf(rootRef.current, `${SITE.name}_${studentId ?? '나'}_직무분석.pdf`, () => cancelled)
       .catch((error) => {
         console.error('[직무분석] PDF 저장 실패:', error)
         if (!cancelled) window.alert('PDF를 만들지 못했어요. 다시 눌러 주세요.')
@@ -75,7 +76,7 @@ export default function PrintReport({ model, userName, onDone }) {
     return () => {
       cancelled = true
     }
-  }, [data, userName, onDone])
+  }, [data, studentId, onDone])
 
   return createPortal(
     <div className="ja-page is-open ja-report" ref={rootRef}>
