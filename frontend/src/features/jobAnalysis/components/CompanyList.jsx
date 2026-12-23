@@ -26,10 +26,10 @@ export default function CompanyList({ ranked, selectedId, order, onOrder, onSele
         </label>
       </div>
       <ul>
-        {ranked.map(({ company: c, fulfillment }) => {
+        {ranked.map(({ company: c, fulfillment }, index) => {
           const on = c.id === selectedId
           return (
-            <li key={c.id}>
+            <li key={c.id} style={{ '--i': index }}>
               <button type="button" className={on ? 'ja-company-row is-on' : 'ja-company-row'} onClick={() => onSelect(on ? null : c.id)} aria-pressed={on}>
                 <CompanyLogo company={c} small />
                 <span className="ja-company-name">{c.name}</span>
@@ -44,6 +44,7 @@ export default function CompanyList({ ranked, selectedId, order, onOrder, onSele
                 </span>
                 <span className="ja-company-pct">{fulfillment}%</span>
                 <ChevronIcon className="ja-company-chev" />
+                <span className="ja-company-bar" aria-hidden="true"><i style={{ width: `${fulfillment}%` }} /></span>
               </button>
             </li>
           )

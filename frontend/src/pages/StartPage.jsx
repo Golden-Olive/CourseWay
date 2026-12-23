@@ -23,7 +23,7 @@ const FOOTPRINTS = [
   { k: 4, x: 45, y: 97, w: 18, s: 1, t: STEP * 3 },
 ]
 
-export default function StartPage({ onStart, onGuide, onSearch }) {
+export default function StartPage({ onStart, onGuide, onJobAnalysis, onSearch }) {
   const [query, setQuery] = useState('')
   const [intro, setIntro] = useState(() => !played)
   useEffect(() => {
@@ -52,42 +52,40 @@ export default function StartPage({ onStart, onGuide, onSearch }) {
     <main className={intro ? 'start intro' : 'start'}>
       <section>
         <h1 className="reveal" style={{ '--d': REVEAL[0] }}>
-          상상하는 직업까지,
+          상상하는 미래까지,
           <br />
           <span className="mark">
             <em>한성이</em> 함께
           </span>{' '}
           걸어가요
         </h1>
-        <p className="reveal" style={{ '--d': REVEAL[1] }}>
-          목표 직업만 골라 주세요. 1학년 1학기부터 4학년 2학기까지,
-          <br />꼭 맞는 과목으로 로드맵을 그려 드릴게요.
-        </p>
-        <div className="start-actions reveal" style={{ '--d': REVEAL[2] }}>
-          <button className="start-button" onClick={onStart}>
-            상상로드 시작하기
-          </button>
-          <button className="start-button sub" onClick={onGuide}>
-            사용법 알아보기
-          </button>
-        </div>
         <form
           className="home-search reveal"
-          style={{ '--d': REVEAL[3] }}
+          style={{ '--d': REVEAL[2] }}
           onSubmit={(e) => {
             e.preventDefault()
             if (query.trim()) onSearch(query.trim())
           }}
         >
-          <label htmlFor="home-q">궁금한 것이 있다면 길부기에게 물어보세요</label>
           <div className="home-search-box">
             <svg className="hs-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>
-            <input id="home-q" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="예) 웹 개발자가 되려면 뭘 들어야 할까?" autoComplete="off" />
+            <input id="home-q" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="길부기에게 무엇이든 물어보세요" aria-label="길부기에게 질문하기" autoComplete="off" />
             <button type="submit" aria-label="검색">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
             </button>
           </div>
         </form>
+        <div className="start-actions reveal" style={{ '--d': REVEAL[3] }}>
+          <button className="start-button" onClick={onStart}>
+            상상로드
+          </button>
+          <button className="start-button sub" onClick={onJobAnalysis}>
+            직무분석
+          </button>
+          <button className="start-button sub" onClick={onGuide}>
+            사용법
+          </button>
+        </div>
       </section>
       <div className="walker">
         {FOOTPRINTS.map((f) => (

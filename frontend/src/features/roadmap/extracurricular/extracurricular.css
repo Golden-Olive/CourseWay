@@ -91,8 +91,9 @@
 @media (prefers-reduced-motion: reduce) { .rm-left.ec-scroll { scroll-snap-type: none; } }
 
 /* ----- 말풍선의 '신청하러 가기' 링크(줄 클릭으로는 이동하지 않는다) ----- */
-.ec-tip-link { flex: none; display: flex; align-items: center; justify-content: center; gap: 0.25rem; margin-top: 0.875rem; height: 2.5rem; border-radius: 0.6667rem; background: var(--blue); color: #fff; font-size: 1.0833rem; font-weight: 700; text-decoration: none; transition: background .15s; }
-.ec-tip-link:hover, .ec-tip-link:focus-visible { background: #0a49bd; }
+.ec-tip-link { flex: none; display: flex; align-items: center; justify-content: center; gap: 0.25rem; margin-top: 0.875rem; height: 2.5rem; border-radius: 0.6667rem; background: #e8f0fe; color: #0f5be8; font-size: 1.0833rem; font-weight: 700; text-decoration: none; transition: background .15s; }
+.ec-tip-link:hover, .ec-tip-link:focus-visible { background: #d7e5fd; }
+.ec-tip-link:active { background: #c6d9fb; }
 
 /* ----- 유형 범례 강조: 고른 유형의 줄만 또렷하게, 나머지는 흐리게 ----- */
 .ec-row.study { --k: var(--blue); }

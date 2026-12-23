@@ -114,3 +114,17 @@
   .jp-col li, .jp-col li .n, .jp-col li .chev, .jp-res li, .jp-res li b, .jp-go, .entry-card, .entry-card b, .entry-card span, .mc-card { transition: none; }
   .entry-card:hover { transform: none; box-shadow: none; }
 }
+
+/* ---- 12-22 1위 카드 BEST 딱지(사용자 SVG Group 55) ---- */
+/* 딱지가 카드 위로 반쯤 나오므로 캐러셀 위쪽에 그만큼 자리를 둔다(카드 위치는 그대로) */
+.mc-view { top: calc(var(--top) - 1.3333rem); padding-top: 1.3333rem; }
+.mc-list li:nth-child(1) .mc-card { position: relative; }
+.mc-list li:nth-child(1) .mc-card::after {
+  content: 'BEST';
+  position: absolute; top: -0.5px; right: 1.6667rem; transform: translateY(-50%); /* 외곽선(1px)이 딱지 정중앙을 지난다 */
+  display: grid; place-items: center;
+  width: 4.25rem; height: 2rem; border-radius: 1rem;
+  background: #0f5be8; color: #fff;
+  font-size: 1.1167rem; font-weight: 700; letter-spacing: 0.02em; line-height: 1;
+}
+.mc-list li.off:nth-child(1) .mc-card::after { opacity: 0; }
