@@ -37,11 +37,18 @@ export function summarize(model) {
 
 // 추천 기업 목록: 충족률을 붙이고 정렬 (order: 'desc' | 'asc')
 // order: 'desc' 충족률 높은 순 / 'asc' 낮은 순 / 'name' 가나다 순
+const PICK_COUNT = 2
+
 export function rankCompanies(model, order = 'desc') {
   const dir = order === 'asc' ? 1 : -1
   const byName = (a, b) => a.company.name.localeCompare(b.company.name, 'ko')
-  return model.companies
-    .map((c) => ({ company: c, fulfillment: compareCompany(model, c).fulfillment }))
+  const scored = model.companies.map((c) => ({ company: c, fulfillment: compareCompany(model, c).fulfillment }))
+  // 부기픽: 정렬과 상관없이 충족률 상위 PICK_COUNT개. 화면에 보이는 퍼센트(반올림)가 마지막 순위와 같으면 같이 붙인다
+  const sortedDesc = [...scored].sort((a, b) => b.fulfillment - a.fulfillment || byName(a, b))
+  const cutoff = sortedDesc[Math.min(PICK_COUNT, sortedDesc.length) - 1]?.fulfillment
+  const top = new Set(sortedDesc.filter((r) => r.fulfillment >= cutoff).map((r) => r.company.id))
+  return scored
+    .map((r) => ({ ...r, pick: top.has(r.company.id) }))
     .sort((a, b) => (order === 'name' ? byName(a, b) : dir * (a.fulfillment - b.fulfillment) || byName(a, b)))
 }
 
