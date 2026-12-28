@@ -6,10 +6,12 @@
 - 졸업요건 현황(graduation_requirements)은 이수 과목에서 계산되는 값이라 저장하지 않음
 """
 import json
-from datetime import date
+from datetime import date, datetime
+from functools import lru_cache
 from pathlib import Path
 
-from app.helpers.config import JOB_ANALYSIS_JSON, STUDENTS_JSON
+from app.graph.io_utils import iter_csv
+from app.helpers.config import HSPORTAL_PROGRAMS_CSV, JOB_ANALYSIS_JSON, STUDENTS_JSON
 
 from .records import (
     CertificateRecord, CommonCompetencyRecord, CompanyMatchRecord, CompanyRecord, CompetencyRecord,
@@ -57,9 +59,33 @@ def parse_period(period: str | None) -> tuple[date | None, date | None]:
         return None, None
 
 
+@lru_cache(maxsize=None)
+def _program_catalog(path: Path) -> dict[int, tuple[str, date, date]]:
+    """비교과 통합 CSV → {프로그램 id: (제목, 운영 시작일, 운영 종료일)}. 학생 JSON의 programId를 이름·기간으로 풀 때 쓴다"""
+    day = lambda v: datetime.strptime(v.strip(), "%Y.%m.%d %H:%M").date()
+    return {int(r["id"]): (r["title"].strip(), day(r["run_start"]), day(r["run_end"])) for r in iter_csv(path)}
+
+
+def _program(p: dict, programs_path: Path) -> ProgramRecord:
+    """학생의 비교과 한 건. programId가 있으면 이름·기간은 프로그램 파일에서, 없으면(옛 형식) name/period를 그대로 쓴다"""
+    if "programId" not in p:
+        return ProgramRecord(name=p["name"], points=int(p.get("points") or 0),
+                             period_start=parse_period(p.get("period"))[0], period_end=parse_period(p.get("period"))[1],
+                             completed=bool(p.get("completed")))
+    pid = int(p["programId"])
+    catalog = _program_catalog(programs_path)
+    if pid not in catalog:
+        raise ValueError(f"programId {pid}가 {programs_path.name}에 없음")
+    title, start, end = catalog[pid]
+    return ProgramRecord(name=title, points=int(p.get("points") or 0), period_start=start, period_end=end,
+                         completed=bool(p.get("completed")), program_id=pid)
+
+
 class FakeUserJsonSource:
-    def __init__(self, students_path: Path = STUDENTS_JSON, job_analysis_path: Path | None = JOB_ANALYSIS_JSON):
+    def __init__(self, students_path: Path = STUDENTS_JSON, job_analysis_path: Path | None = JOB_ANALYSIS_JSON,
+                 programs_path: Path = HSPORTAL_PROGRAMS_CSV):
         self.students_path = students_path
+        self.programs_path = programs_path
         self.job_analysis_path = job_analysis_path
 
     def students(self) -> list[StudentRecord]:
@@ -76,7 +102,7 @@ class FakeUserJsonSource:
         for raw in raw_students:
             sid = str(raw["student_id"])
             try:
-                rec = _student(raw)
+                rec = _student(raw, self.programs_path)
                 job = analyses.get(sid)
                 if job is not None:
                     rec = _attach_job_analysis(rec, job)
@@ -96,7 +122,7 @@ def _read(path: Path) -> dict:
         return json.load(f)
 
 
-def _student(raw: dict) -> StudentRecord:
+def _student(raw: dict, programs_path: Path = HSPORTAL_PROGRAMS_CSV) -> StudentRecord:
     sid = str(raw["student_id"])
     ct = raw.get("completed_through") or {}
     done = completed_semesters(ct)
@@ -130,11 +156,7 @@ def _student(raw: dict) -> StudentRecord:
         courses=tuple(courses),
         certificates=tuple(CertificateRecord(name=c["name"], issuer=c.get("issuer"), acquired=c.get("acquired"))
                            for c in raw.get("certificates") or []),
-        programs=tuple(ProgramRecord(name=p["name"], points=int(p.get("points") or 0),
-                                     period_start=parse_period(p.get("period"))[0],
-                                     period_end=parse_period(p.get("period"))[1],
-                                     completed=bool(p.get("completed")))
-                       for p in raw.get("extracurricular_programs") or []),
+        programs=tuple(_program(p, programs_path) for p in raw.get("extracurricular_programs") or []),
     )
 
 

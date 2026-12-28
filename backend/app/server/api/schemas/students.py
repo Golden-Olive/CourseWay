@@ -1,5 +1,5 @@
 """API 요청·응답 형태 (Pydantic) — POST /students/courses (학생의 학기별 과목), POST /students/login (로그인),
-GET /students/me (로그인한 학생)
+GET /students/me (로그인한 학생), POST /students/token/refresh (토큰 재발급)
 
 필드 이름은 프론트에서 바로 쓰도록 camelCase 그대로 둠
 """
@@ -56,7 +56,12 @@ class StudentProfileOut(BaseModel):
     # 수강 과목은 넣지 않음 → POST /students/courses 로 따로 받음
 
 
-class LoginResponse(StudentProfileOut):
+class TokenOut(BaseModel):
+    """POST /students/token/refresh 응답, 로그인 응답의 토큰 부분"""
     accessToken: str           # 이후 요청에 Authorization: Bearer <accessToken> 으로 보냄
     tokenType: str = "bearer"
-    expiresIn: int             # 토큰 유효 시간(초)
+    expiresIn: int             # 토큰 유효 시간(초). 프론트는 무동작 로그아웃 시간으로도 씀
+
+
+class LoginResponse(StudentProfileOut, TokenOut):
+    pass

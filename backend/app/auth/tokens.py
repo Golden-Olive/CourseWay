@@ -1,7 +1,7 @@
 """JWT 접근 토큰 (HS256)
 
 - 비밀키: JWT_SECRET (backend/.env), 32자 이상이어야 함. 없으면 AuthConfigError → API는 503
-- 만료: JWT_EXPIRE_MINUTES (기본 120분)
+- 만료: JWT_EXPIRE_MINUTES (기본 1440분 = 하루). 쓰는 동안은 POST /students/token/refresh로 새로 받음
 - sub = 학번 (users.login_id). 토큰에는 학번 말고 개인정보를 넣지 않음
 """
 from datetime import datetime, timedelta, timezone
@@ -11,7 +11,7 @@ import jwt
 from app.helpers.env import load_env_value
 
 ALGORITHM = "HS256"
-DEFAULT_EXPIRE_MINUTES = 120
+DEFAULT_EXPIRE_MINUTES = 1440
 MIN_SECRET_LEN = 32
 
 

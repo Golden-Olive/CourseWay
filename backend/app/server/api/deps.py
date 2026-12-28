@@ -30,6 +30,7 @@ from app.repositories.roadmap_repository import RoadmapRepository, create_roadma
 from app.repositories.course_catalog import CourseCatalog, JsonCourseCatalog
 from app.repositories.student_repository import DbStudentRepository, StudentRepository
 from app.repositories.user_account_repository import DbUserAccountRepository, UserAccountRepository
+from app.repositories.user_roadmap_repository import DbUserRoadmapRepository, UserRoadmapRepository
 from ..services.build_service import RoadmapBuildService
 from app.search import CachedSearchService, build_search_service
 from app.search.crag_bridge import build_evidence_source
@@ -76,6 +77,26 @@ def get_account_repository() -> UserAccountRepository:
         return _account_repository()
     except RuntimeError as e:
         raise HTTPException(status_code=503, detail=str(e))
+
+
+@lru_cache
+def _user_roadmap_repository() -> UserRoadmapRepository:
+    return DbUserRoadmapRepository(_db_engine())
+
+
+def get_user_roadmap_repository() -> UserRoadmapRepository:
+    try:
+        return _user_roadmap_repository()
+    except RuntimeError as e:
+        raise HTTPException(status_code=503, detail=str(e))
+
+
+def get_user_roadmap_repository_or_none() -> UserRoadmapRepository | None:
+    """유저별 기록이 없어도 되는 API용 (DB 접속 정보가 없으면 None → 기록만 안 함)"""
+    try:
+        return _user_roadmap_repository()
+    except RuntimeError:
+        return None
 
 
 # ======================================================================

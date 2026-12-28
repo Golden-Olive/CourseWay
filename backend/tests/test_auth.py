@@ -74,6 +74,8 @@ class TokenTest(unittest.TestCase):
 
     def test_expire_minutes(self):
         self.assertEqual(check_config(), 120)
+        with mock.patch("app.auth.tokens.load_env_value", side_effect=lambda k: TEST_JWT_SECRET if k == "JWT_SECRET" else ""):
+            self.assertEqual(check_config(), 1440)                   # 설정이 없으면 하루
         for bad in ("0", "abc"):
             patch_jwt_env(self, JWT_EXPIRE_MINUTES=bad)
             with self.assertRaises(AuthConfigError):
