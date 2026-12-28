@@ -203,7 +203,7 @@ class ApiTest(unittest.TestCase):
         글방 = next(p for a in body["abilities"] for p in a["programs"] if p["id"] == 1)
         self.assertEqual(글방["applyEnd"], "2026-12-31T00:00")                  # UTC 15시 → 한국 0시
         self.assertEqual(set(글방), {"id", "title", "point", "done", "type", "summary", "applyEnd",
-                                    "runStart", "runEnd", "url", "score"})
+                                    "runStart", "runEnd", "url", "score", "term", "studentTerm"})
 
     def test_token_gives_own_record(self):
         guest = self.client.get("/extracurricular", params={"job": "인공지능 개발자"}).json()
@@ -212,8 +212,9 @@ class ApiTest(unittest.TestCase):
         res = self.client.get("/extracurricular", params={"job": "인공지능 개발자"}, headers=auth_header("1"))
         self.assertEqual(res.status_code, 200)
         self.assertEqual((res.json()["total"], res.json()["doneCount"]), (90, 5))   # 개수는 목록 밖 이수까지
-        self.assertEqual(res.json()["donePrograms"], [{"id": 3, "title": "Claude 자격증 과정", "point": 80, "end": None},
-                                                      {"id": None, "title": "수학 클리닉", "point": 10, "end": None}])
+        none = {"type": None, "summary": None, "runStart": None, "runEnd": None, "term": None, "studentTerm": None}
+        self.assertEqual(res.json()["donePrograms"], [{"id": 3, "title": "Claude 자격증 과정", "point": 80, "end": None, **none},
+                                                      {"id": None, "title": "수학 클리닉", "point": 10, "end": None, **none}])
         done = {p["id"] for a in res.json()["abilities"] for p in a["programs"] if p["done"]}
         self.assertEqual(done, {3})                                              # 화면 3칸에 나온 것 중 이수한 것
         other = self.client.get("/extracurricular", params={"job": "인공지능 개발자", "studentId": "1"}).json()

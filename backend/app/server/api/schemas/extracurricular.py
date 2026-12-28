@@ -2,6 +2,12 @@
 from pydantic import BaseModel, Field
 
 
+class StudentTermOut(BaseModel):
+    year: int = Field(description="학년 (1~4)")
+    semester: int = Field(description="학기 (1 또는 2)")
+    label: str = Field(description="화면에 쓰는 이름 (예: 2학년 2학기)")
+
+
 class ProgramOut(BaseModel):
     id: int
     title: str
@@ -14,6 +20,8 @@ class ProgramOut(BaseModel):
     runEnd: str | None = None
     url: str
     score: float = Field(description="이 직업 기준 추천 점수 (0~1, 높은 순으로 정렬됨)")
+    term: str | None = Field(None, description="달력 학기 (제목 앞 [YYYY-N학기]에서, 예: 2026-2, 접두가 없으면 null)")
+    studentTerm: StudentTermOut | None = Field(None, description="이 학생 기준 학기 (손님이거나 계산할 수 없으면 null)")
 
 
 class DoneProgramOut(BaseModel):
@@ -21,6 +29,12 @@ class DoneProgramOut(BaseModel):
     title: str = Field(description="프로그램 이름")
     point: int = Field(description="받은 포인트")
     end: str | None = Field(None, description="참여 종료일 YYYY-MM-DD")
+    type: str | None = Field(None, description="프로그램 유형 (학습역량강화 등, 비교과 목록에 연결된 것만)")
+    summary: str | None = Field(None, description="프로그램 요약 (비교과 목록에 연결된 것만)")
+    runStart: str | None = Field(None, description="운영 시작, 한국 시간 YYYY-MM-DDTHH:mm (비교과 목록에 연결된 것만)")
+    runEnd: str | None = Field(None, description="운영 종료, 한국 시간 YYYY-MM-DDTHH:mm (비교과 목록에 연결된 것만)")
+    term: str | None = Field(None, description="달력 학기 (제목 앞 [YYYY-N학기]에서, 예: 2025-2, 접두가 없으면 null)")
+    studentTerm: StudentTermOut | None = Field(None, description="이 학생 기준 학기 (계산할 수 없으면 null)")
 
 
 class AbilityOut(BaseModel):
