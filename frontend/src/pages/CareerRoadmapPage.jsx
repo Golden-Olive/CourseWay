@@ -3,6 +3,7 @@ import { ANALYSIS_FAILED, getStudentCourses, toRecords } from '../features/roadm
 import Loading from '../features/roadmap/components/start/Loading.jsx'
 import CareerPicker from '../features/career/CareerPicker.jsx'
 import CourseRoadmap from '../features/career/CourseRoadmap.jsx'
+import { ProgramPicks, ProgramRoadmap } from '../features/career/ProgramSections.jsx'
 import { columnsOf, selectionOf } from '../features/career/columns.js'
 import { loadRoadmaps, loadView, saveRoadmap, saveView } from '../features/career/careerStore.js'
 import useResources from '../features/career/useResources.js'
@@ -10,7 +11,7 @@ import useResources from '../features/career/useResources.js'
 const NO_RECORDS = []
 const pathId = (path) => path.join('>')
 
-// 진로로드맵 화면 (상상로드와 별개): 위쪽 선택창에서 직업 + 트랙 조합을 고르면 아래에 로드맵이 나온다
+// 진로로드맵 화면 (상상로드와 별개): 위쪽 선택창에서 직업 + 트랙 조합을 고르면 아래에 교과 로드맵, 비교과 로드맵, 추천 비교과가 차례로 나온다
 //   view: 'make'(만들기) | 'list'(보기). 선택창 첫 단과 헤더 메뉴가 같은 값을 쓴다. onView(view): 화면 바꾸기
 export default function CareerRoadmapPage({ user, view, onView }) {
   const studentId = user?.studentId ?? null
@@ -34,9 +35,10 @@ export default function CareerRoadmapPage({ user, view, onView }) {
   const selection = done ? selectionOf(path, cols, res, saved) : null
   const roadName = selection && `road:${selection.set}:${selection.job}`
   const road = roadName ? res[roadName] : null
+  const extraName = selection && `extra:${selection.job}`
 
   // 보이는 단에 필요한 자료를 받는다. 실패한 것은 '다시 시도'를 누를 때만 다시 받는다
-  const needs = [...cols.flatMap((c) => [c.need, ...(c.fill ?? [])]), roadName].filter((name) => name && !res[name]).join('\n')
+  const needs = [...cols.flatMap((c) => [c.need, ...(c.fill ?? [])]), roadName, extraName].filter((name) => name && !res[name]).join('\n')
   useEffect(() => {
     if (needs) needs.split('\n').forEach((name) => load(name).catch(() => {}))
   }, [needs, load])
@@ -148,6 +150,8 @@ export default function CareerRoadmapPage({ user, view, onView }) {
             </p>
           )}
           <CourseRoadmap key={roadName} data={road.data} tracks={selection.tracks} records={records} current={current} />
+          <ProgramRoadmap key={`road-${extraName}`} state={res[extraName]} current={current} guest={!studentId} onRetry={() => load(extraName).catch(() => {})} />
+          <ProgramPicks key={`pick-${extraName}`} state={res[extraName]} onRetry={() => load(extraName).catch(() => {})} />
         </>
       ) : (
         <div className="career-wait late">

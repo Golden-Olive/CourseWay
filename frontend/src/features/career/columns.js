@@ -7,14 +7,13 @@
 // 줄: { id, label, note, score(0~10), reason, ... } 또는 { sub: 소제목 }
 import { shortTrack, toSet } from '../roadmap/trackList.js'
 
-const MAX_ROWS = 9 // 추천은 상위 9개까지 (상상로드의 추천 카드와 같은 수)
-
 export const setName = (tracks) => (tracks.length > 1 ? tracks.map((t) => shortTrack(t.name)).join(' + ') : tracks[0].name)
 
 const BY = [
   { id: 'job', label: '직업' },
   { id: 'track', label: '트랙' },
 ]
+const byScore = (x, y) => (y.score ?? -1) - (x.score ?? -1) // 적합도가 높은 순
 const allTracks = (groups) => groups.flatMap((g) => g.tracks)
 const uniqBy = (list, key) => [...new Map(list.map((v) => [key(v), v])).values()]
 
@@ -28,7 +27,9 @@ export function columnOf(path, res, saved) {
 
 function listColumn([, by, jobId], res, saved, n = jobId ? 3 : by ? 2 : 1) {
   if (n === 1) {
-    const rows = saved.length ? BY.map((b) => ({ ...b, note: `${saved.filter((s) => s.by === b.id).length}개` })) : []
+    // 개수는 저장한 로드맵 수가 아니라 직업 수. 한 직업에 트랙 조합이 여러 개여도 1개로 센다
+    const jobsOf = (by) => new Set(saved.filter((s) => s.by === by).map((s) => s.jobId)).size
+    const rows = saved.length ? BY.map((b) => ({ ...b, note: `${jobsOf(b.id)}개` })) : []
     return { head: '구분', w: rows.length ? 200 : 320, rows, empty: '저장한 로드맵이 없어요', canMake: true }
   }
   const mine = saved.filter((s) => s.by === by)
@@ -42,7 +43,7 @@ function listColumn([, by, jobId], res, saved, n = jobId ? 3 : by ? 2 : 1) {
     // 적합도가 높은 순. 같으면 최근에 고른 것이 앞에 온다
     rows: list
       .map((s) => ({ id: s.set, label: setName(s.tracks), tracks: s.tracks, score: s.score ?? findScore(s, res) }))
-      .sort((x, y) => (y.score ?? -1) - (x.score ?? -1)),
+      .sort(byScore),
   }
 }
 
@@ -68,7 +69,7 @@ function jobColumn(path, res) {
   const sets = (job && ready(res, need)?.sets) || []
   return {
     head: '추천 트랙 조합', w: 484, need, last: true, bars: true, reasons: true, empty: '추천할 트랙 조합을 찾지 못했어요',
-    rows: sets.slice(0, MAX_ROWS).map((s) => ({ id: s.set, label: setName(s.tracks), tracks: s.tracks, score: s.score * 10, reason: s.reason })),
+    rows: sets.map((s) => ({ id: s.set, label: setName(s.tracks), tracks: s.tracks, score: s.score * 10, reason: s.reason })).sort(byScore),
   }
 }
 
@@ -97,7 +98,7 @@ function trackColumn(path, res) {
   const jobs = (tracks && ready(res, need)) || []
   return {
     head: '추천 직업', w: first?.isDept ? 524 : 416, need, last: true, bars: true, reasons: true, empty: '추천할 직업을 찾지 못했어요',
-    rows: jobs.slice(0, MAX_ROWS).map((j) => ({ id: j.code, label: j.job, score: j.score * 10, reason: j.reason })),
+    rows: jobs.map((j) => ({ id: j.code, label: j.job, score: j.score * 10, reason: j.reason })).sort(byScore),
   }
 }
 

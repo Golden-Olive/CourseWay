@@ -1,5 +1,5 @@
 /* 진로로드맵 (만들기·보기 선택창 + 교과 로드맵). 1rem = 12px (1440px 폭 기준) */
-.career { --line: #e2e8f0; min-height: calc(100vh - var(--header)); padding: 0 3.5rem 2rem; }
+.career { --line: #e2e8f0; min-height: calc(100vh - var(--header)); padding: 0 3.5rem 8rem; }
 .career-hint { margin: 2rem 0 0 3rem; font-size: 1.25rem; font-weight: 500; color: #667085; }
 .career-notice { margin-top: 1.5rem; font-size: 1.0833rem; color: #b42318; }
 .career-wait { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.6667rem; min-height: 34rem; font-size: 1.25rem; color: var(--gray); }
@@ -72,11 +72,12 @@ body:has(.career) .header { position: sticky; top: 0; z-index: 50; }
 .cp-toggle svg { width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.32s var(--fold); }
 .cp.shut .cp-toggle svg { transform: rotate(180deg); }
 
-/* ---------- 교과 로드맵 ---------- */
-.course-map { margin-top: 2.75rem; animation: career-late 0.28s ease-out; }
-.cr-head { display: flex; align-items: center; height: 2.5rem; margin-bottom: 1.5rem; }
-.cr-head h1 { display: flex; align-items: center; gap: 0.5833rem; font-size: 1.6667rem; line-height: 1; font-weight: 700; }
-.cr-head h1::before { content: ''; width: 0.5rem; height: 1.5833rem; background: var(--hs-blue); } /* 6×19px 직사각형 */
+/* ---------- 교과 로드맵·비교과 로드맵·추천 비교과가 함께 쓰는 틀 ---------- */
+.course-map { margin-top: 5rem; animation: career-late 0.28s ease-out; }
+.course-map + .course-map { margin-top: 8rem; }
+.cr-head { display: flex; align-items: center; height: 2.5rem; margin-bottom: 2rem; }
+.cr-head h2 { display: flex; align-items: center; gap: 0.5833rem; font-size: 1.6667rem; line-height: 1; font-weight: 700; }
+.cr-head h2::before { content: ''; width: 0.5rem; height: 1.5833rem; background: var(--hs-blue); } /* 6×19px 직사각형 */
 
 .cr-kinds-toggle { display: flex; align-items: center; gap: 1.1667rem; height: 2.5rem; margin-left: 1.5rem; padding: 0 1rem; border-radius: 0.6667rem; font-size: 1.0833rem; font-weight: 500; color: #4a5368; transition: background 0.15s; }
 .cr-kinds-toggle:hover, .cr-kinds-toggle.open { background: #f3f6fb; }
@@ -110,25 +111,52 @@ body:has(.career) .header { position: sticky; top: 0; z-index: 50; }
 /* 학년끼리 묶고(간격 12px), 학년 사이는 넓히고(32px) 가운데에 구분선을 둔다. 구분선은 과목 줄 높이에만 있다 */
 .cr-box { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2.6667rem; padding: 1.8333rem calc(2.3333rem - 1px) 2.3333rem; border: 1px solid var(--line); border-radius: 1.2083rem; background: #fff; }
 .cr-year { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
-.cr-year + .cr-year::before { content: ''; position: absolute; left: -1.3333rem; top: 3rem; bottom: 0; width: 1px; background: var(--line); }
-.cr-year h2 { height: 3rem; padding-left: 0.0833rem; font-size: 1.3333rem; line-height: 1.6667rem; font-weight: 700; }
-.cr-year h2 img { width: 2.5rem; height: 1.1667rem; margin-left: 0.5833rem; vertical-align: -0.2083rem; } /* 현학기 딱지 30×14px */
-.cr-year ul { display: grid; gap: 0.5833rem; list-style: none; }
-.cr-year li { display: flex; align-items: center; height: 3.4167rem; padding: 0 calc(1.0833rem - 1px); border: 1px solid transparent; border-radius: 0.5rem; font-size: 1.0833rem; line-height: 1.3; font-weight: 500; transition: opacity 0.15s, background 0.15s, color 0.15s; }
-.cr-year li span { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; text-wrap: balance; }
+.cr-year + .cr-year::before, .cr-area + .cr-area::before { content: ''; position: absolute; left: -1.3333rem; top: 3rem; bottom: 0; width: 1px; background: var(--line); }
+.cr-box h3 { height: 3rem; padding-left: 0.0833rem; font-size: 1.3333rem; line-height: 1.6667rem; font-weight: 700; }
+.cr-box h3 img { width: 2.5rem; height: 1.1667rem; margin-left: 0.5833rem; vertical-align: -0.2083rem; } /* 현학기 딱지 30×14px */
+.cr-box ul { display: grid; gap: 0.5833rem; list-style: none; }
+.cr-box li { display: flex; align-items: center; height: 3.4167rem; padding: 0 calc(1.0833rem - 1px); border: 1px solid transparent; border-radius: 0.5rem; font-size: 1.0833rem; line-height: 1.3; font-weight: 500; transition: opacity 0.15s, background 0.15s, color 0.15s; }
+.cr-box li span { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; text-wrap: balance; }
 .cr-year .done { background: #e9eef8; color: var(--hs-blue); }
 .cr-year .todo { border-color: #b3c2e4; background: #fff; }
 .cr-year .extra { background: #f2f3f5; }
 .cr-box.focusing li { opacity: 0.35; }
 .cr-box.focusing li.hit { opacity: 1; border-color: transparent; background: var(--k-hit, color-mix(in srgb, var(--k) 12%, #fff)); color: color-mix(in srgb, var(--k) 82%, #000); font-weight: 600; }
 
-/* 과목 설명: 위치는 CourseRoadmap.jsx의 CourseTip이 정한다 */
+/* 비교과: 모두 흰 바탕에 연한 회색 테두리. 칸 전체가 설명·링크 영역이라 안쪽 여백은 a·div가 갖는다 */
+.cr-box .program { padding: 0; border-color: #dde1e7; background: #fff; }
+.program > * { flex: 1; display: flex; align-items: center; justify-content: space-between; gap: 0.6667rem; min-width: 0; height: 100%; padding: 0 calc(1.0833rem - 1px); border-radius: 0.5rem; color: inherit; text-decoration: none; }
+.program em { flex: none; font-style: normal; color: #8a95aa; }
+.program.hit em { color: inherit; }
+.cr-box a:hover { background: #f3f6fb; }
+.cr-area { position: relative; min-width: 0; }
+.cr-area ul { grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); column-gap: 1rem; }
+.cr-area h3 { display: flex; justify-content: space-between; }
+.cr-area h3 span { font-size: 1.0833rem; font-weight: 500; color: #64748b; }
+.cr-none, .cr-note { font-size: 1.0833rem; color: #667085; }
+.cr-note { grid-column: 1 / -1; }
+.cr-empty { display: flex; align-items: center; justify-content: center; min-height: 12rem; font-size: 1.1667rem; color: #667085; }
+.cr-empty button { padding: 0.6667rem 1.1667rem; border-radius: 0.6667rem; background: var(--hs-blue); color: #fff; font-weight: 700; }
+.cr-empty button:hover { background: var(--hs-dark-blue); }
+/* 유형별 색 (상상로드 비교과 유형과 같은 색) */
+.k-study { --k: #0f5be8; }
+.k-major { --k: #6b4fe8; }
+.k-career { --k: #0b8a5a; }
+.k-counsel { --k: #b86e00; }
+.k-etc { --k: #5b6375; }
+:is(.k-study, .k-major, .k-career, .k-counsel, .k-etc) { --k-ink: var(--k); --k-line: color-mix(in srgb, var(--k) 40%, #fff); }
+
+/* 과목·비교과 설명: 위치는 sectionParts.jsx의 TipBox가 정한다 */
 .cr-tip { position: fixed; z-index: 120; width: max-content; max-width: 27rem; padding: 1.1667rem 1.3333rem; border: 1px solid #e2e8f0; border-radius: 0.8333rem; background: #fff; box-shadow: 0 0.6667rem 2rem rgba(18, 26, 48, 0.12); pointer-events: none; animation: career-late 0.12s 0.15s both; }
 .cr-tip b { display: block; font-size: 1.1667rem; font-weight: 700; }
 .cr-tip small { display: block; margin-top: 0.3333rem; font-size: 1rem; color: #667085; }
 .cr-tip small .kind { font-weight: 600; color: var(--k-ink); } /* 이수구분 보기와 같은 색 */
 .cr-tip.long { max-width: 40rem; }
 .cr-tip p { margin-top: 0.6667rem; overflow-wrap: anywhere; font-size: 1.0833rem; line-height: 1.55; color: #4a5368; }
+.cr-tip dl { display: grid; grid-template-columns: auto 1fr; gap: 0.3333rem 0.8333rem; margin-top: 0.6667rem; font-size: 1rem; }
+.cr-tip dt { color: #8a95aa; }
+.cr-tip dd { color: #4a5368; font-variant-numeric: tabular-nums; }
+.cr-tip strong { display: block; margin-top: 0.6667rem; font-size: 1rem; font-weight: 600; color: var(--hs-blue); }
 
 @media (prefers-reduced-motion: reduce) {
   .cp, .cp *, .course-map, .cr-kinds, .cr-kinds-toggle svg, .career-wait, .cr-tip { animation: none; transition: none; }

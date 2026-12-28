@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { getFields, getJobSets, getRoadmap, getTracks, getTrackJobs, toFields } from '../roadmap/api.js'
+import { getExtracurricular } from '../roadmap/extracurricular/extracurricularApi.js'
 import { toTrackGroups } from '../roadmap/trackList.js'
 
 // 화면에 필요한 서버 자료를 이름으로 받아 두고 다시 쓴다.
-//   'fields' 분야·직업, 'tracks' 학부별 트랙, 'sets:직업이름' 추천 트랙 조합, 'jobs:세트' 추천 직업, 'road:세트:직업이름' 로드맵
+//   'fields' 분야·직업, 'tracks' 학부별 트랙, 'sets:직업이름' 추천 트랙 조합, 'jobs:세트' 추천 직업, 'road:세트:직업이름' 로드맵,
+//   'extra:직업이름' 이수한 비교과와 추천 비교과
 // 돌려주는 값: { res: { [이름]: { status, data, error, analyzing } }, load(이름) }. 실패한 자료는 load를 다시 부르면 다시 받는다
 export default function useResources() {
   const [res, setRes] = useState({})
@@ -41,6 +43,7 @@ const fetchers = {
   tracks: async () => toTrackGroups(await getTracks()),
   sets: (job, watch) => getJobSets(job, watch),
   jobs: async (set) => (await getTrackJobs(set)).jobs,
+  extra: (job) => getExtracurricular({ name: job }),
   road: async (key, _watch, load) => {
     const at = key.indexOf(':')
     const [set, job] = [key.slice(0, at), key.slice(at + 1)]
