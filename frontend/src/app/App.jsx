@@ -2,7 +2,8 @@ import { lazy, Suspense, useEffect, useState } from 'react'
 import { currentUser, logout } from '../features/auth/authService.js'
 import { AUTH_EXPIRED_EVENT } from '../shared/api/session.js'
 import Header from '../shared/components/Header.jsx'
-import StartPage, { replayIntro } from '../pages/StartPage.jsx'
+import LoginHomePage, { replayIntro } from '../pages/LoginHomePage.jsx'
+import MainHomePage from '../pages/MainHomePage.jsx'
 import StartFlow from '../features/roadmap/components/start/StartFlow.jsx'
 import LoginModal from '../features/auth/LoginModal.jsx'
 import { loadPlan } from '../features/roadmap/planStore.js'
@@ -137,9 +138,12 @@ export default function App() {
     setPage('start')
   }
 
+  // 첫 화면: 로그인 전에는 헤더 없는 로그인 화면, 로그인하면 새 메인페이지
+  const loginHome = page === 'start' && !user
+
   return (
     <>
-      <Header user={user} onLogin={() => setLoginOpen(true)} onLogout={handleLogout} onHome={handleHome} onRoadmap={handleRoadmap} onGuide={handleGuide} onSearch={() => openSearch()} onJobAnalysis={handleJobAnalysis} page={page} />
+      {!loginHome && <Header user={user} onLogin={() => setLoginOpen(true)} onLogout={handleLogout} onHome={handleHome} onRoadmap={handleRoadmap} onGuide={handleGuide} onSearch={() => openSearch()} onJobAnalysis={handleJobAnalysis} page={page} />}
       {page === 'jobAnalysis' ? (
         <Suspense fallback={null}>
           {user ? (
@@ -160,13 +164,13 @@ export default function App() {
         <RoadmapPage key={`${user?.studentId ?? 'guest'}-${roadKey}`} user={user} picked={picked} starting={starting} onNeedStart={() => setStarting(true)} />
       ) : (
         <>
-          {page === 'guide' ? <GuidePage onRoadmap={handleRoadmap} onSearch={() => openSearch()} onJobAnalysis={handleJobAnalysis} /> : <StartPage key={startKey} onStart={handleStart} onGuide={handleGuide} onJobAnalysis={handleJobAnalysis} onSearch={openSearch} />}
+          {page === 'guide' ? <GuidePage onRoadmap={handleRoadmap} onSearch={() => openSearch()} onJobAnalysis={handleJobAnalysis} /> : (user ? <MainHomePage key={startKey} user={user} onStart={handleStart} onGuide={handleGuide} onJobAnalysis={handleJobAnalysis} onSearch={openSearch} /> : <LoginHomePage key={startKey} onLogin={handleLogin} onGuide={handleGuide} />)}
           {page === 'guide' && <Footer onGuide={handleGuide} onSearch={() => openSearch()} page={page} />}
         </>
       )}
       {page === 'roadmap' && <RoadmapTour key={tour} force={tour > 0} />}
       {starting && <StartFlow onDone={finishStart} onClose={canClose && !loginOpen ? () => setStarting(false) : undefined} />}
-      {loginOpen && <LoginModal onLogin={handleLogin} onClose={() => setLoginOpen(false)} />}
+      {loginOpen && !loginHome && <LoginModal onLogin={handleLogin} onClose={() => setLoginOpen(false)} />}
     </>
   )
 }
