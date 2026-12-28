@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { currentUser, logout } from '../features/auth/authService.js'
 import { AUTH_EXPIRED_EVENT } from '../shared/api/session.js'
 import Header from '../shared/components/Header.jsx'
@@ -39,6 +39,7 @@ export default function App() {
       const next = view.page ?? 'start'
       setPageState(next)
       setLoginOpen(false) // 뒤로·앞으로 이동하면 떠 있던 로그인 창은 닫는다
+      pendingRef.current = null
       if (next !== 'roadmap') setStarting(false)
       sessionStorage.setItem('courseway.page', next)
     })
@@ -130,6 +131,22 @@ export default function App() {
     setUser(found)
     setStarting(false) // 저장된 로드맵이 있으면 바로 보여 준다. 없으면 상상로드가 다시 띄운다
     setLoginOpen(false)
+    // 사용법의 바로가기 버튼을 눌러 로그인했다면, 누른 버튼의 화면으로 바로 보낸다
+    const run = pendingRef.current
+    pendingRef.current = null
+    if (run) run()
+  }
+
+  // 사용법의 바로가기 버튼: 로그인했으면 바로 이동, 아니면 로그인 창을 띄우고 로그인하면 그 화면으로 이동
+  const pendingRef = useRef(null)
+  const needLogin = (run) => () => {
+    if (user) return run()
+    pendingRef.current = run
+    setLoginOpen(true)
+  }
+  const closeLogin = () => {
+    pendingRef.current = null
+    setLoginOpen(false)
   }
 
   function handleLogout() {
@@ -164,13 +181,13 @@ export default function App() {
         <RoadmapPage key={`${user?.studentId ?? 'guest'}-${roadKey}`} user={user} picked={picked} starting={starting} onNeedStart={() => setStarting(true)} />
       ) : (
         <>
-          {page === 'guide' ? <GuidePage onRoadmap={handleRoadmap} onSearch={() => openSearch()} onJobAnalysis={handleJobAnalysis} /> : (user ? <MainHomePage key={startKey} user={user} onStart={handleStart} onGuide={handleGuide} onJobAnalysis={handleJobAnalysis} onSearch={openSearch} /> : <LoginHomePage key={startKey} onLogin={handleLogin} onGuide={handleGuide} />)}
+          {page === 'guide' ? <GuidePage user={user} onLogin={() => setLoginOpen(true)} onRoadmap={needLogin(handleRoadmap)} onSearch={needLogin(() => openSearch())} onJobAnalysis={needLogin(() => setPage('jobAnalysis'))} /> : (user ? <MainHomePage key={startKey} user={user} onStart={handleStart} onGuide={handleGuide} onJobAnalysis={handleJobAnalysis} onSearch={openSearch} /> : <LoginHomePage key={startKey} onLogin={handleLogin} onGuide={handleGuide} />)}
           {page === 'guide' && <Footer onGuide={handleGuide} onSearch={() => openSearch()} page={page} />}
         </>
       )}
       {page === 'roadmap' && <RoadmapTour key={tour} force={tour > 0} />}
       {starting && <StartFlow onDone={finishStart} onClose={canClose && !loginOpen ? () => setStarting(false) : undefined} />}
-      {loginOpen && !loginHome && <LoginModal onLogin={handleLogin} onClose={() => setLoginOpen(false)} />}
+      {loginOpen && !loginHome && <LoginModal onLogin={handleLogin} onClose={closeLogin} />}
     </>
   )
 }

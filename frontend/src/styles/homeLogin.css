@@ -8,7 +8,7 @@
   justify-content: center;
   gap: 6.875rem;
   overflow: hidden;
-  background: var(--bg);
+  background: #fff;
 }
 .hl .walker { width: 23rem; }
 .hl-main { display: flex; flex-direction: column; align-items: flex-start; }
