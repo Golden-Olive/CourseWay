@@ -1,6 +1,7 @@
 import { SITE } from '../config/site.js'
+import NavGroup from './NavGroup.jsx'
 
-export default function Header({ user, onLogin, onLogout, onHome, onRoadmap, onGuide, onSearch, onJobAnalysis, page }) {
+export default function Header({ user, onLogin, onLogout, onHome, onCareerMake, onCareerList, onRoadmap, onGuide, onSearch, onJobAnalysis, page }) {
   return (
     <header className="header">
       <div className="brand">
@@ -8,14 +9,22 @@ export default function Header({ user, onLogin, onLogout, onHome, onRoadmap, onG
           <img src="/logo-full.png" alt={SITE.name} />
         </button>
         <nav className="main-nav" aria-label="메뉴">
-          <button className={page === 'search' ? 'on' : ''} onClick={onSearch}>
-            검색
-          </button>
+          <NavGroup
+            label={SITE.career}
+            onClick={onCareerMake}
+            items={[
+              { label: '만들기', on: page === 'careerMake', onClick: onCareerMake },
+              { label: '보기', on: page === 'careerList', onClick: onCareerList },
+            ]}
+          />
           <button className={page === 'roadmap' ? 'on' : ''} onClick={onRoadmap}>
             {SITE.feature}
           </button>
           <button className={page === 'jobAnalysis' ? 'on' : ''} onClick={onJobAnalysis}>
-            직무분석
+            역량 분석
+          </button>
+          <button className={page === 'search' ? 'on' : ''} onClick={onSearch}>
+            검색
           </button>
           <button className={page === 'guide' ? 'on' : ''} onClick={onGuide}>
             사용법

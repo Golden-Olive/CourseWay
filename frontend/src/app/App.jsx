@@ -6,11 +6,14 @@ import StartPage, { replayIntro } from '../pages/StartPage.jsx'
 import StartFlow from '../features/roadmap/components/start/StartFlow.jsx'
 import LoginModal from '../features/auth/LoginModal.jsx'
 import { loadPlan } from '../features/roadmap/planStore.js'
+import { clearView } from '../features/career/careerStore.js'
 import { initNav, onNav, pushNav } from './navHistory.js'
 import RoadmapPage from '../pages/RoadmapPage.jsx'
+import CareerRoadmapPage from '../pages/CareerRoadmapPage.jsx'
 import GuidePage from '../pages/GuidePage.jsx'
 import RoadmapTour from '../features/tutorial/RoadmapTour.jsx'
 import Footer from '../shared/components/Footer.jsx'
+import { HEADER_HIDDEN_PAGES } from '../shared/config/site.js'
 import SearchPage from '../pages/SearchPage.jsx'
 import { SAMPLE_CONVERSATIONS } from '../features/search/searchService.js'
 
@@ -22,7 +25,7 @@ export default function App() {
   // 새로고침해도 보던 화면(상상로드/사용법)이 유지되도록 sessionStorage에 기억한다 (로그인 여부와 무관)
   const [page, setPageState] = useState(() => {
     const saved = sessionStorage.getItem('courseway.page')
-    return ['roadmap', 'guide', 'search', 'jobAnalysis'].includes(saved) ? saved : 'start'
+    return ['roadmap', 'careerMake', 'careerList', 'guide', 'search', 'jobAnalysis'].includes(saved) ? saved : 'start'
   })
   const setPage = (next) => {
     setPageState(next)
@@ -133,13 +136,14 @@ export default function App() {
 
   function handleLogout() {
     logout()
+    clearView() // 진로로드맵에서 고르던 것이 다음에 로그인한 사람에게 이어지지 않게 한다
     setUser(null)
     setPage('start')
   }
 
   return (
     <>
-      <Header user={user} onLogin={() => setLoginOpen(true)} onLogout={handleLogout} onHome={handleHome} onRoadmap={handleRoadmap} onGuide={handleGuide} onSearch={() => openSearch()} onJobAnalysis={handleJobAnalysis} page={page} />
+      {!HEADER_HIDDEN_PAGES.includes(page) && <Header user={user} onLogin={() => setLoginOpen(true)} onLogout={handleLogout} onHome={handleHome} onRoadmap={handleRoadmap} onCareerMake={() => setPage('careerMake')} onCareerList={() => setPage('careerList')} onGuide={handleGuide} onSearch={() => openSearch()} onJobAnalysis={handleJobAnalysis} page={page} />}
       {page === 'jobAnalysis' ? (
         <Suspense fallback={null}>
           {user ? (
@@ -158,6 +162,8 @@ export default function App() {
         <SearchPage key={search.key} user={user} seed={search.seed} conversations={conversations} setConversations={setConversations} onRoadmap={openRoadmapFor} />
       ) : page === 'roadmap' ? (
         <RoadmapPage key={`${user?.studentId ?? 'guest'}-${roadKey}`} user={user} picked={picked} starting={starting} onNeedStart={() => setStarting(true)} />
+      ) : page === 'careerMake' || page === 'careerList' ? (
+        <CareerRoadmapPage key={user?.studentId ?? 'guest'} user={user} view={page === 'careerList' ? 'list' : 'make'} onView={(view) => setPage(view === 'list' ? 'careerList' : 'careerMake')} />
       ) : (
         <>
           {page === 'guide' ? <GuidePage onRoadmap={handleRoadmap} onSearch={() => openSearch()} onJobAnalysis={handleJobAnalysis} /> : <StartPage key={startKey} onStart={handleStart} onGuide={handleGuide} onJobAnalysis={handleJobAnalysis} onSearch={openSearch} />}
