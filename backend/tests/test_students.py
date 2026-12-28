@@ -6,11 +6,13 @@
 import json
 import tempfile
 import unittest
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest import mock
 
 from fastapi.testclient import TestClient
 
+from app.auth.tokens import create_access_token
 from app.main import app
 from app.repositories.student_repository import JsonStudentRepository
 from app.server.api.deps import get_account_repository, get_student_repository
@@ -194,6 +196,22 @@ class LoginApiTest(StudentTestBase):
 
     def test_me_without_token_401(self):
         self.assertEqual(self.client.get("/students/me").status_code, 401)
+
+    def test_refresh_token(self):
+        path = "/students/token/refresh"
+        old = create_access_token("2471001", now=datetime.now(timezone.utc) - timedelta(minutes=30))
+        res = self.client.post(path, headers={"Authorization": f"Bearer {old}"})
+        self.assertEqual(res.status_code, 200)
+        body = res.json()
+        self.assertEqual((set(body), body["expiresIn"]), ({"accessToken", "tokenType", "expiresIn"}, 7200))
+        self.assertNotEqual(body["accessToken"], old)
+        me = self.client.get("/students/me", headers={"Authorization": f"Bearer {body['accessToken']}"})
+        self.assertEqual(me.json()["studentId"], "2471001")
+
+        expired = create_access_token("2471001", now=datetime.now(timezone.utc) - timedelta(minutes=121))
+        for headers in ({}, {"Authorization": "Bearer x.y.z"}, {"Authorization": f"Bearer {expired}"},
+                        auth_header("9999999")):                     # 없음, 위조, 만료, 지워진 계정
+            self.assertEqual(self.client.post(path, headers=headers).status_code, 401)
 
     def test_department_student_has_no_tracks(self):
         body = self._login("2471002").json()

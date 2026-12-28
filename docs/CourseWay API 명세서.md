@@ -16,8 +16,8 @@
 | 422  | 필수 값 빠짐 (FastAPI 기본 검증 오류)                                                                                       |
 | 503  | 서버 준비 불가 (DB 접속 정보·OpenAI 키·그래프 파일·`JWT_SECRET`이 없음). 서버는 켜지고 해당 API만 503                      |
 
-- **로그인이 필요한 API**(`GET /students/me`, `POST /students/courses`, `POST /students/job-analysis`, `POST /roadmap`)는 `POST /students/login`이 준 토큰을 헤더 `Authorization: Bearer <accessToken>`로 보낸다. 본문의 `studentId`는 토큰의 학번과 같아야 한다
-- 그 밖의 API(`/sangsang/*`, `GET /roadmap`, `/fields`, `/search` 등)는 토큰 없이 쓴다
+- **로그인이 필요한 API**(`GET /students/me`, `POST /students/courses`, `POST /students/token/refresh`, `POST /students/job-analysis`, `POST /roadmap`, `/students/me/roadmaps`)는 `POST /students/login`이 준 토큰을 헤더 `Authorization: Bearer <accessToken>`로 보낸다. 본문의 `studentId`는 토큰의 학번과 같아야 한다
+- 그 밖의 API(`/sangsang/*`, `GET /roadmap`, `/fields`, `/search` 등)는 토큰 없이 쓴다. `GET /sangsang/roadmap`은 토큰이 있으면 그 학생의 로드맵으로 기록한다 (틀리거나 만료된 토큰이면 401)
 
 - 분석 상태 `status`: `ready`(끝남) / `processing`(분석 중) / `failed`(실패, 다시 요청하면 다시 시도) / `not_started`
 - 직업 분석은 직업마다 한 번만 한다. 미리 해 두면(`python -m app.data_pipeline --warm`) 202 없이 바로 온다
@@ -40,6 +40,10 @@
 | 비교과                  | `GET /extracurricular?job=`            | 직업공통능력 영역 + 영역별 비교과 추천    |
 | 학생                    | `POST /students/login`                 | 로그인 (토큰 발급)                        |
 | 학생                    | `GET /students/me`                     | 로그인한 학생 정보                        |
+| 학생                    | `GET /students/me/roadmaps`            | 내가 연 로드맵 목록                       |
+| 학생                    | `POST /students/token/refresh`         | 토큰 재발급                               |
+| 학생                    | `GET /students/me/roadmaps/{hash}/courses` | 로드맵에서 고른 과목 조회             |
+| 학생                    | `PUT /students/me/roadmaps/{hash}/courses` | 로드맵에서 고른 과목 저장             |
 | 학생                    | `POST /students/courses`               | 들은 과목 (학기별)                        |
 | 학생                    | `POST /students/job-analysis`          | 직무 분석 (역량·기업)                     |
 | 검색                    | `POST /search`                         | 질문 → 답변 + 카드                        |
@@ -185,7 +189,9 @@
     }
   ],
   "cached": false,
-  "stored": true
+  "stored": true,
+  "roadmap_hash": "64자 해시",
+  "selected_courses": ["V020038"]
 }
 ```
 
@@ -194,6 +200,8 @@
 - 과목 `description`: 과목 설명 (`input/courses.json`, 예전 `/roadmap`과 같은 출처, 파일이 없으면 빈 글자)
 - 과목 `duties`: 이 과목과 연결된 직무 (이 직업의 직무 `selected: true`가 먼저, 그다음 `relevance` 높은 순). 분석된 직무와 이어진 적 없는 과목(교양·트랙 전선 등)은 빈 배열
 - `stored: false`: 만들기만 하고 저장하지 못함 (세트를 DB에 붙이지 못한 경우)
+- `roadmap_hash`, `selected_courses`: 로그인한 학생의 기록. 손님이거나 기록하지 못했으면 둘 다 `null`. `selected_courses`가 `null`이면 과목을 고친 적 없음(전체 선택)
+- 로드맵은 (직업, 세트)마다 1개만 저장하고 모든 학생이 같이 쓴다. 누가 열었는지와 고른 과목만 학생별로 저장한다 (DB `user_roadmaps`)
 
 ## 로드맵 API(예전) (`/roadmap`)
 
@@ -355,13 +363,45 @@
 | `GET /students/me`                                      | 토큰 | 200 학생 정보          | 토큰 없음·만료 401                            |
 | `POST /students/courses` 본문 `{"studentId"}`           | 토큰 | 200 들은 과목 (학기순) | 토큰 없음 401, 남의 학번 403, 없는 학생 404   |
 | `POST /students/job-analysis` 본문 `{"studentId"}`      | 토큰 | 200 역량·기업 분석     | 토큰 없음 401, 남의 학번 403, 데이터 없음 404 |
+| `GET /students/me/roadmaps`                             | 토큰 | 200 내 로드맵 (최근순) | 토큰 없음·만료 401                            |
+| `POST /students/token/refresh`                          | 토큰 | 200 새 토큰            | 토큰 없음·만료, 지워진 계정 401               |
+| `GET /students/me/roadmaps/{hash}/courses`              | 토큰 | 200 고른 과목          | 토큰 없음 401, 내 기록에 없는 해시 404, 형식 오류 422 |
+| `PUT /students/me/roadmaps/{hash}/courses` 본문 `{"courses"}` | 토큰 | 204 (본문 없음) | 토큰 없음 401, 내 기록에 없는 해시 404, 형식 오류 422 |
 
 - 학번은 주소에 넣지 않고 본문으로 보낸다 (문자열만, 숫자·빈 문자열은 422)
 - 데이터: DB `users`, `user_*` 표 (`python -m app.user_import`로 `input/students_fake.json`, `input/job_analysis_fake.json`을 적재)
 - 가상 학생의 초기 비밀번호는 `test1234` (DB에는 해시로만 저장)
 - 아이디가 없는 경우와 비밀번호가 틀린 경우는 같은 401 메시지로 응답한다
-- 토큰은 JWT(HS256), 기본 120분 유효 (`JWT_EXPIRE_MINUTES`). 만료되면 다시 로그인한다 (갱신 토큰 없음)
+- 토큰은 JWT(HS256), 기본 1440분(하루) 유효 (`JWT_EXPIRE_MINUTES`). 만료되면 다시 로그인한다 (별도 갱신 토큰 없음)
+- 만료 전에 `POST /students/token/refresh`를 부르면 `{"accessToken", "tokenType", "expiresIn"}`으로 새 토큰을 준다. 이전 토큰도 자기 만료 시각까지는 유효하다
+- 프론트는 화면을 조작하는 동안 30분마다 재발급받고, `expiresIn`만큼 조작이 없으면 로그아웃시킨다. 창을 닫아도 로그아웃된다 (`sessionStorage`)
 - 토큰에는 학번만 들어 있다 (`sub`). 프론트는 로그인 응답을 `sessionStorage`에 저장하고, 401을 받으면 로그아웃시킨다
+
+응답 예시: `GET /students/me/roadmaps`
+
+```json
+[
+  {
+    "hash": "64자 해시",
+    "job": "SW 개발자",
+    "set": "V021,V022",
+    "selectedCourses": null,
+    "createdAt": "2026-12-28T03:00:00Z",
+    "lastOpenedAt": "2026-12-28T05:00:00Z"
+  }
+]
+```
+
+- 로그인하고 `GET /sangsang/roadmap`을 받으면 자동으로 기록된다. 같은 직업·세트를 다시 열면 `lastOpenedAt`만 바뀐다
+- `hash`: 직업 코드 + 정렬한 트랙 코드의 SHA-256. 학생이 달라도 같은 로드맵이면 같은 값이다
+- `GET …/courses`는 고른 과목을 이름·학점과 함께 저장한 순서로 준다. `courses`가 `null`이면 고친 적 없음(전체 선택). 과목 표에 없는 학수번호는 `name`, `credits`가 `null`이다
+
+  ```json
+  { "hash": "64자 해시", "job": "SW 개발자", "set": "V021,V022",
+    "courses": [{ "code": "V020038", "name": "기업연계 SW캡스톤디자인", "credits": 3 }] }
+  ```
+
+- `PUT …/courses`의 `courses`: 고른 과목의 학수번호 배열(최대 200개). `null`이면 전체 선택으로 되돌리고, 빈 배열이면 전부 해제한 것이다
 
 응답 예시: `POST /students/login` (`GET /students/me`는 `accessToken`, `tokenType`, `expiresIn`을 뺀 같은 모양)
 

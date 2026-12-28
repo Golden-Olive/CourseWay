@@ -13,6 +13,7 @@
 - 세트(set)는 트랙 코드를 쉼표로 이어서 보냄 (예: V021,V022 / 학과는 하나: Y050). 순서는 상관없음
 - 모든 계산은 상상로드 서비스(app/roadmap/service.py)가 함 → 테스트 화면(tests/combo_viewer.py)과 같은 결과
 """
+import logging
 import re
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query
@@ -23,12 +24,16 @@ from app.repositories.roadmap_repository import RoadmapRepository
 from app.roadmap.service import JobAnalysisFailed, SangsangRoadService
 from ...services.build_service import RoadmapBuildService
 from app.repositories.course_catalog import CourseCatalog
-from ..deps import get_build_service, get_course_catalog_or_none, get_repository, get_sangsang_service
+from app.repositories.user_roadmap_repository import UserRoadmap, UserRoadmapRepository
+from ..deps import (get_build_service, get_course_catalog_or_none, get_optional_student_id, get_repository,
+                    get_sangsang_service, get_user_roadmap_repository_or_none)
 from ..schemas.roadmap import BuildStatusResponse
 from ..schemas.sangsang import (CourseDutyOut, EvidenceOut, JobMatchOut, JobSetsResponse, DutyOut, RoadmapCourseOut,
                                 RoadmapSemesterOut, SetRoadmapResponse, TrackJobsResponse, TrackOptionOut, TrackRef,
                                 TrackSetOut, TracksResponse)
 from .roadmap import STATUS_DETAIL
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/sangsang", tags=["sangsang"])
 ANALYZING = {202: {"model": BuildStatusResponse, "description": "직업 분석 중 (status로 확인 후 다시 요청)"}}
@@ -103,6 +108,17 @@ def _course_duties(repo: RoadmapRepository, job, course_codes: list[str]) -> dic
     for duties in out.values():
         duties.sort(key=lambda d: (not d.selected, -d.relevance))
     return out
+
+
+def _record_open(mine: UserRoadmapRepository | None, student_id: str | None, job, codes: list[str]) -> UserRoadmap | None:
+    """로그인한 학생이 이 로드맵을 열었다고 기록 (손님은 안 함). 기록에 실패해도 로드맵은 보여 줌"""
+    if student_id is None or mine is None:
+        return None
+    try:
+        return mine.record_open(student_id, job.id, codes)
+    except Exception:                      # 예: user_roadmaps 표가 아직 없음 (학번은 로그에 남기지 않음)
+        logger.exception("유저별 로드맵 기록 실패: 직업 %s, 세트 %s", job.id, _set_value(codes))
+        return None
 
 
 def _ratio(score: float, top: float) -> float:
@@ -201,6 +217,7 @@ def get_track_jobs(
 #   GET /sangsang/roadmap?job=SW 개발자&set=V021,V022
 #   - 직업 분석이 안 됐으면 뒤에서 분석 시작 + 202
 #   - 저장돼 있으면 바로, 없으면 1~7단계로 만들고 저장 (수십 초 걸릴 수 있음)
+#   - 로그인했으면 이 학생의 로드맵으로 기록하고(user_roadmaps) 전에 고른 과목도 같이 줌, 토큰이 틀리면 401
 # ======================================================================
 @router.get("/roadmap", response_model=SetRoadmapResponse, responses=ANALYZING)
 def get_set_roadmap(
@@ -211,6 +228,8 @@ def get_set_roadmap(
     repo: RoadmapRepository = Depends(get_repository),
     builds: RoadmapBuildService = Depends(get_build_service),
     catalog: CourseCatalog | None = Depends(get_course_catalog_or_none),
+    student_id: str | None = Depends(get_optional_student_id),
+    mine: UserRoadmapRepository | None = Depends(get_user_roadmap_repository_or_none),
 ):
     codes = _check_set(service, set)
     job_obj = _job(service, job)
@@ -228,6 +247,7 @@ def get_set_roadmap(
         return RoadmapCourseOut(**c, description=catalog.description(c["code"]) if catalog else "",
                                 duties=duties.get(c["code"], []))
 
+    record = _record_open(mine, student_id, job_obj, codes) if roadmap.stored else None
     return SetRoadmapResponse(
         job=job_obj.name, set=_set_value(codes),
         tracks=[TrackRef(code=c, name=n) for c, n in zip(codes, roadmap.track_names)],
@@ -236,4 +256,5 @@ def get_set_roadmap(
                                       courses=[course_out(c) for c in s["courses"]])
                    for s in roadmap.semesters],
         cached=cached, stored=roadmap.stored,
+        roadmap_hash=record.hash if record else None, selected_courses=record.selected_courses if record else None,
     )

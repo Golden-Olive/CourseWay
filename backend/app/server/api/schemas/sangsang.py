@@ -115,3 +115,6 @@ class SetRoadmapResponse(BaseModel):
     semesters: list[RoadmapSemesterOut]   # 8학기 전부 (빈 학기는 courses가 빈 목록)
     cached: bool                          # 저장돼 있던 것을 그대로 줌 (False면 이번 요청에서 만듦)
     stored: bool                          # 저장했는지 (세트를 DB에 붙이지 못하면 만들기만 하고 False)
+    # 로그인한 학생의 기록 (user_roadmaps). 손님이거나 기록하지 못했으면 둘 다 null
+    roadmap_hash: str | None = None              # PUT /students/me/roadmaps/{hash}/courses에 씀
+    selected_courses: list[str] | None = None    # 고른 과목의 학수번호, 고친 적 없으면 null (전체 선택)
