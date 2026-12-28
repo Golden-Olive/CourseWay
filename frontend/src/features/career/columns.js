@@ -39,7 +39,10 @@ function listColumn([, by, jobId], res, saved, n = jobId ? 3 : by ? 2 : 1) {
   const list = mine.filter((s) => s.jobId === jobId)
   return {
     head: '트랙 조합', w: 520, last: true, bars: true, fill: list.filter((s) => s.score === undefined).map(scoreSource),
-    rows: list.map((s) => ({ id: s.set, label: setName(s.tracks), tracks: s.tracks, score: s.score ?? findScore(s, res) })),
+    // 적합도가 높은 순. 같으면 최근에 고른 것이 앞에 온다
+    rows: list
+      .map((s) => ({ id: s.set, label: setName(s.tracks), tracks: s.tracks, score: s.score ?? findScore(s, res) }))
+      .sort((x, y) => (y.score ?? -1) - (x.score ?? -1)),
   }
 }
 

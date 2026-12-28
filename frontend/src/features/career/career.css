@@ -112,6 +112,7 @@ body:has(.career) .header { position: sticky; top: 0; z-index: 50; }
 .cr-year { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
 .cr-year + .cr-year::before { content: ''; position: absolute; left: -1.3333rem; top: 3rem; bottom: 0; width: 1px; background: var(--line); }
 .cr-year h2 { height: 3rem; padding-left: 0.0833rem; font-size: 1.3333rem; line-height: 1.6667rem; font-weight: 700; }
+.cr-year h2 img { width: 2.5rem; height: 1.1667rem; margin-left: 0.5833rem; vertical-align: -0.2083rem; } /* 현학기 딱지 30×14px */
 .cr-year ul { display: grid; gap: 0.5833rem; list-style: none; }
 .cr-year li { display: flex; align-items: center; height: 3.4167rem; padding: 0 calc(1.0833rem - 1px); border: 1px solid transparent; border-radius: 0.5rem; font-size: 1.0833rem; line-height: 1.3; font-weight: 500; transition: opacity 0.15s, background 0.15s, color 0.15s; }
 .cr-year li span { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; text-wrap: balance; }

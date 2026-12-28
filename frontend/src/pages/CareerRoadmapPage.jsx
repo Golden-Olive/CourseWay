@@ -14,6 +14,7 @@ const pathId = (path) => path.join('>')
 //   view: 'make'(만들기) | 'list'(보기). 선택창 첫 단과 헤더 메뉴가 같은 값을 쓴다. onView(view): 화면 바꾸기
 export default function CareerRoadmapPage({ user, view, onView }) {
   const studentId = user?.studentId ?? null
+  const current = user && !user.finishedAll ? `${user.grade ?? 1}-${user.semester ?? 1}` : null
   const { res, load } = useResources()
   const [saved, setSaved] = useState(() => loadRoadmaps(studentId))
   const [saveFailed, setSaveFailed] = useState(false)
@@ -146,7 +147,7 @@ export default function CareerRoadmapPage({ user, view, onView }) {
               {[saveFailed && '로드맵을 저장하지 못했어요. 보기에는 나오지 않을 수 있어요.', recordsFailed && '이수 과목을 불러오지 못해 추천 과목만 보여 드려요.'].filter(Boolean).join(' ')}
             </p>
           )}
-          <CourseRoadmap key={roadName} data={road.data} tracks={selection.tracks} records={records} />
+          <CourseRoadmap key={roadName} data={road.data} tracks={selection.tracks} records={records} current={current} />
         </>
       ) : (
         <div className="career-wait late">

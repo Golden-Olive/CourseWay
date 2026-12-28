@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { hasKind, kindFilters, kindLabels, toCoursePlan } from './coursePlan.js'
+import currentBadge from './currentSemester.svg'
 
 const LEGEND = [
   ['done', '추천 · 이수'],
@@ -12,7 +13,8 @@ const NO_BREAK_HYPHEN = '\u2060-\u2060' // 'K-pop'이 붙임표에서 줄이 나
 
 // 교과 로드맵: 큰 상자 하나에 8개 학기를 한 줄로 놓고, 학년 사이에만 구분선을 둔다
 //   data: 서버 응답 { road, jobSets }, tracks: 고른 순서의 트랙, records: 수강 기록(비로그인이면 빈 배열)
-export default function CourseRoadmap({ data, tracks, records }) {
+//   current: 현재 학기 '3-1'. 비로그인이거나 모두 이수했으면 null
+export default function CourseRoadmap({ data, tracks, records, current }) {
   const semesters = useMemo(() => toCoursePlan(data, tracks, records), [data, tracks, records])
   const filters = kindFilters(tracks)
   const [open, setOpen] = useState(false) // 이수구분 목록을 펼쳤는가
@@ -79,7 +81,10 @@ export default function CourseRoadmap({ data, tracks, records }) {
           <div key={y} className="cr-year">
             {semesters.slice(y, y + 2).map((s) => (
               <section key={s.label} aria-label={`${s.label} 학기`}>
-                <h2>{s.label}</h2>
+                <h2>
+                  {s.label}
+                  {s.label === current && <img src={currentBadge} alt="현학기" />}
+                </h2>
                 <ul>
                   {s.courses.map((c, i) => (
                     <li
