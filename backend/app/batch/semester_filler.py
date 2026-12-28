@@ -1,7 +1,7 @@
 """빈 학기 채우기 (학기 배치가 끝난 뒤, 학점이 적은 학기를 웹 검색 + LLM으로 채움)
 
 언제: 로드맵을 만들 때 7단계로 한 번 (ComboRoadmapBuilder → fill_report, 요청 때 실시간)
-어떤 학기: 학점이 LOW_CREDITS(9) 미만인 학기 (0학점 포함), 학점이 적은 학기부터
+어떤 학기: 학점이 LOW_CREDITS(8) 미만인 학기 (0학점 포함), 학점이 적은 학기부터
 얼마나: 학기마다 TARGET_CREDITS(18)까지, 한 학기 최대 21학점, 로드맵 전체 MAX_TOTAL(130)학점을 넘지 않게
 LLM에게 넘기는 정보: 직업, 한성대학교, 직업의 직무, CRAG로 뽑힌 직업 관련 과목, 웹 검색 결과
 고를 목록: 한성대 전체 과목 중 (추천 트랙 제한 없음)
@@ -28,7 +28,7 @@ from .roadmap_planner import SEMESTER_NAMES, can_take
 
 logger = logging.getLogger(__name__)
 
-LOW_CREDITS = 9            # 이 학점 미만인 학기를 채움
+LOW_CREDITS = 8            # 이 학점 미만인 학기를 채움
 TARGET_CREDITS = 18        # 학기마다 이 학점까지 채움
 MAX_CREDITS = 21           # 한 학기 최대 학점
 MAX_TOTAL = 130            # 로드맵 전체 최대 학점 (졸업 학점)

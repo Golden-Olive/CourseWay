@@ -28,6 +28,7 @@ from app.batch.combo_roadmap import ComboRoadmapBuilder
 from app.batch.config import BATCH_CONFIG, RetrievalMode
 from app.batch.duty_finder import CRAGDutyFinder, FallbackDutyFinder, GraphDutyFinder, RequiredUnitDutyFinder
 from app.batch.duty_linker import DutyLinker, GraphEvidenceCollector
+from app.batch.duty_supplement import load_supplementer
 from app.batch.interfaces import DutyFinder
 from app.batch.job_builder import JobRoadmapBuilder
 from app.batch.job_explainer import TrackJobExplainer
@@ -37,7 +38,7 @@ from app.batch.roadmap_planner import RoadmapPlanner
 from app.batch.semester_filler import SemesterFiller
 from app.batch.track_combos import TrackComboFinder
 from app.batch.track_job_flow import TrackJobRecommender
-from app.batch.track_jobs import TrackJobFinder
+from app.batch.track_jobs import ComboJobFinder
 from app.batch.track_recommender import TrackRecommender
 
 from .service import SangsangRoadService
@@ -56,13 +57,14 @@ def build_duty_finder(
     direct = GraphDutyFinder(graph)
     by_units = RequiredUnitDutyFinder(graph)
     if mode is RetrievalMode.CRAG:
-        return CRAGDutyFinder(
+        crag = CRAGDutyFinder(
             retriever=direct,
             evaluator=LLMRelevanceEvaluator(llm),
             corrector=by_units,
             upper=config.upper,
             lower=config.lower,
         )
+        return FallbackDutyFinder(crag, direct, by_units)      # AI가 전부 버려 0개면 그래프의 NCS 매핑 그대로
     return FallbackDutyFinder(direct, by_units)
 
 
@@ -84,7 +86,8 @@ def build_duty_linker(
         collector = GraphEvidenceCollector(GraphRetriever(graph, top_k=config.graph_top_k))
     return DutyLinker(
         collector=collector,
-        extractor=LLMLinkExtractor(llm=llm, graph=graph, min_relevance=config.lower),
+        extractor=LLMLinkExtractor(llm=llm, graph=graph, min_relevance=config.lower,
+                                   supplementer=load_supplementer(llm)),
     )
 
 
@@ -163,9 +166,9 @@ def build_combo_roadmap_builder(
 
 
 # ======================================================================
-# 트랙 선택 → 직업 추천 조립: 트랙 세트 → 직업 (그래프) + 추천 이유 (LLM) → 저장
+# 트랙 선택 → 직업 추천 조립: 트랙 세트 → 직업 (직업 선택 쪽과 같은 조합) + 추천 이유 (LLM) → 저장
 #   - 직업 분석·조합 로드맵과 같은 저장소·조합 저장소를 써야 함 (같은 job_track_matches 행을 반씩 씀)
-#   - DB에 있는 직업만 추천 (repo.list_jobs)
+#   - DB에 있는 직업만 추천 (repo.list_jobs), 직업 화면에서 뜨는 조합은 트랙 화면에서도 고를 수 있음
 # ======================================================================
 def build_track_job_recommender(
     repo: RoadmapRepository,
@@ -176,9 +179,10 @@ def build_track_job_recommender(
     base_data: BaseDataWriter | None = None,
 ) -> TrackJobRecommender:
     catalog = load_track_catalog()
-    finder = TrackJobFinder(catalog, graph or get_graph(), known_jobs={j.id for j in repo.list_jobs()})
+    store = combo_store or default_combo_store(repo, catalog)
+    finder = ComboJobFinder(catalog, repo, store, TrackComboFinder(catalog, graph or get_graph()))
     return TrackJobRecommender(catalog, finder, TrackJobExplainer(llm or OpenAILLM(model=config.llm_model)),
-                               combo_store or default_combo_store(repo, catalog), base_data)
+                               store, base_data)
 
 
 # ======================================================================
