@@ -4,6 +4,7 @@
 - 저장소가 배치를 import하지 않도록 데이터 구조는 domain에 둠
 - 조합 키(key): 트랙 코드를 정렬해서 + 로 이음 (예: "T01+T05") → 같은 조합이면 순서와 상관없이 같은 키
 """
+import hashlib
 from dataclasses import dataclass, field
 
 SEMESTER_NAMES = ["1-1", "1-2", "2-1", "2-2", "3-1", "3-2", "4-1", "4-2"]
@@ -11,6 +12,12 @@ SEMESTER_NAMES = ["1-1", "1-2", "2-1", "2-2", "3-1", "3-2", "4-1", "4-2"]
 
 def combo_key(track_codes) -> str:
     return "+".join(sorted(track_codes))
+
+
+def roadmap_hash(job_id: str, track_codes) -> str:
+    """(직업, 트랙 세트) 로드맵의 해시 (SHA-256, 16진수 64자). 트랙 순서와 상관없이 같은 값
+    - 직업 코드와 트랙 코드로만 만듦 (DB 번호·순위는 다시 분석하면 바뀔 수 있음)"""
+    return hashlib.sha256(f"{job_id}|{combo_key(track_codes)}".encode("utf-8")).hexdigest()
 
 
 # ======================================================================

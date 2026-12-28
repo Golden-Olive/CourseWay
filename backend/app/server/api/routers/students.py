@@ -7,6 +7,9 @@ POST /students/login : 본문 {"studentId": "2471256", "password": "..."}
 
 GET /students/me : 헤더 Authorization: Bearer <accessToken> → 로그인한 학생 정보 (로그인 응답에서 토큰만 뺀 모양)
 
+POST /students/token/refresh : 헤더 Authorization: Bearer <accessToken> → 새 토큰 (유효 시간이 처음부터 다시 시작)
+  - 만료되기 전의 토큰으로만 받을 수 있음 (만료·위조·지워진 계정은 401). 이전 토큰도 자기 만료 시각까지는 유효함
+
 POST /students/courses : 헤더 Authorization: Bearer <accessToken>, 본문 {"studentId": "2471256"}
   - 학번이 주소(URL)에 드러나지 않게 본문으로 받음 (학번은 로그에도 남기지 않음)
   - 토큰 없음·만료 401, 본문 학번이 토큰의 학번과 다르면 403 (본인 것만 조회)
@@ -22,7 +25,7 @@ from app.repositories.user_account_repository import UserAccountRepository
 from ..deps import ensure_own, get_account_repository, get_current_student_id, get_student_repository
 from ..schemas.students import (
     CourseOut, LoginRequest, LoginResponse, SemesterOut,
-    StudentCoursesRequest, StudentCoursesResponse, StudentProfileOut, TracksOut,
+    StudentCoursesRequest, StudentCoursesResponse, StudentProfileOut, TokenOut, TracksOut,
 )
 
 router = APIRouter(prefix="/students", tags=["students"])
@@ -87,11 +90,29 @@ def login(body: LoginRequest, repo: StudentRepository = Depends(get_student_repo
 # ======================================================================
 @router.get("/me", response_model=StudentProfileOut)
 def me(current_id: str = Depends(get_current_student_id), repo: StudentRepository = Depends(get_student_repository)):
+    return _profile(_logged_in(current_id, repo))
+
+
+# ======================================================================
+# 토큰 재발급 (프론트가 쓰는 동안 30분마다 부름)
+#   POST /students/token/refresh   헤더: Authorization: Bearer <accessToken>
+# ======================================================================
+@router.post("/token/refresh", response_model=TokenOut)
+def refresh_token(current_id: str = Depends(get_current_student_id),
+                  repo: StudentRepository = Depends(get_student_repository)):
+    student = _logged_in(current_id, repo)
+    try:
+        return TokenOut(accessToken=create_access_token(student.id), expiresIn=check_config() * 60)
+    except AuthConfigError as e:
+        raise HTTPException(status_code=503, detail=str(e))
+
+
+def _logged_in(current_id: str, repo: StudentRepository) -> Student:
     student = repo.get_student(current_id)
     if student is None:                                # 토큰은 맞지만 계정이 지워짐
         raise HTTPException(status_code=401, detail="로그인이 만료되었거나 올바르지 않습니다",
                             headers={"WWW-Authenticate": "Bearer"})
-    return _profile(student)
+    return student
 
 
 def _profile(student: Student) -> StudentProfileOut:

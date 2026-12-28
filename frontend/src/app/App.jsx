@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { currentUser, logout } from '../features/auth/authService.js'
+import { keepSession } from '../features/auth/sessionKeeper.js'
 import { AUTH_EXPIRED_EVENT } from '../shared/api/session.js'
 import Header from '../shared/components/Header.jsx'
 import StartPage, { replayIntro } from '../pages/StartPage.jsx'
@@ -72,6 +73,11 @@ export default function App() {
     window.addEventListener(AUTH_EXPIRED_EVENT, onExpired)
     return () => window.removeEventListener(AUTH_EXPIRED_EVENT, onExpired)
   }, [])
+
+  // 로그인한 동안: 쓰고 있으면 토큰을 새로 받고, 오래 조작이 없으면 위의 만료 처리로 로그아웃한다
+  useEffect(() => {
+    if (user) return keepSession()
+  }, [user?.studentId]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // 직무분석은 로그인해야 볼 수 있다. 화면은 넘어가고(내용은 흐리게 가림) 그 위에 로그인 창을 띄운다
   function handleJobAnalysis() {
