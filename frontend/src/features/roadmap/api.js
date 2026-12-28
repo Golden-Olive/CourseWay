@@ -13,7 +13,7 @@ import { FIELD_STYLES } from './fieldStyles.js'
 //   GET /sangsang/track/jobs?set=           → { set, tracks, jobs:[{ rank, job, code, score, reason, evidence }] }
 //   GET /sangsang/roadmap?job=&set=         → { job, set, tracks, total_credits, semesters:[{ semester, credits, courses:[{ code, name, credit, reason }] }] }
 // ----------------------------------------------------------------------
-const AI_TIMEOUT = 60_000 // 처음 고른 세트는 추천 이유를 AI로 쓴다
+const AI_TIMEOUT = 300_000 // 처음 고른 세트는 추천 이유를 AI로 쓴다
 const START_TIMEOUT = 30_000 // 서버를 켠 뒤 첫 상상로드 요청은 서버가 그래프를 읽고 서비스를 준비하느라 오래 걸릴 수 있다
 const BUILD_TIMEOUT = 300_000 // 처음 여는 (직업, 세트)는 로드맵을 만들어 저장한다(수십 초)
 const POLL_MS = 3000
