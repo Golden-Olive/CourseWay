@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { toAreas, toProgramPlan, typeFilters } from './programs.js'
-import { KindFilter, SectionHead, TipBox, useTip } from './sectionParts.jsx'
+import { KindFilter, SectionHead, TipBox, useDraw, useTip } from './sectionParts.jsx'
 import currentBadge from './currentSemester.svg'
 
 // 비교과 로드맵: 들은 비교과를 학기마다 놓는다. 틀은 교과 로드맵과 같다(1행 8열, 학년 사이 구분선)
@@ -36,9 +36,10 @@ export function ProgramRoadmap({ state, current, guest, onRetry }) {
 
 // 추천 비교과: 분야(직업공통능력)마다 칼럼 하나. 누르면 신청 페이지가 새 탭으로 열린다
 export function ProgramPicks({ state, onRetry }) {
-  const areas = useMemo(() => toAreas(state?.data ?? {}), [state?.data])
+  const areas = toAreas(state?.data ?? {}) // 화면을 다시 그릴 때마다 지금 시각으로 마감을 가린다
+  const message = !areas.length ? '이 직업에 추천할 비교과가 아직 없어요' : areas.some((a) => a.programs.length) ? null : '지금 신청할 수 있는 추천 비교과가 없어요'
   return (
-    <ProgramSection id="pp-title" title="추천 비교과" programs={areas.flatMap((a) => a.programs)} state={state} message={areas.length ? null : '이 직업에 추천할 비교과가 아직 없어요'} columns={areas.length} onRetry={onRetry}>
+    <ProgramSection id="pp-title" title="추천 비교과" programs={areas.flatMap((a) => a.programs)} state={state} message={message} columns={areas.length} onRetry={onRetry}>
       {(cell) =>
         areas.map((a) => (
           <section key={a.id} className="cr-area" aria-label={a.name}>
@@ -46,7 +47,7 @@ export function ProgramPicks({ state, onRetry }) {
               {a.name}
               <span>{a.programs.length}개</span>
             </h3>
-            {a.programs.length ? <ul>{a.programs.map((p, i) => cell(p, i, true))}</ul> : <p className="cr-none">추천을 모두 이수했어요</p>}
+            {a.programs.length ? <ul>{a.programs.map((p, i) => cell(p, i, true))}</ul> : <p className="cr-none">지금 신청할 수 있는 비교과가 없어요</p>}
           </section>
         ))
       }
@@ -58,6 +59,7 @@ export function ProgramPicks({ state, onRetry }) {
 function ProgramSection({ id, title, programs, state, message, columns, onRetry, children }) {
   const [focus, setFocus] = useState(null)
   const [tip, tipProps] = useTip()
+  const root = useDraw()
   const ready = state?.status === 'ready' && !message
 
   const cell = (p, i, pick) => {
@@ -83,7 +85,7 @@ function ProgramSection({ id, title, programs, state, message, columns, onRetry,
   }
 
   return (
-    <section className="course-map" aria-labelledby={id}>
+    <section ref={root} className="course-map" aria-labelledby={id}>
       <SectionHead id={id} title={title} filter={ready && <KindFilter label="비교과 유형" items={typeFilters(programs)} focus={focus} onFocus={setFocus} />} />
       {ready ? (
         <div className={`cr-box${focus ? ' focusing' : ''}`} style={columns && { gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
@@ -130,7 +132,14 @@ function ProgramTip({ program: p, at }) {
           )}
         </dl>
       )}
-      {p.url && <strong>누르면 신청 페이지가 열려요</strong>}
+      {p.url && (
+        <strong>
+          신청하러 가기
+          <svg viewBox="0 0 8 8" aria-hidden="true">
+            <path d="M1 7l6-6M2.2 1H7v4.8" />
+          </svg>
+        </strong>
+      )}
     </TipBox>
   )
 }

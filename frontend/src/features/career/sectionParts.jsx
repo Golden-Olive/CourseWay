@@ -2,6 +2,42 @@ import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from
 
 // 교과 로드맵·비교과 로드맵·추천 비교과가 함께 쓰는 조각: 제목 줄, 구분 보기, 마우스를 올리면 뜨는 설명
 
+const DRAWN = '.cr-head, .cr-box, .cr-year, .cr-area, .cr-box h3, .cr-box li'
+
+// 스크롤해서 화면에 들어온 것부터 왼쪽 위에서 오른쪽 아래로 차례로 그린다. 한 번 그린 것은 다시 숨기지 않는다
+//   section에 ref로 붙인다. 보였다는 표시는 data-seen이고 움직임은 career.css에 있다
+export function useDraw() {
+  const root = useRef(null)
+  const seer = useRef(null)
+  useEffect(() => {
+    const watched = new WeakSet()
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const shown = entries.filter((e) => e.isIntersecting)
+        const top = Math.min(...shown.map((e) => e.boundingClientRect.top))
+        for (const { target, boundingClientRect: r } of shown) {
+          target.style.setProperty('--draw', `${Math.round((r.left / window.innerWidth) * 260 + Math.min(r.top - top, window.innerHeight) * 0.45)}ms`)
+          target.dataset.seen = ''
+          observer.unobserve(target)
+        }
+      },
+      { rootMargin: '100000px 0px -6% 0px' }, // 위로 지나간 것은 이미 본 것으로 치고, 아래에서는 조금 들어온 뒤에 그린다
+    )
+    seer.current = { observer, watched }
+    return () => observer.disconnect()
+  }, [])
+  // 자료가 늦게 와서 새로 생긴 칸도 지켜본다
+  useEffect(() => {
+    const { observer, watched } = seer.current
+    root.current.querySelectorAll(DRAWN).forEach((el) => {
+      if (watched.has(el)) return
+      watched.add(el)
+      observer.observe(el)
+    })
+  })
+  return root
+}
+
 // 제목 줄. filter: '이수구분 보기' 같은 KindFilter, children: 오른쪽 끝에 둘 것(범례)
 export function SectionHead({ id, title, filter, children }) {
   return (

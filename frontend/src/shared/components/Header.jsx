@@ -21,7 +21,7 @@ export default function Header({ user, onLogin, onLogout, onHome, onCareerMake, 
             {SITE.feature}
           </button>
           <button className={page === 'jobAnalysis' ? 'on' : ''} onClick={onJobAnalysis}>
-            역량 분석
+            역량분석
           </button>
           <button className={page === 'search' ? 'on' : ''} onClick={onSearch}>
             검색

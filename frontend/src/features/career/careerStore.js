@@ -1,6 +1,6 @@
 // 진로로드맵 저장소. 로드맵 하나는 직업 + 트랙 조합(set)으로 구분하고, 같은 조합을 다시 고르면 기존 항목을 갱신한다.
-//   지금은 브라우저에 저장한다(로그인: localStorage에 학번별로, 비로그인: 탭을 닫을 때까지만).
-//   서버 저장 API가 생기면 loadRoadmaps·saveRoadmap만 바꾸면 된다.
+//   비로그인: 이 목록이 보기에 그대로 나온다(탭을 닫을 때까지만).
+//   로그인: 보기 목록은 서버 기록(myRoadmaps.js)이고, 여기에는 서버가 주지 않는 by·적합도·트랙 순서를 학번별로 기억한다(localStorage).
 //   항목: { by: 'job' | 'track'(어느 길로 만들었는지), jobId, job, set, tracks: [{ code, name }], score: 적합도(0~10) }
 const listKey = (studentId) => `courseway.career.${studentId ?? 'guest'}`
 const storageOf = (studentId) => (studentId ? localStorage : sessionStorage)
@@ -19,10 +19,11 @@ export function loadRoadmaps(studentId) {
   return Array.isArray(list) ? list : []
 }
 
+export const putFirst = (list, item) => [item, ...list.filter((r) => r.jobId !== item.jobId || r.set !== item.set)]
+
 // 저장하고 바뀐 목록을 돌려준다(최근에 고른 것이 앞). 저장 공간이 막혀 있으면 오류를 던진다
 export function saveRoadmap(studentId, item) {
-  const rest = loadRoadmaps(studentId).filter((r) => r.jobId !== item.jobId || r.set !== item.set)
-  const list = [item, ...rest]
+  const list = putFirst(loadRoadmaps(studentId), item)
   storageOf(studentId).setItem(listKey(studentId), JSON.stringify(list))
   return list
 }

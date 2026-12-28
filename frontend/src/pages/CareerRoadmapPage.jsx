@@ -1,14 +1,18 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { ANALYSIS_FAILED, getStudentCourses, toRecords } from '../features/roadmap/api.js'
 import Loading from '../features/roadmap/components/start/Loading.jsx'
 import CareerPicker from '../features/career/CareerPicker.jsx'
 import CourseRoadmap from '../features/career/CourseRoadmap.jsx'
 import { ProgramPicks, ProgramRoadmap } from '../features/career/ProgramSections.jsx'
 import { columnsOf, selectionOf } from '../features/career/columns.js'
-import { loadRoadmaps, loadView, saveRoadmap, saveView } from '../features/career/careerStore.js'
+import { loadRoadmaps, loadView, putFirst, saveRoadmap, saveView } from '../features/career/careerStore.js'
+import { itemKey, mergeItems } from '../features/career/myRoadmaps.js'
+import useMyCourses from '../features/career/useMyCourses.js'
 import useResources from '../features/career/useResources.js'
 
 const NO_RECORDS = []
+const WAIT_MS = 300 // 기다리는 그림이 나타나는 때(career.css의 .career-wait.late)와 같게
+const FOLD_MS = 450 // 선택창이 접히고 펼쳐지는 시간(career.css의 320ms)보다 조금 길게
 const pathId = (path) => path.join('>')
 
 // 진로로드맵 화면 (상상로드와 별개): 위쪽 선택창에서 직업 + 트랙 조합을 고르면 아래에 교과 로드맵, 비교과 로드맵, 추천 비교과가 차례로 나온다
@@ -17,7 +21,11 @@ export default function CareerRoadmapPage({ user, view, onView }) {
   const studentId = user?.studentId ?? null
   const current = user && !user.finishedAll ? `${user.grade ?? 1}-${user.semester ?? 1}` : null
   const { res, load } = useResources()
-  const [saved, setSaved] = useState(() => loadRoadmaps(studentId))
+  const [made, setMade] = useState(() => loadRoadmaps(studentId)) // 이 브라우저에서 만든 로드맵
+  const [opened, setOpened] = useState(() => new Set()) // 이번에 열어 서버에 기록된 로드맵(itemKey)
+  // 보기에 나올 목록. 로그인했으면 서버 기록, 아니면 이 브라우저의 것
+  const mine = res.mine?.status === 'ready' ? res.mine.data : null
+  const saved = useMemo(() => (studentId ? { need: 'mine', list: mine ? mergeItems(mine, made, opened) : [] } : { list: made }), [studentId, mine, made, opened])
   const [saveFailed, setSaveFailed] = useState(false)
   const [initial] = useState(() => {
     const last = loadView()
@@ -89,6 +97,21 @@ export default function CareerRoadmapPage({ user, view, onView }) {
     if (!done) setShut(false)
   }, [done])
 
+  // 다 고른 뒤 아래로 스크롤하면 선택창을 접어 로드맵이 보이게 한다. 다시 펼쳐도 또 내리면 접힌다
+  const unfolded = done && !shut
+  useEffect(() => {
+    if (!unfolded) return
+    const start = performance.now()
+    let top = window.scrollY
+    const onScroll = () => {
+      // 펼쳐지는 동안 브라우저가 스크롤 위치를 맞추는 것은 사용자의 스크롤로 보지 않는다
+      if (performance.now() - start < FOLD_MS || window.scrollY < top) top = window.scrollY
+      else if (window.scrollY > top + 8) setShut(true)
+    }
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [unfolded])
+
   const labelLine = labels.join('\n')
   useEffect(() => {
     labelsRef.current = labelLine.split('\n')
@@ -101,13 +124,22 @@ export default function CareerRoadmapPage({ user, view, onView }) {
   useEffect(() => {
     if (!toSave) return
     try {
-      setSaved(saveRoadmap(studentId, toSave))
+      setMade(saveRoadmap(studentId, toSave))
       setSaveFailed(false)
     } catch (e) {
       console.info('[저장] 로드맵을 저장하지 못함:', e.message)
-      setSaveFailed(true)
+      setMade((list) => putFirst(list, toSave))
+      setSaveFailed(!studentId) // 로그인했으면 서버에 기록되므로 보기에는 나온다
     }
   }, [saveId, studentId]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // 로그인했으면 서버가 로드맵을 줄 때 이 학생의 기록으로 남기고 hash를 함께 준다
+  const hash = (studentId && road?.status === 'ready' && road.data.road.roadmap_hash) || null
+  const openedKey = hash && itemKey(selection)
+  useEffect(() => {
+    if (openedKey) setOpened((old) => new Set(old).add(openedKey))
+  }, [openedKey])
+  const myCourses = useMyCourses(hash)
 
   // 로그인한 학생의 수강 기록. null이면 받는 중
   const [records, setRecords] = useState(studentId ? null : NO_RECORDS)
@@ -128,6 +160,24 @@ export default function CareerRoadmapPage({ user, view, onView }) {
     }
   }, [studentId])
 
+  const notices = [
+    saveFailed && '로드맵을 저장하지 못했어요. 보기에는 나오지 않을 수 있어요.',
+    studentId && road?.status === 'ready' && !hash && '로드맵을 내 기록에 남기지 못했어요. 보기에는 나오지 않을 수 있어요.',
+    recordsFailed && '이수 과목을 불러오지 못해 추천 과목만 보여 드려요.',
+    myCourses?.status === 'failed' && '고른 과목을 불러오지 못해 추천 과목을 모두 보여 드려요.',
+    myCourses?.saveFailed && '고른 과목을 저장하지 못해 되돌렸어요. 다시 눌러 주세요.',
+  ].filter(Boolean)
+
+  // 로드맵을 만드는 동안에는 선택창을 접어 그림이 화면 가운데에 보이게 한다. 저장된 로드맵은 바로 오므로 접지 않는다
+  const failed = road?.status === 'failed'
+  const ready = road?.status === 'ready' && !!records
+  const waiting = done && !failed && !ready
+  useEffect(() => {
+    if (!waiting) return
+    const timer = setTimeout(() => setShut(true), WAIT_MS)
+    return () => clearTimeout(timer)
+  }, [waiting, roadName])
+
   return (
     <main className="career">
       <div className="cp-dock">
@@ -135,21 +185,21 @@ export default function CareerRoadmapPage({ user, view, onView }) {
       </div>
       {!done ? (
         <p className="career-hint">{hintOf(cols.at(-1), path)}</p>
-      ) : road?.status === 'failed' ? (
+      ) : failed ? (
         <div className="career-wait" role="alert">
           <p>{road.error.status === ANALYSIS_FAILED ? '이 직업을 분석하지 못했어요.' : '로드맵을 불러오지 못했어요. 서버가 켜져 있는지 확인해 주세요.'}</p>
           <button type="button" onClick={() => load(roadName).catch(() => {})}>
             다시 시도하기
           </button>
         </div>
-      ) : road?.status === 'ready' && records ? (
+      ) : ready ? (
         <>
-          {(saveFailed || recordsFailed) && (
+          {notices.length > 0 && (
             <p className="career-notice" role="alert">
-              {[saveFailed && '로드맵을 저장하지 못했어요. 보기에는 나오지 않을 수 있어요.', recordsFailed && '이수 과목을 불러오지 못해 추천 과목만 보여 드려요.'].filter(Boolean).join(' ')}
+              {notices.join(' ')}
             </p>
           )}
-          <CourseRoadmap key={roadName} data={road.data} tracks={selection.tracks} records={records} current={current} />
+          <CourseRoadmap key={roadName} data={road.data} tracks={selection.tracks} records={records} current={current} picked={myCourses} />
           <ProgramRoadmap key={`road-${extraName}`} state={res[extraName]} current={current} guest={!studentId} onRetry={() => load(extraName).catch(() => {})} />
           <ProgramPicks key={`pick-${extraName}`} state={res[extraName]} onRetry={() => load(extraName).catch(() => {})} />
         </>

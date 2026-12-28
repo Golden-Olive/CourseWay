@@ -11,12 +11,33 @@ const ROW = 40
 const MAX_VISIBLE = 7
 const SHUT = 64
 const rem = (px) => `${px / 12}rem`
+// 접힐 때: 헤더 쪽으로 끌려갔다가 한 번 튕겨 자리 잡는다
+const stick = (el) => el.animate([{ transform: 'none' }, { transform: 'translateY(-0.5rem)', offset: 0.55 }, { transform: 'none' }], { duration: 350, easing: 'ease-out' })
+
+// 펼칠 때: 상자 아래쪽만 4px 더 내려갔다가 돌아온다. 더 내려간 만큼 여백을 줄여 아래 로드맵은 밀지 않는다
+function drop(el) {
+  const [from, to] = [`${el.offsetHeight}px`, el.style.height]
+  const frames = [
+    { height: from, marginBottom: 0, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+    { height: `calc(${to} + 0.3333rem)`, marginBottom: '-0.3333rem', offset: 0.65, easing: 'ease-in-out' },
+    { height: to, marginBottom: 0 },
+  ]
+  el.animate(frames, { duration: 370 })
+}
 
 // 단계형 선택창. 왼쪽 끝은 고정하고, 고를 때마다 오른쪽에 다음 단이 펼쳐진다. 다 고르면 한 줄로 접을 수 있다
 //   cols: 보여 줄 단(columns.js), path: 단마다 고른 값, labels: 고른 줄의 글자, done: 끝까지 골랐는가, shut: 접혀 있는가
 //   onPick(단 번호, 값): 고르기(고른 것을 다시 누르면 취소), onRetry(자료 이름): 실패한 자료 다시 받기
 export default function CareerPicker({ cols, res, path, labels, done, shut, onPick, onFold, onRetry, onMake }) {
   const box = useRef(null)
+  const panel = useRef(null)
+  const wasShut = useRef(shut)
+  useLayoutEffect(() => {
+    if (shut !== wasShut.current && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      ;(shut ? stick : drop)(panel.current)
+    }
+    wasShut.current = shut
+  }, [shut])
   const [lines, setLines] = useState([])
   const at = path.map((_, i) => cols.slice(0, i).reduce((x, c) => x + c.w + GAP, 0))
   const width = cols.reduce((x, c) => x + c.w + GAP, 0) - GAP + PAD * 2
@@ -45,8 +66,9 @@ export default function CareerPicker({ cols, res, path, labels, done, shut, onPi
   }, [draw])
 
   const start = keyStart(path)
+  // 접혀 있으면 상자 어디를 눌러도 펼친다. 안의 버튼을 눌러도 이 클릭으로 올라오므로 버튼에는 따로 달지 않는다
   return (
-    <section className={`cp${shut ? ' shut' : ''}`} aria-label="로드맵 선택창" style={{ width: full ? '100%' : rem(width), height: rem(shut ? SHUT : HEAD + rows * ROW) }}>
+    <section ref={panel} onClick={shut ? onFold : undefined} className={`cp${shut ? ' shut' : ''}`} aria-label="로드맵 선택창" style={{ width: full ? '100%' : rem(width), height: rem(shut ? SHUT : HEAD + rows * ROW) }}>
       <div className="cp-cols" ref={box} inert={shut ? '' : undefined}>
         <svg className="cp-lines" aria-hidden="true">
           {lines.slice(0, Math.max(0, path.length - 1)).map((d, i) => (
@@ -74,7 +96,7 @@ export default function CareerPicker({ cols, res, path, labels, done, shut, onPi
           {at.map((_, i) => (
             <span key={i} className={i < start ? '' : 'key'}>
               {i === start ? <i className="bar" /> : i > 0 && <Chevron />}
-              <button type="button" onClick={onFold} title="눌러서 선택 변경">
+              <button type="button" title="눌러서 선택 변경">
                 {labels[i]}
               </button>
             </span>
@@ -82,7 +104,7 @@ export default function CareerPicker({ cols, res, path, labels, done, shut, onPi
         </div>
       )}
       {done && (
-        <button type="button" className="cp-toggle" aria-expanded={!shut} onClick={onFold}>
+        <button type="button" className="cp-toggle" aria-expanded={!shut} onClick={shut ? undefined : onFold}>
           {shut ? '펼치기' : '접기'}
           <svg viewBox="0 0 12 12" aria-hidden="true">
             <path d="M2 8l4-4 4 4" />
@@ -133,7 +155,7 @@ function Column({ col, state, left, value, now, leaf, onPick, onScroll, onRetry,
   const reason = (picks.find((r) => r.id === peek) ?? picks.find((r) => r.id === value) ?? picks[0])?.reason
   const waiting = !!col.need && (!state || state.status === 'loading')
   return (
-    <div className={`cp-col${col.reasons ? ' reasons' : ''}${now ? ' now' : ''}${more ? ' more' : ''}`} style={{ left: rem(left), ...(col.last ? { right: 0 } : { width: rem(col.w) }) }}>
+    <div className={`cp-col${col.last ? ' last' : ''}${col.reasons ? ' reasons' : ''}${now ? ' now' : ''}${more ? ' more' : ''}`} style={{ left: rem(left), ...(col.last ? { right: 0 } : { width: rem(col.w) }) }}>
       <h2>
         {col.head}
         {size > 0 && (col.bars ? <span className="cp-score-head">적합도</span> : <span>{col.note}</span>)}

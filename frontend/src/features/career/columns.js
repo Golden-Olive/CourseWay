@@ -15,9 +15,10 @@ const BY = [
 ]
 const byScore = (x, y) => (y.score ?? -1) - (x.score ?? -1) // 적합도가 높은 순
 const allTracks = (groups) => groups.flatMap((g) => g.tracks)
+export const findJobByName = (fields, name) => fields.flatMap((f) => f.jobs).find((j) => j.name === name)
 const uniqBy = (list, key) => [...new Map(list.map((v) => [key(v), v])).values()]
 
-// res: { [자료 이름]: { status: 'loading' | 'ready' | 'failed', data } }, saved: 저장한 로드맵 목록
+// res: { [자료 이름]: { status: 'loading' | 'ready' | 'failed', data } }, saved: 보기에 나올 로드맵 { list, need: 목록을 받는 자료 이름(비로그인이면 없음) }
 // 더 고를 것이 없으면 null
 export function columnOf(path, res, saved) {
   const n = path.length
@@ -25,21 +26,21 @@ export function columnOf(path, res, saved) {
   return path[0] === 'list' ? listColumn(path, res, saved) : path[1] === 'track' ? trackColumn(path, res) : jobColumn(path, res)
 }
 
-function listColumn([, by, jobId], res, saved, n = jobId ? 3 : by ? 2 : 1) {
+function listColumn([, by, jobId], res, { list: saved, need }, n = jobId ? 3 : by ? 2 : 1) {
   if (n === 1) {
     // 개수는 저장한 로드맵 수가 아니라 직업 수. 한 직업에 트랙 조합이 여러 개여도 1개로 센다
     const jobsOf = (by) => new Set(saved.filter((s) => s.by === by).map((s) => s.jobId)).size
     const rows = saved.length ? BY.map((b) => ({ ...b, note: `${jobsOf(b.id)}개` })) : []
-    return { head: '구분', w: rows.length ? 200 : 320, rows, empty: '저장한 로드맵이 없어요', canMake: true }
+    return { head: '구분', w: rows.length ? 200 : 320, need, rows, empty: '저장한 로드맵이 없어요', canMake: true }
   }
   const mine = saved.filter((s) => s.by === by)
   if (n === 2) {
     const rows = uniqBy(mine, (s) => s.jobId).map((s) => ({ id: s.jobId, label: s.job, note: `${mine.filter((m) => m.jobId === s.jobId).length}개` }))
-    return { head: '직업', w: 392, rows, empty: '저장한 로드맵이 없어요' }
+    return { head: '직업', w: 392, need, rows, empty: '저장한 로드맵이 없어요' }
   }
   const list = mine.filter((s) => s.jobId === jobId)
   return {
-    head: '트랙 조합', w: 520, last: true, bars: true, fill: list.filter((s) => s.score === undefined).map(scoreSource),
+    head: '트랙 조합', w: 520, need, last: true, bars: true, fill: list.filter((s) => s.score === undefined).map(scoreSource),
     // 적합도가 높은 순. 같으면 최근에 고른 것이 앞에 온다
     rows: list
       .map((s) => ({ id: s.set, label: setName(s.tracks), tracks: s.tracks, score: s.score ?? findScore(s, res) }))
@@ -128,7 +129,7 @@ export function selectionOf(path, cols, res, saved) {
   const row = (i) => cols[i]?.rows.find((r) => r.id === path[i])
   const last = row(path.length - 1)
   if (!last || !cols[path.length - 1].last) return null
-  if (path[0] === 'list') return saved.find((s) => s.jobId === path[2] && s.set === last.id) ?? null
+  if (path[0] === 'list') return saved.list.find((s) => s.jobId === path[2] && s.set === last.id) ?? null
   if (path[1] === 'job') return { by: 'job', jobId: path[3], job: row(3).label, set: last.id, tracks: last.tracks, score: last.score }
   const tracks = pickedTracks(path, ready(res, 'tracks') ?? [])
   return tracks && { by: 'track', jobId: last.id, job: last.label, set: toSet(tracks), tracks: tracks.map(({ code, name }) => ({ code, name })), score: last.score }
