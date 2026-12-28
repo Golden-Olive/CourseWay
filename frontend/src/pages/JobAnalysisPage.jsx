@@ -70,7 +70,7 @@ export default function JobAnalysisPage({ user }) {
         <header className="ja-title-row">
           <img className="ja-title-bugi" src="/bugi-guide.png" alt="" />
           <div>
-            <h2 className="ja-title">{user ? `${user.name}의` : '나의'} 직무역량 분석</h2>
+            <h2 className="ja-title">{user ? `${user.name}의` : '나의'} 역량 분석</h2>
             <p className="ja-title-sub">내 역량과 기업이 원하는 역량을 비교해 봐요</p>
           </div>
           <SavePdfButton onClick={() => setSaving(true)} disabled={saving} label={saving ? '저장 중…' : undefined} />
