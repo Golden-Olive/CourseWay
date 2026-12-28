@@ -1,34 +1,35 @@
 # CourseWay
 지식그래프와 LLM으로 교과목 로드맵을 추천하고 NCS 직무역량과 연결해주는 진로 로드맵 서비스
 
-## 프론트엔드 실행 방법
-Node.js 18 이상이 필요하다.
+## 접속 방법
+`http://<서버IP>`
 
+비밀번호는 모두 `test1234`이다.
+
+| 학번 | 이름 | 상태 |
+| --- | --- | --- |
+| 2671042 | 김서연 | 1학년 1학기 수강 중 |
+| 2571318 | 박준호 | 3학년 1학기 |
+| 2471256 | 정민서 | 4학년 1학기 |
+| 2371097 | 최지우 | 졸업예정 |
+
+## 서버 설정 (Ubuntu)
+가상환경, `.env`, DB 적재는 [backend/README.md](backend/README.md)를 따른다. 아래는 서버에서 다르게 한 부분이다.
+
+### 백엔드 (`backend` 폴더)
 ```
-cd frontend
+uvicorn app.main:app --port 8000
+```
+
+### 프론트 (`frontend` 폴더)
+```
 npm install
-npm start
+npm r un build
+npm run preview -- --host 0.0.0.0 --port 5173
 ```
+`/api` 요청은 프론트가 서버 안의 8000으로 넘기므로 8000은 외부에 열지 않는다.
 
-브라우저에서 http://localhost:5173 을 연다.
-
-## 테스트 계정
-로그인은 백엔드(FastAPI, http://localhost:8000)가 켜져 있어야 한다. 프론트가 `POST /students/login`으로 학번과 비밀번호를 보내면 백엔드가 `backend/input/students_fake.json`의 가상 학생과 비교한다.
-
-비밀번호는 모두 `test1234`이다. (`students_fake.json`에는 비밀번호가 없고, `backend/app/helpers/config.py`의 `DEMO_STUDENT_PASSWORD` 하나를 같이 쓴다.)
-
-| 학번 | 이름 | 소속 | 상태 |
-| --- | --- | --- | --- |
-| 2671042 | 김서연 | AI응용학과 | 1학년 1학기 수강 중 |
-| 2571318 | 박준호 | 빅데이터트랙 · 시스템반도체트랙 | 2학년 2학기까지 이수 (지금 3학년 1학기) |
-| 2471256 | 정민서 | 전자트랙 · 기계시스템디자인트랙 | 3학년 2학기까지 이수 (지금 4학년 1학기) |
-| 2371097 | 최지우 | 웹공학트랙 · 모바일소프트웨어트랙 | 4학년 2학기까지 이수 (졸업예정) |
-
-로그인과 로드맵 저장은 데모용이다. 선택한 직업과 과목은 브라우저(`localStorage`)에 저장된다.
-
-## 선택한 직업·과목 초기화
-브라우저 개발자도구(F12) 콘솔에서 실행한다. 학번은 로그인한 계정으로 바꾼다.
-
+### 80번 포트 연결
 ```
-localStorage.removeItem('courseway.plan.2671042'); location.reload()
+sudo iptables -t nat -A PREROUTING -p tcp --dport 80 -j REDIRECT --to-port 5173
 ```
