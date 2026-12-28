@@ -103,7 +103,7 @@ python -m app.duty_import     # input/ncs_clpos_unit.csv + ncs_ksa_ability_attit
 
 ### 비교과 프로그램 적재 (`app/program_import`)
 
-`input/hsportal_programs_open.csv`로 `programs`(비교과 프로그램)와 `program_competencies`(프로그램별 핵심역량 점수)를 채운다. 다른 테이블과 연결되지 않아 DB를 만든 뒤 아무 때나 실행해도 된다.
+`input/hsportal_programs.csv`로 `programs`(비교과 프로그램)와 `program_competencies`(프로그램별 핵심역량 점수)를 채운다. 다른 테이블과 연결되지 않아 DB를 만든 뒤 아무 때나 실행해도 된다.
 
 ```bash
 python -m app.program_import

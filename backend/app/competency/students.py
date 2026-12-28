@@ -14,6 +14,8 @@ from sqlalchemy import text
 from sqlalchemy.engine import Engine
 
 from .models import DoneProgram, StudentPrograms
+from .repository import SUMMARY_LEN
+from .term import admission_year_of
 
 DEFAULT_GOAL = 800
 
@@ -29,10 +31,12 @@ class DbStudentPrograms:
     def get(self, student_id: str) -> StudentPrograms | None:
         """학번 → 이수 내역 (없는 학생이면 None, 이수한 게 없으면 빈 내역)"""
         with self._engine.connect() as conn:
-            if conn.execute(text("SELECT 1 FROM users WHERE login_id = :sid"), {"sid": student_id}).first() is None:
+            user = conn.execute(text("SELECT admission_year FROM users WHERE login_id = :sid"), {"sid": student_id}).first()
+            if user is None:
                 return None
             rows = conn.execute(text(
-                "SELECT p.program_id, p.name, p.points, p.period_end FROM user_programs p JOIN users u ON u.id = p.user_id "
+                "SELECT p.program_id, p.name, p.points, p.period_end, g.category, g.summary, g.detail_text, g.run_start, g.run_end "
+                "FROM user_programs p JOIN users u ON u.id = p.user_id LEFT JOIN programs g ON g.id = p.program_id "
                 "WHERE u.login_id = :sid AND p.completed ORDER BY p.sort_order"
             ), {"sid": student_id}).all()
         return StudentPrograms(
@@ -41,5 +45,8 @@ class DbStudentPrograms:
             done_count=len(rows),
             total=sum(int(r.points or 0) for r in rows),
             goal=DEFAULT_GOAL,
-            done=tuple(DoneProgram(r.program_id, r.name, int(r.points or 0), r.period_end) for r in rows),
+            admission_year=admission_year_of(user.admission_year, student_id),
+            done=tuple(DoneProgram(r.program_id, r.name, int(r.points or 0), r.period_end, r.category,
+                                   (r.summary or (r.detail_text or "")[:SUMMARY_LEN]).strip() or None if r.category is not None else None,
+                                   r.run_start, r.run_end) for r in rows),
         )

@@ -38,6 +38,7 @@ class ProgramRecord:
     period_start: date | None
     period_end: date | None
     completed: bool
+    program_id: int | None = None   # programs.id (JSON의 programId). 옛 형식(이름만)이면 None
 
 
 @dataclass(frozen=True)
