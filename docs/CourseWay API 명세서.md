@@ -319,12 +319,16 @@
 | `GET /extracurricular?job=인공지능 개발자` + `Authorization: Bearer <토큰>` | 200 + 그 학생의 이수 완료·취득 점수 | 토큰이 틀리거나 만료 401, 토큰의 학번이 DB에 없음 404 |
 
 - 직업에 필요한 직업공통능력 영역을 점수 높은 순으로 최대 3개, 영역마다 비교과를 최대 15개 (추천 점수 → 포인트 순)
+- 마감 처리된 프로그램(`programs.status_filter`가 `closed/end`)은 추천 후보에서 빠진다. 이수 내역(`donePrograms`)에는 마감된 프로그램도 나온다
+- 프로그램 `title`에는 학기가 `[2026-2학기] 제목`처럼 앞에 붙어 있다 (`input/hsportal_programs.csv`의 제목 그대로)
 - 미리 저장(`python -m app.competency.build`)을 안 했으면 처음 요청 때 AI로 계산하고 저장한다 (처음 한 번만 몇 초~수십 초)
 - 날짜는 한국 시간 `YYYY-MM-DDTHH:mm`, `type`은 프로그램 유형 (학습역량강화 등)
 - 로그인은 선택: 토큰이 있으면 그 학생, 없으면 손님. 학번은 주소로 받지 않는다 (프론트 `apiGet`이 토큰을 자동으로 붙임)
 - `total`: 이수 완료 프로그램 포인트 합 (DB `user_programs`, 손님이면 0), `goal`: 졸업 기준 800
 - `doneCount`: 이수 완료한 비교과 수. 추천 목록에 없는 것도 세서 `total`과 맞음 (손님이면 0). 목록 안의 `done`은 그중 화면에 나온 것 표시
-- `donePrograms`: 이수 완료한 비교과 목록 `[{id, title, point, end}]` (학생 기록 순서). `id`는 비교과 목록에 같은 이름이 없으면 `null`, `end`는 참여 종료일. 손님이면 빈 배열
+- `donePrograms`: 이수 완료한 비교과 목록 `[{id, title, point, end, type, summary, runStart, runEnd, term, studentTerm}]` (학생 기록 순서). `id`는 비교과 목록(`programs`)에 연결되지 않은 이수 내역이면 `null`, `point`는 학생이 받은 포인트, `end`는 참여 종료일(`YYYY-MM-DD`). 손님이면 빈 배열
+  - `term`(달력 학기, 예 `"2026-2"`)은 프로그램 제목 맨 앞의 `[YYYY-N학기]`에서 읽고, 접두가 없으면 `null`. `studentTerm`(`{year, semester, label}`, 예 `{"year": 2, "semester": 2, "label": "2학년 2학기"}`)은 그 학기가 이 학생의 몇 학년 몇 학기인지: `(접두 연도 − 입학연도) × 2 + N`번째 학기이고, 입학연도는 DB `users.admission_year`(없으면 학번 앞 두 자리). 입학 전이거나 4학년 2학기 이후, 손님이거나 `term`이 `null`이면 `null`. 휴학은 고려하지 않음. 추천 목록의 `programs[]`에도 같은 `term`, `studentTerm`이 있다
+  - `type`(유형), `summary`(요약, 비어 있으면 상세 내용 앞부분), `runStart`·`runEnd`(운영 기간, 한국 시간 `YYYY-MM-DDTHH:mm`)는 비교과 목록에 연결된 이수 내역에만 있고, 연결되지 않은 이수 내역은 모두 `null`
 
 응답 예시: `GET /extracurricular?job=인공지능 개발자` (로그인 토큰 있음)
 
@@ -334,7 +338,14 @@
   "total": 40,
   "goal": 800,
   "doneCount": 2,
-  "donePrograms": [{ "id": 14019, "title": "D-School", "point": 20, "end": "2026-06-21" }],
+  "donePrograms": [
+    { "id": 900009, "title": "[2025-1학기] 신입생 진로탐색 특강", "point": 20, "end": "2025-06-21",
+      "type": "진로·취업지원", "summary": "신입생을 위한 진로 탐색 특강", "runStart": "2025-03-02T09:00", "runEnd": "2025-06-21T18:00",
+      "term": "2025-1", "studentTerm": { "year": 1, "semester": 1, "label": "1학년 1학기" } },
+    { "id": 900014, "title": "[2025-2학기] IT 직무 멘토 특강", "point": 20, "end": "2025-12-21",
+      "type": "전공역량강화", "summary": "현직 IT 직무 멘토가 들려주는 직무 이야기", "runStart": "2025-09-01T09:00", "runEnd": "2025-12-21T18:00",
+      "term": "2025-2", "studentTerm": { "year": 1, "semester": 2, "label": "1학년 2학기" } }
+  ],
   "abilities": [
     {
       "id": "0007",
@@ -343,9 +354,10 @@
       "competency": "디지털활용능력",
       "reason": "이 능력이 필요한 이유",
       "programs": [
-        {"id": 14019, "title": "D-School", "point": 30, "done": false, "type": "학습역량강화", "summary": "요약",
+        {"id": 14019, "title": "[2026-2학기] D-School", "point": 30, "done": false, "type": "학습역량강화", "summary": "요약",
          "applyEnd": "2026-12-31T09:00", "runStart": "2026-08-31T09:00", "runEnd": "2026-12-31T09:00",
-         "url": "https://hsportal.hansung.ac.kr/ko/program/all/view/14019", "score": 0.855}
+         "url": "https://hsportal.hansung.ac.kr/ko/program/all/view/14019", "score": 0.855,
+         "term": "2026-2", "studentTerm": { "year": 2, "semester": 2, "label": "2학년 2학기" }}
       ]
     }
   ]
@@ -530,6 +542,7 @@
   - 화면이 카드를 받으면 `GET /sangsang/job/sets` → `GET /sangsang/roadmap`(1위 세트)로 실제로 만들어 저장하고, 다 되면 같은 질문을 다시 보낸다 (그때는 `roadmap`/`semester_courses` 카드)
 - 비교과 질문(`intent`: `extracurricular`)은 `program_list` 카드 `{ title, job?, groups: [{ label, programs: [{ id, title, type, point, url, applyEnd, score }] }] }`
   - 직업이 있으면 `GET /extracurricular`와 같은 계산 (직업공통능력 영역별 묶음, `label`은 "영역 · 하위능력"), 이수 내역은 반영하지 않음 (검색은 토큰을 받지 않음)
+  - 마감 처리된 프로그램(`closed/end`)은 어느 경우에도 나오지 않는다
   - 직업이 없거나 직업 목록에 없는 이름이면 묶음 하나 (`label` 빈 문자열): "신청·모집·마감"이면 신청 가능한 것 마감순, "포인트"면 포인트순, 그 밖에는 신청 가능한 것 포인트순
   - `applyEnd`는 한국 시간 `MM/DD`
 

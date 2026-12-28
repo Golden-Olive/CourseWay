@@ -55,6 +55,10 @@ class DoneProgram:
     title: str                             # 프로그램 이름 (학생 기록 원문)
     point: int                             # 받은 포인트
     end: date | None = None                # 참여 종료일
+    type: str | None = None                # 프로그램 유형 (programs.category, 연결 안 된 이수 내역이면 None)
+    summary: str | None = None             # 프로그램 요약 (없으면 상세 내용 앞부분)
+    run_start: datetime | None = None      # 운영 시작 (UTC, programs.run_start)
+    run_end: datetime | None = None        # 운영 종료 (UTC, programs.run_end)
 
 
 @dataclass(frozen=True)
@@ -65,3 +69,4 @@ class StudentPrograms:
     total: int                             # 이수한 프로그램 포인트 합
     goal: int                              # 졸업 기준 비교과 포인트
     done: tuple[DoneProgram, ...] = ()     # 이수한 프로그램 목록 (학생 기록 순서)
+    admission_year: int | None = None      # 입학연도 (users.admission_year, 없으면 학번 앞 두 자리). 학생 기준 학기 계산용
