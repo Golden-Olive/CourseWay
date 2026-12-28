@@ -300,6 +300,7 @@ button { background: none; border: 0; cursor: pointer; }
 html:has(.guide) { scroll-snap-type: y mandatory; scroll-padding-top: var(--header); }
 body:has(.guide) .header { position: sticky; top: 0; z-index: 50; }
 html:has(.guide) .footer { scroll-snap-align: end; }
+body:has(.guide) { background: #fff; } /* 사용법 배경은 흰색 */
 .guide { padding: 0 5rem; }
 .g-panel { min-height: calc(100vh - var(--header)); scroll-snap-align: start; scroll-snap-stop: always; display: flex; align-items: center; padding: 3rem 0; }
 .g-inner { width: 100%; }
@@ -308,26 +309,26 @@ html:has(.guide) .footer { scroll-snap-align: end; }
 
 .g-intro .g-inner { display: flex; align-items: center; justify-content: space-between; gap: 4rem; }
 .g-intro .statement { margin-top: 2.75rem; font-size: 2.5rem; font-weight: 700; letter-spacing: -0.01em; line-height: 1.4; }
-.g-intro .body { margin-top: 1.5rem; max-width: 57rem; font-size: 1.5rem; line-height: 1.8; color: var(--gray); }
+.g-intro .body { margin-top: 1.5rem; max-width: 57rem; font-size: 1.625rem; line-height: 1.8; color: var(--gray); }
 .g-intro h1 { margin-top: 0; display: flex; align-items: flex-end; gap: 1rem; line-height: 1; }
 .g-intro h1 img { height: 11rem; width: auto; }
 .g-intro h1 span { font-size: 7.5rem; font-weight: 800; letter-spacing: -0.02em; color: #0f2d6b; margin-bottom: 1.375rem; }
-.scroll-cue { display: inline-flex; align-items: center; gap: 0.75rem; margin-top: 3.5rem; font-size: 1.5rem; font-weight: 700; color: var(--ink); align-self: flex-start; }
+.scroll-cue { display: inline-flex; align-items: center; gap: 0.75rem; margin-top: 3.5rem; font-size: 1.625rem; font-weight: 700; color: var(--ink); align-self: flex-start; }
 .scroll-cue svg { width: 1.75rem; height: 1.75rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; animation: cue 1.6s ease-in-out infinite; }
 @keyframes cue { 0%, 100% { transform: translateY(-0.125rem); } 50% { transform: translateY(0.375rem); } }
 @media (prefers-reduced-motion: reduce) { .scroll-cue svg { animation: none; } }
 .g-intro .g-lead { padding-left: 2.5rem; }
 .g-intro .mascot { height: 38rem; flex: none; margin-right: 5rem; }
 
-.g-title { font-size: 3rem; font-weight: 800; letter-spacing: -0.01em; margin-bottom: 1.5rem; }
+.g-title { font-size: 3.5rem; font-weight: 800; letter-spacing: -0.01em; margin-bottom: 1.5rem; }
 .g-defs > div { display: grid; grid-template-columns: 22rem 1fr; gap: 3rem; padding: 2rem 0; border-bottom: 0.0625rem solid #d5dbe8; }
 .g-defs dt { font-size: 1.75rem; font-weight: 800; letter-spacing: -0.01em; }
 .g-defs dd { font-size: 1.375rem; line-height: 1.75; color: var(--gray); }
 .g-defs dd b { display: block; margin-bottom: 0.25rem; font-size: 1.5rem; font-weight: 700; color: var(--ink); }
 .g-defs.faq { display: grid; grid-template-columns: 1fr 1fr; column-gap: 4rem; }
 .g-defs.faq > div { grid-template-columns: 1fr; gap: 0.5rem; padding: 1.25rem 0; }
-.g-defs.faq dt { font-size: 1.375rem; }
-.g-defs.faq dd { font-size: 1.1875rem; line-height: 1.65; }
+.g-defs.faq dt { font-size: 1.625rem; }
+.g-defs.faq dd { font-size: 1.5rem; line-height: 1.65; }
 
 .g-ask { margin-top: 4rem; font-size: 2.25rem; font-weight: 700; }
 .g-tabs { display: flex; gap: 3rem; margin-top: 1.5rem; }
@@ -347,7 +348,6 @@ html:has(.guide) .footer { scroll-snap-align: end; }
 .g-shots img { display: block; width: auto; max-width: 100%; max-height: 40rem; border: 0.0625rem solid #d5dbe8; border-radius: 0.5rem; }
 .g-shots:has(figure + figure) img { max-height: 32rem; }
 .g-shots.narrow img { max-height: 42rem; }
-.g-shots figcaption { margin-top: 0.875rem; font-size: 1.125rem; color: #7c879c; }
 
 /* 화면에 들어오면 아래에서 올라오며 나타남 */
 .g-panel .reveal { opacity: 0; transform: translateY(2.5rem); transition: opacity .7s cubic-bezier(.22, 1, .36, 1) var(--d, 0s), transform .7s cubic-bezier(.22, 1, .36, 1) var(--d, 0s); }
@@ -356,8 +356,24 @@ html:has(.guide) .footer { scroll-snap-align: end; }
 @media (prefers-reduced-motion: reduce) { .g-panel .reveal { opacity: 1; transform: none; transition: none; } html:has(.guide) { scroll-snap-type: none; } }
 
 /* 먼저 알아두기: 실제 화면 한 장에 선으로 설명을 이어 붙임 */
-.g-panel.g-terms { padding: 1rem 0 1.5rem; }
+.g-panel.g-terms { padding: 3.5rem 0 3rem; align-items: stretch; } /* 구역 안이 위에서부터 채워지고, 그림 한 장짜리(.solo)는 남는 공간 가운데에 놓인다 */
+.g-terms .scroll-cue { margin-top: 1.5rem; }
 .g-terms .g-title { margin-bottom: 0.5rem; }
+.g-title:has(.g-sub) { display: flex; align-items: center; }
+.g-title .g-sub { margin-left: 1.5rem; padding-left: 1.5rem; border-left: .125rem solid #aab4c8; font-size: 2.5rem; font-weight: 500; letter-spacing: 0; color: #7d8aa3; } /* 큰 제목 옆 부제목: 연한 회색 세로선 + 연한 회색 글씨 */
+/* 그림 두 장 나란히: 칸마다 같은 비율(zoom)로 줄여서 한 화면에 넣는다 */
+.g-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 2.5rem; margin-top: 1.25rem; }
+.g-pair-col { min-width: 0; }
+/* 먼저 알아두기 구역 모두 같은 비율(0.75)로 줄여 그림·설명 글씨 크기를 맞춘다. 이름표·제목은 줄이지 않는다 */
+.g-fit { zoom: .75; }
+.g-fit .g-anno .note h3 { font-size: 2.25rem; }
+.g-fit .g-anno .note p { font-size: 1.375rem; line-height: 1.6; }
+/* 그림 한 장 구역(직무분석): 제목 아래 남는 공간 한가운데에 그림+설명 묶음을 놓는다. 그림 크기가 바뀌어도 --W로 폭이 따라간다 */
+.g-fit.solo { flex: 1; display: flex; justify-content: center; align-items: center; }
+.g-fit.solo .g-anno { flex: none; width: calc(var(--W) + var(--gap) + 52rem); margin-top: 0; }
+.g-pair-name { display: flex; align-items: center; gap: .75rem; margin-bottom: 1.25rem; font-size: 2rem; font-weight: 800; color: var(--ink); }
+.g-pair-name::before { content: ''; width: .4rem; height: 2rem; border-radius: .125rem; background: var(--blue); } /* 제목 앞 파란 막대 */
+.g-pair .g-anno { margin-top: 0; margin-bottom: 5rem; } /* 마지막 설명이 그림 아래로 조금 넘쳐도 버튼과 겹치지 않게 */
 .g-anno { --H: 45rem; --W: calc(var(--H) * 0.476); --gap: 9rem; position: relative; height: var(--H); margin-top: 1rem; }
 .g-anno .pic { display: block; height: var(--H); width: var(--W); }
 .g-anno .note { position: absolute; left: calc(var(--W) + var(--gap)); top: calc(var(--y) * var(--H) - 1.5rem); width: 80rem; max-width: calc(100% - var(--W) - var(--gap)); } /* --W는 그림마다 GuidePage의 Anno가 정한다 */
@@ -373,13 +389,13 @@ html:has(.guide) .footer { scroll-snap-align: end; }
 .g-how-text .g-ask { font-size: 3rem; margin-top: 4.5rem; }
 .g-how-text .g-tabs { gap: 3.5rem; margin-top: 2rem; }
 .g-how-text .g-tabs button { font-size: 2.75rem; }
-.g-how-text .g-sum { max-width: 64rem; margin-top: 2.5rem; font-size: 2rem; line-height: 1.7; }
-.g-how-text .scroll-cue { margin-top: 4.5rem; }
+.g-how-text .g-sum { max-width: 64rem; margin-top: 2.5rem; font-size: 1.625rem; line-height: 1.75; }
+.g-how-text .scroll-cue { margin-top: 3rem; }
 .g-inner.step { grid-template-columns: 42rem 1fr; gap: 4rem; }
 .step .no { font-size: 7.5rem; }
 .step h3 { font-size: 3.5rem; margin-top: 1.75rem; }
 .step .g-text p { font-size: 1.875rem; line-height: 1.75; margin-top: 1.75rem; }
-.step .g-text .scroll-cue { margin-top: 3rem; font-size: 1.625rem; }
+.step .g-text .scroll-cue { margin-top: 3rem; }
 
 /* 오른쪽 위 쪽수 표시: 현재 쪽 / 전체 쪽, 눈금을 누르면 그 쪽으로 이동 */
 .g-pager { position: fixed; top: 7rem; right: 1.5rem; z-index: 40; display: flex; flex-direction: column; align-items: flex-end; }
@@ -392,7 +408,6 @@ html:has(.guide) .footer { scroll-snap-align: end; }
 .g-pager button.on::before { width: 2.25rem; height: 0.1875rem; margin-top: -0.09375rem; background: var(--blue); }
 .g-pager .pg-tip { position: absolute; right: 3rem; top: 50%; transform: translateY(-50%); white-space: nowrap; font-size: 1.25rem; font-weight: 700; color: var(--ink); opacity: 0; pointer-events: none; transition: opacity .2s; }
 .g-pager button:hover .pg-tip, .g-pager button:focus-visible .pg-tip { opacity: 1; }
-.step .g-shots figcaption { font-size: 1.5rem; margin-top: 1rem; }
 .step .no { font-weight: 800; color: #a3b8e3; letter-spacing: -0.02em; }
 /* 먼저 알아두기: 같은 간격의 설명 + 꺾은선 연결 (선명한 파란 실선) */
 .g-anno .note { top: var(--t); }
@@ -433,13 +448,14 @@ html:has(.guide) .footer { scroll-snap-align: end; }
 .g-tap svg { position: absolute; left: -2.01rem; top: -.58rem; width: 4.6rem; height: 4.6rem; fill: #fff; stroke: #121a30; stroke-width: 1.1; stroke-linejoin: round; filter: drop-shadow(0 .2rem .35rem rgba(0, 0, 0, .4)); transform-origin: 2.01rem .58rem; animation: gTap 1.7s ease-in-out infinite; }
 @keyframes gRing { 0%, 30% { transform: scale(.4); opacity: 0; } 40% { opacity: 1; } 100% { transform: scale(2.2); opacity: 0; } }
 @keyframes gTap { 0%, 100% { transform: translate(.2rem, .5rem); } 35% { transform: translate(0, 0) scale(.92); } 50% { transform: translate(0, 0); } }
-.g-cta { display: inline-block; margin-top: 1.5rem; padding: 1rem 2rem; border-radius: .375rem; background: var(--blue); color: #fff; font-size: 1.5rem; font-weight: 700; transition: background .15s; }
+.g-cta { display: inline-block; margin-top: 1.5rem; padding: 1rem 2rem; border-radius: .375rem; background: var(--blue); color: #fff; font-size: 1.625rem; font-weight: 700; transition: background .15s; }
 .g-cta::after { content: ' →'; }
 .g-cta:hover, .g-cta:focus-visible { background: #0b44b3; }
 @media (prefers-reduced-motion: reduce) { .g-tap .ring, .g-tap svg { animation: none; } }
 
 /* 사용법: 장면이 이어지는 영상 같은 그림 */
 .g-shots figure.scene { flex: 1 1 100%; }
+.g-shots:has(figure.scene + figure.scene) figure.scene { flex: 1 1 0; min-width: 0; } /* 사진 두 장 나란히 */
 .g-scene { position: relative; width: min(100%, calc(40rem * var(--r))); aspect-ratio: var(--r); margin: 0 auto; overflow: hidden; border: 0; border-radius: 0; box-shadow: 0 .1rem .75rem rgba(18, 26, 48, .14); background: #f6f8fc; container-type: inline-size; }
 .g-scene .sc { position: absolute; inset: 0; opacity: 0; transition: opacity .3s; }
 .g-scene .sc.on { opacity: 1; }
@@ -475,20 +491,12 @@ html:has(.guide) .footer { scroll-snap-align: end; }
 /* 단계 끝: 바로가기 버튼 → 그 아래 다음 단계 예고 문구 */
 .step .g-text .g-cta { display: inline-block; margin-top: 2.5rem; }
 .step .g-text .g-cta + .scroll-cue { display: flex; }
+.g-how-text .g-cta + .scroll-cue { display: flex; } /* 로그인하기 버튼 아래 줄로 */
 
 /* 단계 번호 위의 작은 기능 표시 (상상로드 / 검색 / 직무분석) */
-.step .g-text .g-area { margin: 0 0 .75rem; font-size: 1.375rem; font-weight: 700; line-height: 1.4; color: var(--ink); }
 
 /* 핵심 단계(추천 받기): 그림 대신 두 갈래 추천 카드를 크게 */
-.g-picks { list-style: none; display: flex; flex-direction: column; gap: 2rem; max-width: 56rem; width: 100%; justify-self: center; }
-.g-picks li { position: relative; display: flex; align-items: center; gap: 1.75rem; padding: 3rem 3.5rem; background: #fff; border: .125rem solid #d5dbe8; border-radius: .75rem; box-shadow: 0 .25rem 1.25rem rgba(18, 26, 48, .06); }
-.g-picks li:first-child { border-color: var(--blue); box-shadow: 0 .5rem 1.75rem rgba(15, 91, 232, .14); }
-.g-picks .from { font-size: 2rem; font-weight: 700; color: var(--ink); white-space: nowrap; }
-.g-picks svg { width: 2.5rem; height: 2.5rem; flex: none; fill: none; stroke: #9db4de; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.g-picks b { font-size: 2.5rem; font-weight: 800; letter-spacing: -0.01em; color: var(--blue); white-space: nowrap; }
-.g-picks em { position: absolute; top: -1rem; left: 3rem; padding: .25rem .875rem; border-radius: 99rem; background: var(--blue); color: #fff; font-size: 1.125rem; font-style: normal; font-weight: 700; }
 .step.key h3 { font-size: 4rem; }
 
 /* 로그인 여부에 따라 달라지는 곳을 알리는 단계 끝의 작은 한 줄 */
-.g-note { display: block; margin-top: .6rem; font-size: 1.125rem; line-height: 1.5; color: var(--gray); word-break: keep-all; }
 
