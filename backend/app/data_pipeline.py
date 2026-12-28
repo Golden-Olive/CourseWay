@@ -10,7 +10,7 @@
                                                    * 트랙 코드를 가리키므로 tracks 다음
 5. ncs_duties : python -m app.duty_import         (NCS 직무 → ncs_duties)
 6. ncs_common : python -m app.competency_import   (직업공통능력 영역·하위능력·요소 → ncs_competency_*, input/ncs_common_competency.csv)
-7. programs   : python -m app.program_import      (비교과 → programs, program_competencies, input/hsportal_programs_open.csv)
+7. programs   : python -m app.program_import      (비교과 → programs, program_competencies, input/hsportal_programs.csv)
 8. students   : python -m app.user_import         (데모 학생·직무분석 → users, user_*, input/students_fake.json · job_analysis_fake.json)
                                                    * 과목·트랙·비교과를 가리키므로 3~7 다음
    * 3~8은 팀원 적재 명령 (AI 없음, 원천 파일 그대로)
