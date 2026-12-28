@@ -5,14 +5,15 @@ import { SITE } from '../shared/config/site.js'
 //   img=그림, ratio=그림 가로/세로, pitch=설명 사이 간격(rem), terms: y·x는 그림 크기 대비 점 위치(0~1), q=제목, d=설명
 //   그림은 로그인 화면(데모 계정)을 캡처한 것. 화면이 바뀌면 다시 찍고 ratio와 점 위치를 맞춘다
 const ROAD_TERMS = {
-  title: `먼저 알아두기 · ${SITE.feature}`,
+  title: '먼저 알아두기',
+  tab: '교과',
   img: '/guide/g-terms.jpg',
   alt: `${SITE.feature} 오른쪽 패널`,
   ratio: 578 / 967,
   pitch: 12,
   terms: [
     { y: 0.043, x: 0.24, q: '선택한 직업이란?', d: `로드맵을 만든 직업이에요. 위쪽 메뉴의 ${SITE.feature}를 누르면 다른 직업으로 바꿀 수 있어요.` },
-    { y: 0.2, x: 0.2, q: '추천 트랙이란?', d: "직업과 가장 잘 맞는 전공 트랙 조합이에요. 로그인하면 아래에 '내 트랙'도 함께 보여요." },
+    { y: 0.2, x: 0.2, q: '추천 트랙이란?', d: "직업과 가장 잘 맞는 전공 트랙 조합이에요. 아래에 '내 트랙'도 함께 보여요." },
     // 점 오른쪽에 글자가 있는 줄은 글자 끝(또는 그림 오른쪽 끝)에 점을 둬서 선이 글자를 지나가지 않게 한다
     { y: 0.459, x: 0.93, q: '취득학점 · 비교과 점수란?', d: '고른 과목으로 졸업 130학점을 얼마나 채우는지와, 지금까지 쌓은 비교과 점수를 보여 줘요.' },
     { y: 0.776, x: 1, q: '직무역량 · NCS란?', d: "직업에 필요한 능력 기준이에요. '○과목'을 누르면 그 능력을 채우는 과목이 강조돼요." },
@@ -20,8 +21,27 @@ const ROAD_TERMS = {
   next: '직무분석도 알아두기',
 }
 
+// 비교과 사이드바 (상상로드에서 아래로 내려가 '나의 비교과'를 볼 때 오른쪽 패널). 먼저 알아두기 구역에서 상상로드 그림과 나란히 보인다. 그림은 실제 화면 캡처를 위쪽(직업·트랙)을 잘라 쓴 것
+//   나중에 고화질 캡처로 바꾸면 ratio와 점 위치(x, y)를 다시 맞춘다
+const EC_TERMS = {
+  title: '먼저 알아두기',
+  tab: '비교과',
+  img: '/guide/g-ec-terms.png',
+  alt: '나의 비교과 오른쪽 패널',
+  ratio: 347 / 462,
+  pitch: 12.5,
+  terms: [
+    { y: 0.037, x: 0.87, q: '취득 비교과 점수란?', d: '지금까지 쌓은 비교과 점수예요. 목표 800점 중 몇 점인지, 이수한 프로그램이 몇 개인지 함께 보여 줘요.' },
+    { y: 0.288, x: 0.99, q: '직업공통능력이란?', d: '직업에 공통으로 필요한 능력이에요. 능력을 누르면 아래 비교과 영역에서 그 능력의 칸으로 이동해요.' },
+    { y: 0.416, x: 0.93, q: '능력 옆 숫자란?', d: '그 능력을 채울 수 있는 프로그램 수예요. 이미 이수한 프로그램은 빼고 세요.' },
+    { y: 0.829, x: 0.5, q: '비교과 유형 보는 법', d: '프로그램은 학습역량강화·전공역량강화·진로·취업지원·상담·심리지원 네 유형이에요. 배지를 누르면 그 유형만 또렷하게 보여요.' },
+  ],
+  next: '직무분석도 알아두기',
+}
+
 const JOB_TERMS = {
-  title: '먼저 알아두기 · 직무분석',
+  title: '먼저 알아두기',
+  sub: '직무분석',
   img: '/guide/g-ja-terms.jpg',
   alt: '직무분석 기업 비교 화면',
   ratio: 1446 / 1789,
@@ -41,10 +61,10 @@ const AH = 45
 const AGAP = 9
 
 const FAQ = [
-  { q: '로그인 없이도 쓸 수 있나요?', a: '네, 바로 쓸 수 있어요. 단, 고른 과목은 저장되지 않고, 직무분석은 로그인해야 쓸 수 있어요.' },
+  { q: '로그인 없이도 쓸 수 있나요?', a: '아니요, 서비스는 로그인해야 쓸 수 있어요. 로그인하면 내 수강 기록과 트랙이 반영되고, 고른 과목도 저장돼요.' },
   { q: '직업이나 트랙을 바꾸려면 어떻게 하나요?', a: `위쪽 메뉴의 ${SITE.feature}를 누르면 시작 화면이 다시 열려요.` },
   { q: '튜토리얼을 다시 보려면 어떻게 하나요?', a: `${SITE.feature} 시작 화면 아래의 튜토리얼 보기를 누르세요.` },
-  { q: '검색에는 무엇을 물어볼 수 있나요?', a: '과목, 트랙, 직업, 졸업학점, 비교과를 말하듯 물어보세요.' },
+  { q: '검색에는 무엇을 물어볼 수 있나요?', a: '궁금한 건 뭐든 편하게 물어보세요. 과목, 트랙, 직업, 졸업학점, 비교과까지 말하듯 물어보면 돼요.' },
 ]
 
 // 사용법 단계 데이터: t=제목, d=설명, tip=상상부기 한마디(+손이 누를 곳 dot),
@@ -52,23 +72,20 @@ const FAQ = [
 // 사진이 생기면 blank를 지우고 imgs나 scenes를 넣으면 된다. 순서와 문구는 이 배열에서 바꾼다.
 const BLANK = 1.9
 
-// 핵심 기능: 직업 → 트랙 조합 / 트랙·학과 → 직업 추천. 그림 대신 두 갈래 카드(picks)를 크게 보여 준다
+// 핵심 기능: 직업 → 트랙 조합 / 트랙·학과 → 직업 추천. 영상처럼 만들 예정이라 왼쪽·오른쪽 사진 두 장 자리(blank: 2)만 잡아 둔다
+//   사진이 생기면 blank를 지우고 scenes(영상처럼 이어지는 장면)나 imgs를 넣는다. 자리 비율은 ratio(가로/세로)
 const START = {
-  area: SITE.feature, // 번호 위 작은 기능 표시
   t: `${SITE.feature} 시작하기`,
   d: '희망 직업을 고르면 맞는 트랙 조합을, 트랙이나 학과를 고르면 어울리는 직업을 추천해요. 추천 카드를 고르면 로드맵이 만들어져요.',
-  note: '처음 들어오면 튜토리얼이 화면을 하나씩 짚어 줘요.',
-  picks: [
-    { from: '희망 직업', to: '맞는 트랙 조합', tag: '추천' },
-    { from: '전공·트랙', to: '어울리는 직업' },
-  ],
+  key: true, // 제목을 크게
+  blank: 2, // 사진 자리 개수(왼쪽·오른쪽)
+  ratio: 4 / 3,
   tip: { say: '직업부터 갈까요, 트랙부터 갈까요?' },
   cta: 'roadmap',
 }
 
 // 추천 과목 보기 + 골라 담아 계획 짜기 + 학점 계산
 const WORK = {
-  area: SITE.feature,
   t: '추천 과목으로 계획 짜기',
   d: '로드맵의 추천 과목을 누르면 과목 설명과 관련 직무 같은 정보를 볼 수 있어요. 과목을 골라 담으면 나만의 계획이 되고, 학점도 바로 계산돼요.',
   scenes: [
@@ -78,12 +95,10 @@ const WORK = {
   ratio: 1400 / 729,
   cap: '학기 카드를 누르면 크게 열리고, 아래로 내려가면 나의 비교과를 확인할 수 있어요',
   tip: { say: '과목을 눌러 담아봐요!' },
-  note: '로그인하면 이수 완료 학기는 고정돼요.', // 로그인 여부에 따라 달라지는 한 줄
 }
 
 // 나의 비교과: 로드맵 아래로 내려가면 나온다 (사진이 생기면 blank 대신 imgs: [{ src: '/guide/g-ec.jpg', cap }]를 넣는다)
 const EXTRA = {
-  area: SITE.feature,
   t: '비교과 찾고 신청하기',
   d: '로드맵 아래로 내려가면 직무역량별로 도움이 되는 비교과 프로그램이 모여 있어요. 마우스를 올리면 일정과 설명이 나오고, 신청하러 가기를 누르면 프로그램 사이트에서 바로 신청할 수 있어요.',
   blank: true,
@@ -93,10 +108,8 @@ const EXTRA = {
 
 // 로드맵과 직무역량 분석 결과를 PDF로 남겨 자기소개서·면접·학업 계획에 쓴다 (직무분석 PDF 저장은 추가 예정)
 const SAVE = {
-  area: `${SITE.feature} · 직무분석`,
   t: 'PDF로 저장하기',
   d: '내 로드맵과 직무역량 분석 결과를 PDF로 저장할 수 있어요. 자기소개서나 면접 준비, 학업 계획을 세울 때 그대로 꺼내 쓸 수 있어요.',
-  note: '로그인하지 않으면 선택이 저장되지 않으니 PDF로 남겨 두세요.',
   scenes: [
     { src: '/guide/g-pdfbtn.png', dot: [0.775, 0.111] },
     { src: '/guide/g-saved.jpg', toast: 'PDF로 저장됐어요 ✓' },
@@ -107,10 +120,9 @@ const SAVE = {
 }
 
 const SEARCH = {
-  area: '검색',
   t: '검색으로 물어보기',
-  d: '과목, 트랙, 직업, 졸업학점을 말하듯 물어보면 추천 과목·비교과·직업 카드로 답해 줘요. 이어서 물어보기와 최근 질문으로 대화를 이어 가요.',
-  note: '추천 질문을 누르면 바로 물어볼 수 있어요.',
+  link: '검색으로 물어부기', // 앞 단계의 '아래로' 링크에만 쓰는 문구 (제목은 t)
+  d: '궁금한 건 뭐든 편하게 물어보세요. 과목, 트랙, 직업, 졸업학점을 말하듯 물어보면 추천 과목·비교과·직업 카드로 답해 줘요. 이어서 물어보기와 최근 질문으로 대화를 이어 가요.',
   blank: true,
   ratio: BLANK,
   tip: { say: '궁금하면 바로 물어봐요!' },
@@ -118,10 +130,8 @@ const SEARCH = {
 }
 
 const JOBANALYSIS = {
-  area: '직무분석',
   t: '기업과 내 역량 비교하기',
   d: '추천 기업을 고르면 내 역량과 기업이 원하는 역량을 비교해 충족률, 부족한 역량, 필요한 자격증을 알려 줘요.',
-  note: '로그인이 필요한 기능이에요. 로그인하면 내 수강 기록으로 역량을 분석해요.',
   blank: true,
   ratio: BLANK,
   tip: { say: '내게 맞는 기업은?' },
@@ -135,9 +145,9 @@ const CTA = {
   job: { label: '직무 분석 결과 보러가기', go: 'onJobAnalysis' },
 }
 
-// 로그인 여부에 따라 달라지는 곳은 단계 끝의 note 한 줄로만 알린다 (그림은 로그인 화면 기준)
+// 사용법은 누구나 볼 수 있지만 서비스 기능은 로그인해야 쓸 수 있다. 그림은 로그인 화면 기준
 const STEPS = [START, WORK, EXTRA, SEARCH, JOBANALYSIS, SAVE]
-const DIFF = '로그인하면 내 수강 기록과 트랙, 비교과가 반영되고, 고른 과목이 이 브라우저에 저장돼요. 직무분석도 내 역량으로 보여 줘요. 로그인하지 않으면 저장되지 않으니 PDF로 남겨 두세요.'
+const DIFF = '이 서비스는 로그인해야 쓸 수 있어요. 로그인하면 내 수강 기록과 트랙, 비교과가 반영되고, 고른 과목이 이 브라우저에 저장돼요. 직무분석도 내 역량으로 보여 줘요.'
 
 // 손과 퍼지는 링: 눌러야 할 곳을 가리킨다 (dot: 그림 크기 대비 [가로, 세로] 0~1)
 function Tap({ dot }) {
@@ -211,13 +221,12 @@ function SceneShot({ scenes, ratio, cap }) {
           ))}
         </span>
       </div>
-      <figcaption>{cap}</figcaption>
     </figure>
   )
 }
 
-// 먼저 알아두기 한 쪽: 그림의 점에서 꺾은선으로 같은 간격의 설명 제목까지 잇는다 (첫 줄은 직선)
-function Anno({ a, onNext }) {
+// 그림 한 장 + 점에서 꺾은선으로 같은 간격의 설명 제목까지 잇는 몸통 (첫 줄은 직선)
+function AnnoBody({ a }) {
   const W = AH * a.ratio
   const anchorY = (i) => a.terms[0].y * AH + i * a.pitch
   // 꺾이는 세로선 위치: 선끼리 겹치거나 엇갈리지 않게 줄마다 다르게 둔다
@@ -229,37 +238,80 @@ function Anno({ a, onNext }) {
     return W + AGAP * (0.2 + 0.55 * k)
   }
   return (
-    <section className="g-panel g-terms" data-label={a.title}>
+    <div className="g-anno" style={{ '--W': `${W}rem` }}>
+      <img className="pic reveal" src={a.img} alt={a.alt} />
+      <svg className="lines reveal" viewBox={`0 0 ${W + AGAP} ${AH}`} aria-hidden="true">
+        {a.terms.map((x, i) => {
+          const sx = x.x * W + 0.9
+          const ly = x.y * AH
+          const bx = bend(i)
+          return (
+            <g key={x.q}>
+              <path d={`M${sx} ${ly}H${bx}V${anchorY(i)}H${W + AGAP - 0.8}`} />
+              <circle cx={sx} cy={ly} r="0.42" />
+            </g>
+          )
+        })}
+      </svg>
+      {a.terms.map((x, i) => (
+        <div key={x.q} className="note reveal" style={{ '--t': `${anchorY(i) - 1.5}rem`, '--d': `${0.12 * (i + 1)}s` }}>
+          <h3>{x.q}</h3>
+          <p>{x.d}</p>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+const CueButton = ({ onNext, children }) => (
+  <button className="scroll-cue reveal" style={{ '--d': '.4s' }} onClick={onNext}>
+    {children}
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M12 4v15M6 13l6 6 6-6" />
+    </svg>
+  </button>
+)
+
+// 먼저 알아두기 제목: 큰 제목 + 세로선 + 연한 회색 부제목 (상상로드·직무분석 구역이 같은 크기로 쓴다)
+const TermsTitle = ({ title, sub }) => (
+  <h2 className="g-title reveal">
+    {title}
+    {sub && <span className="g-sub">{sub}</span>}
+  </h2>
+)
+
+// 먼저 알아두기 한 쪽
+function Anno({ a, onNext }) {
+  return (
+    <section className="g-panel g-terms" data-label={a.sub ? `${a.title} · ${a.sub}` : a.title}>
       <div className="g-inner col">
-        <h2 className="g-title reveal">{a.title}</h2>
-        <div className="g-anno" style={{ '--W': `${W}rem` }}>
-          <img className="pic reveal" src={a.img} alt={a.alt} />
-          <svg className="lines reveal" viewBox={`0 0 ${W + AGAP} ${AH}`} aria-hidden="true">
-            {a.terms.map((x, i) => {
-              const sx = x.x * W + 0.9
-              const ly = x.y * AH
-              const bx = bend(i)
-              return (
-                <g key={x.q}>
-                  <path d={`M${sx} ${ly}H${bx}V${anchorY(i)}H${W + AGAP - 0.8}`} />
-                  <circle cx={sx} cy={ly} r="0.42" />
-                </g>
-              )
-            })}
-          </svg>
-          {a.terms.map((x, i) => (
-            <div key={x.q} className="note reveal" style={{ '--t': `${anchorY(i) - 1.5}rem`, '--d': `${0.12 * (i + 1)}s` }}>
-              <h3>{x.q}</h3>
-              <p>{x.d}</p>
+        <TermsTitle title={a.title} sub={a.sub} />
+        <div className="g-fit solo">
+          <AnnoBody a={a} />
+        </div>
+        <CueButton onNext={onNext}>{a.next}</CueButton>
+      </div>
+    </section>
+  )
+}
+
+// 먼저 알아두기 한 쪽에 그림 여러 장을 나란히 (상상로드 | 비교과). 칸마다 작은 이름표를 달고 같은 비율로 줄여 보인다
+function AnnoPair({ title, sub, list, next: nextLabel, onNext }) {
+  return (
+    <section className="g-panel g-terms" data-label={sub ? `${title} · ${sub}` : title}>
+      <div className="g-inner col">
+        <TermsTitle title={title} sub={sub} />
+        <div className="g-pair">
+          {list.map((a) => (
+            <div key={a.tab} className="g-pair-col">
+              <p className="g-pair-name reveal">{a.tab}</p>
+              <div className="g-fit">
+                <AnnoBody a={a} />
+              </div>
             </div>
           ))}
         </div>
-        <button className="scroll-cue reveal" style={{ '--d': '.4s' }} onClick={onNext}>
-          {a.next}
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M12 4v15M6 13l6 6 6-6" />
-          </svg>
-        </button>
+        <CueButton onNext={onNext}>{nextLabel}</CueButton>
       </div>
     </section>
   )
@@ -313,55 +365,72 @@ export default function GuidePage(go) {
     return () => io.disconnect()
   }, [])
 
-  // 휠이나 방향키를 한 번 움직이면 한 화면씩 넘어간다
+  // 구역 사이 빈 공간에서 스크롤이 멈추면 내용이 가장 많이 보이는 구역의 시작으로 부드럽게 붙는다 (움직이는 중에는 건드리지 않아 일반 스크롤 그대로)
+  //   구역 시작(화면보다 긴 구역은 끝도)으로만 붙고, 화면보다 긴 구역 안을 읽는 중에는 그대로 둔다
   useEffect(() => {
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches
-    let busy = false
-    let lock = 0
-    const targets = () => {
-      const head = parseFloat(getComputedStyle(document.documentElement).fontSize) * 5
-      const list = [...document.querySelectorAll('.g-panel')].map((el) => Math.round(el.offsetTop - head))
-      const end = document.documentElement.scrollHeight - innerHeight
-      if (end - list[list.length - 1] > 4) list.push(end)
-      return list
-    }
-    const go = (dir) => {
-      const t = targets()
-      let i = 0
-      t.forEach((y, k) => {
-        if (Math.abs(y - scrollY) < Math.abs(t[i] - scrollY)) i = k
-      })
-      const n = Math.max(0, Math.min(t.length - 1, i + dir))
-      if (n === i && Math.abs(t[i] - scrollY) < 4) return
-      busy = true
-      scrollTo({ top: t[n], behavior: still ? 'auto' : 'smooth' })
-      setTimeout(() => (busy = false), still ? 0 : 850)
-    }
-    const onWheel = (e) => {
-      if (e.ctrlKey) return
-      e.preventDefault()
-      const now = Date.now()
-      if (busy || now < lock) {
-        lock = now + 200 // 트랙패드의 남은 관성은 무시
-        return
+    let timer = 0
+    let anim = 0
+    // 브라우저 기본 smooth는 느려서 직접 짧게(0.28초) 움직인다. 사용자가 다시 휠·터치·키를 쓰면 바로 멈춘다
+    const glide = (to) => {
+      cancelAnimationFrame(anim)
+      const root = document.documentElement
+      root.style.scrollSnapType = 'none' // 움직이는 동안은 CSS 끌어당김이 끼어들지 않게
+      const from = scrollY
+      const t0 = performance.now()
+      const ms = 280
+      const step = (now) => {
+        const k = Math.min(1, (now - t0) / ms)
+        scrollTo(0, from + (to - from) * (1 - Math.pow(1 - k, 3)))
+        if (k < 1) anim = requestAnimationFrame(step)
+        else root.style.scrollSnapType = ''
       }
-      if (Math.abs(e.deltaY) < 6) return
-      lock = now + 200
-      go(e.deltaY > 0 ? 1 : -1)
+      anim = requestAnimationFrame(step)
     }
-    const onKey = (e) => {
-      if (e.target.closest?.('button, a, input')) return
-      const down = ['ArrowDown', 'PageDown', ' '].includes(e.key)
-      const up = ['ArrowUp', 'PageUp'].includes(e.key)
-      if (!down && !up) return
-      e.preventDefault()
-      if (!busy) go(down ? 1 : -1)
+    const stop = () => {
+      cancelAnimationFrame(anim)
+      document.documentElement.style.scrollSnapType = ''
     }
-    addEventListener('wheel', onWheel, { passive: false })
-    addEventListener('keydown', onKey)
+    const settle = () => {
+      const html = document.documentElement
+      const head = parseFloat(getComputedStyle(html).fontSize) * 5
+      const panels = [...document.querySelectorAll('.g-panel')]
+      if (!panels.length) return
+      const y0 = scrollY
+      // 붙을 수 있는 위치: 구역 시작(헤더 아래에 구역 맨 위), 화면보다 긴 구역은 그 끝(구역 맨 아래가 화면 맨 아래)도
+      const last = panels[panels.length - 1]
+      if (y0 > last.offsetTop - head + 4) return // 마지막 구역 아래(푸터)는 그대로
+      const spots = []
+      for (const el of panels) {
+        const start = Math.round(el.offsetTop - head)
+        const end = Math.round(el.offsetTop + el.offsetHeight - innerHeight)
+        if (end > start + 4 && y0 >= start - 4 && y0 <= end + 4) return // 화면보다 긴 구역 안을 읽는 중이면 그대로
+        spots.push(start)
+        if (end > start + 4) spots.push(end)
+      }
+      let best = spots[0]
+      spots.forEach((y) => {
+        if (Math.abs(y - y0) < Math.abs(best - y0)) best = y
+      })
+      if (Math.abs(best - y0) <= 4) return
+      if (still) scrollTo({ top: best, behavior: 'auto' })
+      else glide(best)
+    }
+    const onScroll = () => {
+      clearTimeout(timer)
+      timer = setTimeout(settle, 70) // 멈춘 뒤 기다리는 시간
+    }
+    addEventListener('scroll', onScroll, { passive: true })
+    addEventListener('wheel', stop, { passive: true })
+    addEventListener('touchstart', stop, { passive: true })
+    addEventListener('keydown', stop)
     return () => {
-      removeEventListener('wheel', onWheel)
-      removeEventListener('keydown', onKey)
+      removeEventListener('scroll', onScroll)
+      removeEventListener('wheel', stop)
+      removeEventListener('touchstart', stop)
+      removeEventListener('keydown', stop)
+      clearTimeout(timer)
+      stop()
     }
   }, [])
 
@@ -409,13 +478,13 @@ export default function GuidePage(go) {
         </div>
       </section>
 
-      <Anno a={ROAD_TERMS} onNext={next} />
+      <AnnoPair title="먼저 알아두기" sub={SITE.feature} list={[ROAD_TERMS, EC_TERMS]} next="직무분석도 알아두기" onNext={next} />
       <Anno a={JOB_TERMS} onNext={next} />
 
       <section className="g-panel" data-label="로그인하면?">
         <div className="g-inner how">
           <div className="g-how-text">
-            <p className="g-ask reveal" style={{ '--d': '.08s' }}>로그인 없이도 쓸 수 있어요</p>
+            <p className="g-ask reveal" style={{ '--d': '.08s' }}>로그인해야 쓸 수 있어요</p>
             <p className="g-sum reveal" style={{ '--d': '.16s' }}>{DIFF}</p>
             <button className="scroll-cue reveal" style={{ '--d': '.24s' }} onClick={next}>
               차근차근 따라해부기
@@ -430,13 +499,11 @@ export default function GuidePage(go) {
 
       {STEPS.map((s, i) => (
         <section className="g-panel" key={s.t}>
-          <div className={`g-inner step${s.picks ? ' key' : ''}`}>
+          <div className={`g-inner step${s.key ? ' key' : ''}`}>
             <div className="g-text">
-              {s.area && <p className="g-area reveal">{s.area}</p>}
               <span className="no reveal">{String(i + 1).padStart(2, '0')}</span>
               <h3 className="reveal" style={{ '--d': '.08s' }}>{s.t}</h3>
               <p className="reveal" style={{ '--d': '.16s' }}>{s.d}</p>
-              {s.note && <small className="g-note reveal" style={{ '--d': '.2s' }}>{s.note}</small>}
               {s.tip && (
                 <div className="g-say reveal" style={{ '--d': '.24s' }}>
                   <img src="/guide/bugi-teach.png" alt="" />
@@ -449,31 +516,19 @@ export default function GuidePage(go) {
                 </button>
               )}
               <button className="scroll-cue reveal" style={{ '--d': '.32s' }} onClick={next}>
-                {i < STEPS.length - 1 ? STEPS[i + 1].t : '궁금한 점은 여기서 확인해부기'}
+                {i < STEPS.length - 1 ? (STEPS[i + 1].link ?? STEPS[i + 1].t) : '궁금한 점은 여기서 확인해부기'}
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M12 4v15M6 13l6 6 6-6" />
                 </svg>
               </button>
             </div>
-            {s.picks && (
-              <ul className="g-picks reveal from-right" style={{ '--d': '.2s' }}>
-                {s.picks.map((p) => (
-                  <li key={p.from}>
-                    <span className="from">{p.from}</span>
-                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                      <path d="M4 12h15M13 6l6 6-6 6" />
-                    </svg>
-                    <b>{p.to}</b>
-                    {p.tag && <em>{p.tag}</em>}
-                  </li>
-                ))}
-              </ul>
-            )}
             {s.blank && (
               <div className="g-shots reveal from-right" style={{ '--d': '.2s' }}>
-                <figure className="scene">
-                  <div className="g-blank" style={{ '--r': s.ratio }}>사진 준비 중</div>
-                </figure>
+                {Array.from({ length: s.blank === true ? 1 : s.blank }, (_, k) => (
+                  <figure className="scene" key={k}>
+                    <div className="g-blank" style={{ '--r': s.ratio }}>사진 준비 중</div>
+                  </figure>
+                ))}
               </div>
             )}
             {(s.imgs || s.scenes) && (
@@ -485,7 +540,6 @@ export default function GuidePage(go) {
                       <img src={im.src} alt={im.cap} loading="lazy" />
                       {k === 0 && s.tip?.dot && <Tap dot={s.tip.dot} />}
                     </div>
-                    <figcaption>{im.cap}</figcaption>
                   </figure>
                 ))}
               </div>
