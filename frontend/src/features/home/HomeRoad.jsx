@@ -12,7 +12,7 @@ const BUGI_H = 270 // 부기 키(단위)
 const BUGI_W = (BUGI_H * 587) / 823
 // 걸을 때 번갈아 보여줄 자세: 왼발 → 가운데 → 오른발 → 가운데
 const STEP = ['c1', 's', 'c2', 's']
-const WALK_SPEED = 0.17 // 단위/ms
+const WALK_SPEED = 0.26 // 단위/ms
 const STEP_MS = 300
 
 // 점들을 부드럽게 잇는 길 (Catmull-Rom)
@@ -87,7 +87,7 @@ export default function HomeRoad({ target, who }) {
         else setWalking(false)
       }
       raf = requestAnimationFrame(frame)
-    }, 700)
+    }, 200)
     return () => {
       clearTimeout(start)
       cancelAnimationFrame(raf)
@@ -127,6 +127,23 @@ export default function HomeRoad({ target, who }) {
         {PTS.slice(1, N - 1).map(([x, y], k) => {
           const done = g.node[k + 1] <= dist + 1
           return <circle key={k} cx={x} cy={y} r="17" fill={done ? '#0a3fae' : '#fff'} stroke={done ? '#fff' : '#a9c3f2'} strokeWidth="6" />
+        })}
+        {/* 학기 글자(1-1 ~ 4-2): 길 오른쪽 아래 바깥에 두어 길·점선·부기와 겹치지 않는다. 지나온 학기는 진하게 */}
+        {PTS.slice(1, N - 1).map(([x, y], k) => {
+          const i = k + 1
+          const sem = N - 1 - i // 1 ~ 8
+          const done = g.node[i] <= dist + 1
+          const dx = PTS[i + 1][0] - PTS[i - 1][0]
+          const dy = PTS[i + 1][1] - PTS[i - 1][1]
+          const len = Math.hypot(dx, dy)
+          let nx = -dy / len
+          let ny = dx / len
+          if (ny < 0) [nx, ny] = [-nx, -ny] // 길 아래쪽(오른쪽 아래) 방향
+          return (
+            <text key={`l${k}`} x={x + nx * 56} y={y + ny * 56} textAnchor="middle" dominantBaseline="central" fontSize="22" fontWeight="700" fill={done ? '#0f5be8' : '#8a9bbd'}>
+              {`${Math.ceil(sem / 2)}-${((sem - 1) % 2) + 1}`}
+            </text>
+          )
         })}
         {/* 목표 깃발 (왼쪽 아래 끝) */}
         <rect x={PTS[0][0] - 4} y={PTS[0][1] - 150} width="8" height="132" rx="4" fill="#0b3a9e" />

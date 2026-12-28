@@ -98,7 +98,7 @@ export default function LoginHomePage({ onLogin, onGuide }) {
           </button>
         </form>
         <button type="button" className="hl-guide reveal" style={{ '--d': REVEAL[2] }} onClick={onGuide}>
-          사용법
+          사용법 확인하기
         </button>
       </section>
       <Walker />
