@@ -331,9 +331,12 @@
   "goal": 800,
   "doneCount": 2,
   "donePrograms": [
-    { "id": 14019, "title": "[2026-1학기] D-School", "point": 20, "end": "2026-06-21",
-      "type": "학습역량강화", "summary": "요약", "runStart": "2026-03-02T09:00", "runEnd": "2026-06-21T18:00",
-      "term": "2026-1", "studentTerm": { "year": 2, "semester": 1, "label": "2학년 1학기" } }
+    { "id": 900009, "title": "[2025-1학기] 신입생 진로탐색 특강", "point": 20, "end": "2025-06-21",
+      "type": "진로·취업지원", "summary": "신입생을 위한 진로 탐색 특강", "runStart": "2025-03-02T09:00", "runEnd": "2025-06-21T18:00",
+      "term": "2025-1", "studentTerm": { "year": 1, "semester": 1, "label": "1학년 1학기" } },
+    { "id": 900014, "title": "[2025-2학기] IT 직무 멘토 특강", "point": 20, "end": "2025-12-21",
+      "type": "전공역량강화", "summary": "현직 IT 직무 멘토가 들려주는 직무 이야기", "runStart": "2025-09-01T09:00", "runEnd": "2025-12-21T18:00",
+      "term": "2025-2", "studentTerm": { "year": 1, "semester": 2, "label": "1학년 2학기" } }
   ],
   "abilities": [
     {
