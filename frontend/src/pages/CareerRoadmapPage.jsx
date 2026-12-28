@@ -184,7 +184,9 @@ export default function CareerRoadmapPage({ user, view, onView }) {
         <CareerPicker cols={cols} res={res} path={path} labels={labels} done={done} shut={folded} onPick={pick} onFold={() => setShut(!shut)} onRetry={(name) => load(name).catch(() => {})} onMake={() => pick(0, 'make')} />
       </div>
       {!done ? (
-        <p className="career-hint">{hintOf(cols.at(-1), path)}</p>
+        <p className="career-hint" role="status">
+          <span key={pathId(path)}>{hintOf(cols.at(-1), path)}</span>
+        </p>
       ) : failed ? (
         <div className="career-wait" role="alert">
           <p>{road.error.status === ANALYSIS_FAILED ? '이 직업을 분석하지 못했어요.' : '로드맵을 불러오지 못했어요. 서버가 켜져 있는지 확인해 주세요.'}</p>
@@ -212,11 +214,10 @@ export default function CareerRoadmapPage({ user, view, onView }) {
   )
 }
 
-// 아직 다 고르지 않았을 때의 안내
+// 아직 다 고르지 않았을 때의 안내. 고를 단의 이름을 강조한다
 function hintOf(col, path) {
-  if (!path.length) return '만들기 또는 보기를 선택해 주세요'
+  if (!path.length) return <><b>만들기</b> 또는 <b>보기</b>를 선택해 주세요</>
   if (col.canMake && !col.rows.length) return '로드맵을 만들면 여기에서 다시 볼 수 있어요'
-  if (col.last) return `${col.head}${josa(col.head)} 선택하면 로드맵이 나와요`
-  return `${col.head}${josa(col.head)} 선택해 주세요`
+  return <><b>{col.head}</b>{josa(col.head)} {col.last ? '선택하면 로드맵이 나와요' : '선택해 주세요'}</>
 }
 const josa = (word) => ((word.charCodeAt(word.length - 1) - 0xac00) % 28 ? '을' : '를')

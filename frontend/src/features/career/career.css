@@ -2,7 +2,11 @@
 /* 페이지 스크롤바 자리를 늘 비워 두어, 로드맵이 나와 스크롤이 생겨도 선택창 너비가 그대로다 */
 html:has(.career) { scrollbar-gutter: stable; }
 .career { --line: #e2e8f0; min-height: calc(100vh - var(--header)); padding: 0 3.5rem 8rem; }
-.career-hint { margin: 2rem 0 0 3rem; font-size: 1.25rem; font-weight: 500; color: #667085; }
+/* 다음에 고를 것을 알리는 안내. 고를 이름만 파란색으로 하고, 단계가 바뀔 때마다 다시 나타난다 */
+.career-hint { margin: 2.6667rem 0 0 3rem; font-size: 1.8333rem; font-weight: 700; letter-spacing: -0.02em; color: var(--ink); }
+.career-hint b { color: var(--blue); font-weight: inherit; }
+.career-hint span { display: block; animation: career-hint 0.3s ease-out; }
+@keyframes career-hint { from { opacity: 0; transform: translateY(0.5rem); } }
 .career-notice { margin-top: 2rem; font-size: 1.0833rem; color: #b42318; }
 .career-wait { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.6667rem; min-height: calc(100vh - var(--header) - 6.6667rem); font-size: 1.25rem; color: var(--gray); }
 /* 기다리는 그림은 접힌 선택창 아래 남은 화면의 가운데에 둔다 (6.6667rem: 접힌 선택창 + 위 여백) */
@@ -29,8 +33,8 @@ body:has(.career) .header { position: sticky; top: 0; z-index: 50; }
 .cp-col { position: absolute; top: 0; animation: cp-in 0.28s 0.08s ease-out both; }
 @keyframes cp-in { from { opacity: 0; transform: translateX(-1rem); } }
 .cp-col h2 { display: flex; justify-content: space-between; height: 5rem; padding: 1.8rem 1rem 0; font-size: 1.0833rem; line-height: 1.3; font-weight: 600; color: #667085; }
-.cp-col.now h2 { color: var(--ink); font-weight: 700; }
-.cp-col h2 span { font-weight: 500; }
+.cp-col.now h2 { color: var(--blue); font-weight: 700; }
+.cp-col h2 span { font-weight: 500; color: #667085; }
 .cp-col ul { max-height: 23.3333rem; overflow-y: auto; list-style: none; scrollbar-width: none; scroll-snap-type: y mandatory; }
 .cp-col ul::-webkit-scrollbar { display: none; }
 .cp-col.more ul { mask-image: linear-gradient(#000 85%, #0004); }
@@ -194,5 +198,5 @@ body:has(.career) .header { position: sticky; top: 0; z-index: 50; }
 @keyframes draw-down { from { transform: scaleY(0); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .cp, .cp *, .course-map, .cr-kinds, .cr-kinds-toggle svg, .career-wait, .cr-tip { animation: none; transition: none; }
+  .cp, .cp *, .course-map, .cr-kinds, .cr-kinds-toggle svg, .career-wait, .career-hint span, .cr-tip { animation: none; transition: none; }
 }
