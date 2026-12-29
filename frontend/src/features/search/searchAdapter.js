@@ -118,7 +118,7 @@ function toCard(card) {
         courses: { label: '관련 과목 기여도', items: d.courses },
       }
     default:
-      return null // choice(되묻기)는 이어서 물어보기 버튼으로 보여 준다
+      return null // choice(되묻기)는 '이어서 질문하기' 버튼으로 보여 준다
   }
 }
 
