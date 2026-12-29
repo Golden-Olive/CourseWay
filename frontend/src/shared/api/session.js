@@ -27,6 +27,14 @@ export function accessToken() {
   return readUser()?.accessToken ?? null
 }
 
+// 다시 받은 토큰으로 바꾼다. 그 사이 로그아웃했거나 다른 토큰으로 바뀌었으면 그대로 두고 false
+export function replaceToken(oldToken, { accessToken, expiresIn }) {
+  const user = readUser()
+  if (user?.accessToken !== oldToken) return false
+  saveUser({ ...user, accessToken, expiresIn })
+  return true
+}
+
 // token: 401을 받은 요청이 보낸 토큰. 그 사이 다시 로그인해서 토큰이 바뀌었으면 새 로그인은 지우지 않는다
 export function expireSession(token) {
   if (!token || token !== accessToken()) return

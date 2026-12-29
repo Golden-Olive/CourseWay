@@ -36,6 +36,13 @@ class LookupRepository:
                     ).bindparams(bindparam("titles", expanding=True))
         return {r.title: r.id for r in self.conn.execute(stmt, {"titles": sorted(set(titles))}) if r.n == 1}
 
+    def existing_program_ids(self, ids: list[int]) -> set[int]:
+        """programs에 실제로 있는 id만 돌려준다 (programId로 적힌 이수 내역 연결용)"""
+        if not ids:
+            return set()
+        stmt = text("SELECT id FROM programs WHERE id IN :ids").bindparams(bindparam("ids", expanding=True))
+        return {r.id for r in self.conn.execute(stmt, {"ids": sorted(set(ids))})}
+
 
 class UserRepository:
     UPSERT = text("""

@@ -31,6 +31,7 @@ class Extracurricular:
     abilities: list[AbilityPick]
     done_programs: list[DoneProgram] = field(default_factory=list)   # 이수한 프로그램 목록 (손님이면 빈 목록)
     done_ids: set[int] = field(default_factory=set)
+    admission_year: int | None = None      # 로그인 학생의 입학연도 (손님이면 None)
 
 
 class StudentNotFound(KeyError):
@@ -94,7 +95,8 @@ class ExtracurricularService:
                                goal=student.goal if student else DEFAULT_GOAL,
                                done_count=student.done_count if student else 0,
                                abilities=abilities, done_ids=done_ids,
-                               done_programs=list(student.done) if student else [])
+                               done_programs=list(student.done) if student else [],
+                               admission_year=student.admission_year if student else None)
 
     def _student(self, student_id: str | None) -> StudentPrograms | None:
         if not student_id:

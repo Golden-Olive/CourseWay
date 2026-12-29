@@ -83,7 +83,13 @@ class UserImporter(BaseImporter):
                 course_codes += [code for c in r.job_analysis.competencies for code in c.evidence_courses]
                 course_codes += [c.code for m in r.job_analysis.matches for c in m.recommended_courses]
         course_ids = lookup.course_ids(course_codes)
-        program_ids = lookup.program_ids([p.name for r in records for p in r.programs])
+        program_ids = lookup.program_ids([p.name for r in records for p in r.programs if p.program_id is None])   # 옛 형식(이름만)
+        known_program_ids = lookup.existing_program_ids([p.program_id for r in records for p in r.programs if p.program_id is not None])
+
+        def linked_program(p):
+            if p.program_id is not None:
+                return p.program_id if p.program_id in known_program_ids else None
+            return program_ids.get(p.name)
         company_ids = CompanyRepository(conn).upsert_many([vars(c) for c in self._companies(records)])
 
         users, details, jobs = UserRepository(conn), UserDetailRepository(conn), JobAnalysisRepository(conn)
@@ -115,12 +121,12 @@ class UserImporter(BaseImporter):
             details.replace_certificates(user_id, [{"user_id": user_id, "sort_order": i, "name": c.name, "issuer": c.issuer,
                                                     "acquired_label": c.acquired} for i, c in enumerate(r.certificates)])
             details.replace_programs(user_id, [{
-                "user_id": user_id, "sort_order": i, "program_id": program_ids.get(p.name), "name": p.name,
+                "user_id": user_id, "sort_order": i, "program_id": linked_program(p), "name": p.name,
                 "points": p.points, "period_start": p.period_start, "period_end": p.period_end, "completed": p.completed,
             } for i, p in enumerate(r.programs)])
             self.stats["courses"] += len(r.courses)
             self.stats["courses_unlinked"] += sum(1 for c in r.courses if c.code not in course_ids)
-            self.stats["programs_linked"] += sum(1 for p in r.programs if p.name in program_ids)
+            self.stats["programs_linked"] += sum(1 for p in r.programs if linked_program(p) is not None)
 
             jobs.delete(user_id)
             if r.job_analysis:

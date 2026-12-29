@@ -32,7 +32,8 @@ class DBCompetencyRepository:
         with self._engine.connect() as conn:
             rows = conn.execute(text(
                 "SELECT id, title, category, point, url, summary, detail_text, "
-                "apply_start, apply_end, run_start, run_end FROM programs ORDER BY id"
+                "apply_start, apply_end, run_start, run_end FROM programs "
+                "WHERE status_filter <> 'closed/end' ORDER BY id"   # 마감(종료)된 프로그램은 추천·검색 후보에서 뺌 (이수 내역은 따로 읽음)
             )).all()
         return [Program(r.id, r.title, r.category or "", int(r.point or 0), r.url or "",
                         (r.summary or (r.detail_text or "")[:SUMMARY_LEN]).strip(),

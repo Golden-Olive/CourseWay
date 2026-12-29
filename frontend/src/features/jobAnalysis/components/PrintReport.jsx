@@ -47,7 +47,7 @@ function Title({ name, sub }) {
 // 1장: 나의 직무분석 3D + 역량 목록·지표 / 2장: 추천 기업 / 3장부터: 기업마다 3D + 분석 화면
 export default function PrintReport({ model, userName, studentId, onDone }) {
   const rootRef = useRef(null)
-  const title = `${userName ?? '나'}의 직무역량 분석`
+  const title = `${userName ?? '나'}의 역량 분석`
 
   const data = useMemo(() => {
     const ranked = rankCompanies(model, 'desc')
@@ -65,7 +65,7 @@ export default function PrintReport({ model, userName, studentId, onDone }) {
   // 문서가 그려지면 PDF 파일로 만들어 내려받는다
   useEffect(() => {
     let cancelled = false
-    savePagesAsPdf(rootRef.current, `${SITE.name}_${studentId ?? '나'}_직무분석.pdf`, () => cancelled)
+    savePagesAsPdf(rootRef.current, `${SITE.name}_${studentId ?? '나'}_역량분석.pdf`, () => cancelled)
       .catch((error) => {
         console.error('[직무분석] PDF 저장 실패:', error)
         if (!cancelled) window.alert('PDF를 만들지 못했어요. 다시 눌러 주세요.')

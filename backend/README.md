@@ -31,7 +31,7 @@ cp .env.example .env
   python -c "import secrets; print(secrets.token_urlsafe(48))"
   ```
 - 이 값을 아는 사람은 아무 학번의 토큰이나 만들 수 있으므로 git·메신저에 올리지 않는다. 각자 로컬 서버를 쓰면 서로 같을 필요가 없고, 배포 서버는 따로 만든 값을 쓴다
-- `JWT_EXPIRE_MINUTES`는 토큰 유효 시간(분, 기본 120)
+- `JWT_EXPIRE_MINUTES`는 토큰 유효 시간(분, 기본 1440 = 하루). 화면 조작이 이 시간만큼 없으면 로그아웃된다. 바꾸면 서버를 재시작한다
 
 ## 데이터베이스
 
@@ -59,9 +59,15 @@ mysql < db/schema.sql
 mysql -e "SHOW TABLES FROM CourseWay_DB"
 ```
 
-테이블 29개가 나오면 된다. (26.12.22 수정)
+테이블 40개가 나오면 된다. (26.12.28 수정)
 
 > **주의:** `schema.sql`은 실행할 때마다 `CourseWay_DB`를 지우고 새로 만든다. 들어 있던 데이터도 모두 지워진다.
+
+이미 만든 DB는 데이터를 그대로 두고 `db/migrations/`의 파일만 실행해서 새 표를 추가한다.
+
+```bash
+mysql < db/migrations/137_user_roadmaps.sql   # 유저별 로드맵 (user_roadmaps)
+```
 
 ### 직업·직업 분야 적재 (`app/job_import`)
 
@@ -103,7 +109,7 @@ python -m app.duty_import     # input/ncs_clpos_unit.csv + ncs_ksa_ability_attit
 
 ### 비교과 프로그램 적재 (`app/program_import`)
 
-`input/hsportal_programs_open.csv`로 `programs`(비교과 프로그램)와 `program_competencies`(프로그램별 핵심역량 점수)를 채운다. 다른 테이블과 연결되지 않아 DB를 만든 뒤 아무 때나 실행해도 된다.
+`input/hsportal_programs.csv`로 `programs`(비교과 프로그램)와 `program_competencies`(프로그램별 핵심역량 점수)를 채운다. 다른 테이블과 연결되지 않아 DB를 만든 뒤 아무 때나 실행해도 된다.
 
 ```bash
 python -m app.program_import
