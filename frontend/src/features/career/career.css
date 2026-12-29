@@ -1,4 +1,4 @@
-/* 진로로드맵 (만들기·보기 선택창 + 교과 로드맵). 1rem = 12px (1440px 폭 기준) */
+/* 진로로드맵 (만들기·보기 선택창 + 진로로드맵 + 추천 비교과). 1rem = 12px (1440px 폭 기준) */
 /* 페이지 스크롤바 자리를 늘 비워 두어, 로드맵이 나와 스크롤이 생겨도 선택창 너비가 그대로다 */
 html:has(.career) { scrollbar-gutter: stable; }
 .career { --line: #e2e8f0; min-height: calc(100vh - var(--header)); padding: 0 3.5rem 8rem; }
@@ -92,7 +92,7 @@ body:has(.career) .header { position: sticky; top: 0; z-index: 50; }
 .cp-toggle svg { width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.32s var(--fold); }
 .cp.shut .cp-toggle svg { transform: rotate(180deg); }
 
-/* ---------- 교과 로드맵·비교과 로드맵·추천 비교과가 함께 쓰는 틀 ---------- */
+/* ---------- 진로로드맵·추천 비교과가 함께 쓰는 틀 ---------- */
 .course-map { margin-top: 5rem; animation: career-late 0.28s ease-out; }
 .course-map + .course-map { margin-top: 8rem; }
 .cr-head { display: flex; align-items: center; height: 2.5rem; margin-bottom: 2rem; }
@@ -106,20 +106,24 @@ body:has(.career) .header { position: sticky; top: 0; z-index: 50; }
 /* 이수구분 목록: 제목 줄 안에서 오른쪽으로 펼쳐져 과목을 가리거나 밀지 않는다 */
 .cr-kinds { display: flex; align-items: center; gap: 0.5rem; margin-left: 1rem; animation: cr-unfold 0.32s cubic-bezier(0.22, 1, 0.36, 1); }
 @keyframes cr-unfold { from { opacity: 0; clip-path: inset(0 100% 0 0); transform: translateX(-0.6667rem); } to { clip-path: inset(0); } }
-.cr-kinds button { height: 2.3333rem; padding: 0 0.8333rem; border: 1px solid var(--k-line, transparent); border-radius: 0.5833rem; background: var(--k-chip, #fff); font-size: 1.0833rem; font-weight: 600; color: var(--k-ink); white-space: nowrap; transition: opacity 0.15s, border-color 0.15s; }
+/* 버튼은 회색으로 두고 구분의 색은 작은 점으로만 알린다. 고른 버튼에만 색을 칠한다 */
+.cr-kinds button { display: flex; align-items: center; gap: 0.4583rem; height: 2.3333rem; padding: 0 0.8333rem; border: 1px solid #dde1e7; border-radius: 0.5833rem; background: #fff; font-size: 1.0833rem; font-weight: 500; color: #4a5368; white-space: nowrap; transition: opacity 0.15s, border-color 0.15s, background 0.15s, color 0.15s; }
+.cr-kinds button::before { content: ''; flex: none; width: 0.5rem; height: 0.5rem; border: 0.1083rem solid var(--k); border-radius: 50%; background: var(--k); }
+.cr-kinds :is(.k-t1o, .k-t2o, .k-ge)::before { background: none; } /* 전선·선택필수는 빈 점 */
+.cr-kinds button:enabled:hover { border-color: #b8c1d1; }
 .cr-kinds button:disabled { opacity: 0.4; cursor: default; }
 .cr-kinds.picking button:not(.on) { opacity: 0.45; }
 .cr-kinds.picking button:not(.on, :disabled):hover { opacity: 1; }
-.cr-kinds button.on { border-color: var(--k-ink); }
+.cr-kinds button.on, .cr-kinds button.on:hover { border-color: color-mix(in srgb, var(--k) 55%, #fff); background: color-mix(in srgb, var(--k) 10%, #fff); color: color-mix(in srgb, var(--k) 82%, #000); -webkit-text-stroke: 0.025em; } /* 굵기 대신 획을 더해 버튼 너비가 변하지 않게 한다 */
 .cr-kinds .k-gp { position: relative; margin-left: 1.3333rem; }
-.cr-kinds .k-gp::before { content: ''; position: absolute; left: calc(-0.9167rem - 1px); top: calc(50% - 0.6667rem); width: 1px; height: 1.3333rem; background: var(--line); pointer-events: none; }
-/* 구분별 색 (상상로드 딱지와 같은 색). --k-chip: 버튼 바탕, --k-hit: 고른 과목의 바탕. 1트랙 12%는 '추천 · 이수' 색과 비슷해 전필만 30%로 진하게 한다 */
-.k-t1f { --k: #6b4fe8; --k-ink: #4a32b8; --k-chip: color-mix(in srgb, var(--k) 30%, #fff); --k-hit: var(--k-chip); }
-.k-t1o { --k: #6b4fe8; --k-ink: #6b4fe8; --k-line: #c4b8f7; }
-.k-t2f { --k: #0f9b8e; --k-ink: #0a6b62; --k-chip: color-mix(in srgb, var(--k) 30%, #fff); --k-hit: var(--k-chip); }
-.k-t2o { --k: #0f9b8e; --k-ink: #0f9b8e; --k-line: #a6dbd5; }
-.k-gp, .k-ge { --k: #d23f8c; --k-ink: #d23f8c; --k-line: #edb2d1; }
-.k-il { --k: #64748b; --k-ink: #64748b; --k-line: #c1c7d0; }
+.cr-kinds .k-gp::after { content: ''; position: absolute; left: calc(-0.9167rem - 1px); top: calc(50% - 0.6667rem); width: 1px; height: 1.3333rem; background: var(--line); pointer-events: none; }
+/* 구분별 색 (상상로드 딱지와 같은 색). --k-ink: 설명의 글자, --k-hit: 고른 과목의 바탕(없으면 12%). 1트랙 12%는 '추천 · 이수' 색과 비슷해 전필만 30%로 진하게 한다 */
+.k-t1f { --k: #6b4fe8; --k-ink: #4a32b8; --k-hit: color-mix(in srgb, var(--k) 30%, #fff); }
+.k-t1o { --k: #6b4fe8; --k-ink: #6b4fe8; }
+.k-t2f { --k: #0f9b8e; --k-ink: #0a6b62; --k-hit: color-mix(in srgb, var(--k) 30%, #fff); }
+.k-t2o { --k: #0f9b8e; --k-ink: #0f9b8e; }
+.k-gp, .k-ge { --k: #d23f8c; --k-ink: #d23f8c; }
+.k-il { --k: #64748b; --k-ink: #64748b; }
 
 .cr-legend { display: flex; gap: 1.8333rem; margin-left: auto; list-style: none; font-size: 1.0833rem; font-weight: 500; color: #4a5368; white-space: nowrap; }
 .cr-legend li { display: flex; align-items: center; gap: 0.5833rem; }
@@ -130,7 +134,8 @@ body:has(.career) .header { position: sticky; top: 0; z-index: 50; }
 .cr-legend .extra::before { border-color: #dde1e7; background: #f2f3f5; }
 
 /* 학년끼리 묶고(간격 12px), 학년 사이는 넓히고(32px) 가운데에 구분선을 둔다. 구분선은 과목 줄 높이에만 있다 */
-.cr-box { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2.6667rem; padding: 1.8333rem calc(2.3333rem - 1px) 2.3333rem; border: 1px solid var(--line); border-radius: 1.2083rem; background: #fff; }
+.cr-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2.6667rem; padding: 1.8333rem calc(2.3333rem - 1px) 2.3333rem; }
+.cr-box { border: 1px solid var(--line); border-radius: 1.2083rem; background: #fff; }
 .cr-year { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
 .cr-year + .cr-year::before, .cr-area + .cr-area::before { content: ''; position: absolute; left: -1.3333rem; top: 3rem; bottom: 0; width: 1px; background: var(--line); }
 .cr-box h3 { height: 3rem; padding-left: 0.0833rem; font-size: 1.3333rem; line-height: 1.6667rem; font-weight: 700; }
@@ -144,8 +149,20 @@ body:has(.career) .header { position: sticky; top: 0; z-index: 50; }
 .cr-year .todo { border-color: #b3c2e4; background: #fff; }
 .cr-year .extra { background: #f2f3f5; }
 .cr-year .off { border: 1px dashed #c3cad6; color: #7b869b; }
-.cr-box.focusing li { opacity: 0.35; }
-.cr-box.focusing li.hit { opacity: 1; border-color: transparent; background: var(--k-hit, color-mix(in srgb, var(--k) 12%, #fff)); color: color-mix(in srgb, var(--k) 82%, #000); font-weight: 600; }
+.focusing li { opacity: 0.35; }
+.focusing li.hit { opacity: 1; border-color: transparent; background: var(--k-hit, color-mix(in srgb, var(--k) 12%, #fff)); color: color-mix(in srgb, var(--k) 82%, #000); font-weight: 600; }
+
+/* 이수한 비교과: 가장 긴 학기의 마지막 과목 24px 아래에서 상자의 바탕색을 바꿔 나눈다. 학기 열은 위 과목과 같다 */
+.cr-grid:has(+ .cr-taken) { padding-bottom: 2rem; }
+.cr-taken { border-top: 1px solid var(--line); border-radius: 0 0 1.125rem 1.125rem; background: #f6f8fb; }
+.cr-taken-head { display: flex; align-items: center; padding: 1.25rem calc(2.3333rem - 1px) 0; }
+.cr-taken-head h3 { height: auto; line-height: 2.5rem; }
+.cr-taken-head .cr-kinds-toggle:hover, .cr-taken-head .cr-kinds-toggle.open { background: #e9eef8; }
+.cr-taken .cr-grid { padding-top: 0.9167rem; }
+.cr-taken .cr-year + .cr-year::before { top: 0; }
+.cr-taken .none { border: 1px dashed #cbd5e1; background: #f8fafc; color: #94a3b8; }
+.cr-taken .none div { justify-content: center; }
+.cr-taken .cr-empty { min-height: 7rem; }
 
 /* 비교과: 모두 흰 바탕에 연한 회색 테두리. */
 .cr-box .program { border-color: #dde1e7; background: #fff; }
@@ -167,7 +184,7 @@ body:has(.career) .header { position: sticky; top: 0; z-index: 50; }
 .k-career { --k: #0b8a5a; }
 .k-counsel { --k: #b86e00; }
 .k-etc { --k: #5b6375; }
-:is(.k-study, .k-major, .k-career, .k-counsel, .k-etc) { --k-ink: var(--k); --k-line: color-mix(in srgb, var(--k) 40%, #fff); }
+:is(.k-study, .k-major, .k-career, .k-counsel, .k-etc) { --k-ink: var(--k); }
 
 /* 과목·비교과 설명: 위치는 sectionParts.jsx의 TipBox가 정한다 */
 .cr-tip { position: fixed; z-index: 120; width: max-content; max-width: 27rem; padding: 1.1667rem 1.3333rem; border: 1px solid #e2e8f0; border-radius: 0.8333rem; background: #fff; box-shadow: 0 0.6667rem 2rem rgba(18, 26, 48, 0.12); pointer-events: none; animation: career-late 0.12s 0.15s both; }

@@ -1,4 +1,4 @@
-// 비교과 자료(GET /api/extracurricular)를 비교과 로드맵·추천 비교과에서 쓰는 모양으로 바꾼다
+// 비교과 자료(GET /api/extracurricular)를 진로로드맵의 이수한 비교과·추천 비교과에서 쓰는 모양으로 바꾼다
 //   비교과 한 개: { id, name, kind, type, point, summary, apply, run, url }  (kind: 유형 색 이름, apply·run: 화면에 쓰는 날짜 글자)
 import { PROGRAM_TYPES, typeInfo } from '../roadmap/extracurricular/programTypes.js'
 

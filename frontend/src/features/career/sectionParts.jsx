@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 
-// 교과 로드맵·비교과 로드맵·추천 비교과가 함께 쓰는 조각: 제목 줄, 구분 보기, 마우스를 올리면 뜨는 설명
+// 진로로드맵(과목 + 이수한 비교과)·추천 비교과가 함께 쓰는 조각: 제목 줄, 구분 보기, 마우스를 올리면 뜨는 설명
 
 const DRAWN = '.cr-head, .cr-box, .cr-year, .cr-area, .cr-box h3, .cr-box li'
 

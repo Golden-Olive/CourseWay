@@ -1,4 +1,4 @@
-// 교과 로드맵에 놓을 과목: 추천 과목(서버 로드맵)과 학생이 들은 과목(수강 기록)을 합친다.
+// 진로로드맵에 놓을 과목: 추천 과목(서버 로드맵)과 학생이 들은 과목(수강 기록)을 합친다.
 //   state: 'done' 추천 · 이수 / 'todo' 추천 · 이수 전 / 'extra' 추천 외 · 이수. 수강 중인 과목은 이수로 본다
 //   추천 과목을 다른 학기에 들었으면 실제로 들은 학기에 한 번만 놓는다
 import { isFilled, isMajor, KIND_RANK, kindsFromCategory } from '../roadmap/kinds.js'

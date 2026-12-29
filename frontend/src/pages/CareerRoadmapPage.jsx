@@ -3,7 +3,7 @@ import { ANALYSIS_FAILED, getStudentCourses, toRecords } from '../features/roadm
 import Loading from '../features/roadmap/components/start/Loading.jsx'
 import CareerPicker from '../features/career/CareerPicker.jsx'
 import CourseRoadmap from '../features/career/CourseRoadmap.jsx'
-import { ProgramPicks, ProgramRoadmap } from '../features/career/ProgramSections.jsx'
+import { ProgramPicks, TakenPrograms } from '../features/career/ProgramSections.jsx'
 import { columnsOf, selectionOf } from '../features/career/columns.js'
 import { loadRoadmaps, loadView, putFirst, saveRoadmap, saveView } from '../features/career/careerStore.js'
 import { itemKey, mergeItems } from '../features/career/myRoadmaps.js'
@@ -15,7 +15,7 @@ const WAIT_MS = 300 // 기다리는 그림이 나타나는 때(career.css의 .ca
 const FOLD_MS = 450 // 선택창이 접히고 펼쳐지는 시간(career.css의 320ms)보다 조금 길게
 const pathId = (path) => path.join('>')
 
-// 진로로드맵 화면 (상상로드와 별개): 위쪽 선택창에서 직업 + 트랙 조합을 고르면 아래에 교과 로드맵, 비교과 로드맵, 추천 비교과가 차례로 나온다
+// 진로로드맵 화면 (상상로드와 별개): 위쪽 선택창에서 직업 + 트랙 조합을 고르면 아래에 진로로드맵(과목 + 이수한 비교과)과 추천 비교과가 차례로 나온다
 //   view: 'make'(만들기) | 'list'(보기). 선택창 첫 단과 헤더 메뉴가 같은 값을 쓴다. onView(view): 화면 바꾸기
 export default function CareerRoadmapPage({ user, view, onView }) {
   const studentId = user?.studentId ?? null
@@ -201,8 +201,9 @@ export default function CareerRoadmapPage({ user, view, onView }) {
               {notices.join(' ')}
             </p>
           )}
-          <CourseRoadmap key={roadName} data={road.data} tracks={selection.tracks} records={records} current={current} picked={myCourses} />
-          <ProgramRoadmap key={`road-${extraName}`} state={res[extraName]} current={current} guest={!studentId} onRetry={() => load(extraName).catch(() => {})} />
+          <CourseRoadmap key={roadName} data={road.data} tracks={selection.tracks} records={records} current={current} picked={myCourses}>
+            <TakenPrograms state={res[extraName]} current={current} guest={!studentId} onRetry={() => load(extraName).catch(() => {})} />
+          </CourseRoadmap>
           <ProgramPicks key={`pick-${extraName}`} state={res[extraName]} onRetry={() => load(extraName).catch(() => {})} />
         </>
       ) : (
