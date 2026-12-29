@@ -33,6 +33,7 @@
 
 /* 추천 질문, 이어서 물어볼 질문 */
 .s-chips { display: flex; flex-wrap: wrap; gap: 0.6667rem; margin-top: 1.6667rem; }
+.s-chips span { margin-right: 0.3333rem; font-size: 1.0833rem; line-height: 2.6667rem; color: #8a95aa; }
 .s-start .s-chips { justify-content: center; margin-top: 1.3333rem; }
 .s-chips button { min-height: 2.6667rem; padding: 0.3333rem 1rem; border: 1px solid #dde1e7; border-radius: 0.6667rem; background: #fff; font-size: 1.0833rem; font-weight: 500; color: #4a5368; text-align: left; transition: background .15s, color .15s; }
 .s-chips button:hover { background: #e9eef8; color: var(--hs-blue); }

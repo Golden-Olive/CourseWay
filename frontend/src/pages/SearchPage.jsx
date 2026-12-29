@@ -34,9 +34,10 @@ function Composer({ placeholder, onSend, autoFocus }) {
   )
 }
 
-function Chips({ questions, onAsk }) {
+function Chips({ label, questions, onAsk }) {
   return (
     <div className="s-chips">
+      {label && <span>{label}</span>}
       {questions.map((q) => (
         <button key={q} type="button" onClick={() => onAsk(q)}>{q}</button>
       ))}
@@ -49,7 +50,7 @@ function Answer({ a, onAsk, onRoadmap, onBuilt }) {
     <div className="s-a">
       <p>{a.text.map((s, i) => (s.em ? <b key={i}>{s.t}</b> : <span key={i}>{s.t}</span>))}</p>
       <SearchCards cards={a.cards} onRoadmap={onRoadmap} onBuilt={onBuilt} />
-      {a.followUps?.length > 0 && <Chips questions={a.followUps} onAsk={onAsk} />}
+      {a.followUps?.length > 0 && <Chips label="이어서 질문하기" questions={a.followUps} onAsk={onAsk} />}
     </div>
   )
 }

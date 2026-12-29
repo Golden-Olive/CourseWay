@@ -18,7 +18,7 @@ const ROAD_TERMS = {
     { y: 0.459, x: 0.93, q: '취득학점 · 비교과 점수란?', d: '고른 과목으로 졸업 130학점을 얼마나 채우는지와, 지금까지 쌓은 비교과 점수를 보여 줘요.' },
     { y: 0.776, x: 1, q: '직무역량 · NCS란?', d: "직업에 필요한 능력 기준이에요. '○과목'을 누르면 그 능력을 채우는 과목이 강조돼요." },
   ],
-  next: '직무분석도 알아두기',
+  next: '역량분석도 알아두기',
 }
 
 // 비교과 사이드바 (예전 로드맵 화면의 오른쪽 패널). 먼저 알아두기 구역에서 교과 그림과 나란히 보인다.
@@ -36,14 +36,14 @@ const EC_TERMS = {
     { y: 0.416, x: 0.93, q: '능력 옆 숫자란?', d: '그 능력을 채울 수 있는 프로그램 수예요. 이미 이수한 프로그램은 빼고 세요.' },
     { y: 0.829, x: 0.5, q: '비교과 유형 보는 법', d: '프로그램은 학습역량강화·전공역량강화·진로·취업지원·상담·심리지원 네 유형이에요. 배지를 누르면 그 유형만 또렷하게 보여요.' },
   ],
-  next: '직무분석도 알아두기',
+  next: '역량분석도 알아두기',
 }
 
 const JOB_TERMS = {
   title: '먼저 알아두기',
-  sub: '직무분석',
+  sub: '역량분석',
   img: '/guide/g-ja-terms.jpg',
-  alt: '직무분석 기업 비교 화면',
+  alt: '역량분석 기업 비교 화면',
   ratio: 1446 / 1789,
   pitch: 9.5,
   terms: [
@@ -105,10 +105,10 @@ const EXTRA = {
   tip: { say: '과목 밖에서도 역량을 쌓아요!' },
 }
 
-// 로드맵과 역량 분석 결과를 PDF로 남겨 자기소개서·면접·학업 계획에 쓴다 (직무분석 PDF 저장은 추가 예정)
+// 로드맵과 역량 분석 결과를 PDF로 남겨 자기소개서·면접·학업 계획에 쓴다 (역량분석 PDF 저장은 추가 예정)
 const SAVE = {
   t: 'PDF로 저장하기',
-  d: '내 로드맵과 직무역량 분석 결과를 PDF로 저장할 수 있어요. 자기소개서나 면접 준비, 학업 계획을 세울 때 그대로 꺼내 쓸 수 있어요.',
+  d: '내 로드맵과 역량분석 결과를 PDF로 저장할 수 있어요. 자기소개서나 면접 준비, 학업 계획을 세울 때 그대로 꺼내 쓸 수 있어요.',
   scenes: [
     { src: '/guide/g-pdfbtn.png', dot: [0.775, 0.111] },
     { src: '/guide/g-saved.jpg', toast: 'PDF로 저장됐어요 ✓' },
@@ -141,12 +141,12 @@ const JOBANALYSIS = {
 const CTA = {
   roadmap: { label: '진로로드맵 만들러 가기', go: 'onCareer' },
   search: { label: '검색 하러 가기', go: 'onSearch' },
-  job: { label: '직무 분석 결과 보러가기', go: 'onJobAnalysis' },
+  job: { label: '역량분석 결과 보러가기', go: 'onJobAnalysis' },
 }
 
 // 서비스는 로그인해야 쓸 수 있다. 그림은 로그인 화면 기준
 const STEPS = [START, WORK, EXTRA, SEARCH, JOBANALYSIS, SAVE]
-const DIFF = '이 서비스는 로그인해야 쓸 수 있어요. 로그인하면 내 수강 기록과 트랙, 비교과가 반영되고, 고른 과목이 이 브라우저에 저장돼요. 직무분석도 내 역량으로 보여 줘요.'
+const DIFF = '이 서비스는 로그인해야 쓸 수 있어요. 로그인하면 내 수강 기록과 트랙, 비교과가 반영되고, 고른 과목이 이 브라우저에 저장돼요. 역량분석도 내 역량으로 보여 줘요.'
 
 // 손과 퍼지는 링: 눌러야 할 곳을 가리킨다 (dot: 그림 크기 대비 [가로, 세로] 0~1)
 function Tap({ dot }) {
@@ -271,7 +271,7 @@ const CueButton = ({ onNext, children }) => (
   </button>
 )
 
-// 먼저 알아두기 제목: 큰 제목 + 세로선 + 연한 회색 부제목 (로드맵·직무분석 구역이 같은 크기로 쓴다)
+// 먼저 알아두기 제목: 큰 제목 + 세로선 + 연한 회색 부제목 (로드맵·역량분석 구역이 같은 크기로 쓴다)
 const TermsTitle = ({ title, sub }) => (
   <h2 className="g-title reveal">
     {title}
@@ -443,7 +443,7 @@ export default function GuidePage(go) {
               가고 싶은 직업으로 향하는 길을 함께 찾아 주는 {SITE.name}
             </p>
             <p className="body reveal" style={{ '--d': '.24s' }}>
-              한성대학교 학생을 위한 진로 도우미예요. {SITE.career}으로 학기별 추천 과목을 길처럼 보고, 검색으로 궁금한 걸 묻고, 직무분석으로 원하는 기업과 내 역량을 비교해요.
+              한성대학교 학생을 위한 진로 도우미예요. {SITE.career}으로 학기별 추천 과목을 길처럼 보고, 검색으로 궁금한 걸 묻고, 역량분석으로 원하는 기업과 내 역량을 비교해요.
             </p>
             <button
               className="scroll-cue reveal"
@@ -460,7 +460,7 @@ export default function GuidePage(go) {
         </div>
       </section>
 
-      <AnnoPair title="먼저 알아두기" sub={SITE.career} list={[ROAD_TERMS, EC_TERMS]} next="직무분석도 알아두기" onNext={next} />
+      <AnnoPair title="먼저 알아두기" sub={SITE.career} list={[ROAD_TERMS, EC_TERMS]} next="역량분석도 알아두기" onNext={next} />
       <Anno a={JOB_TERMS} onNext={next} />
 
       <section className="g-panel" data-label="로그인하면?">

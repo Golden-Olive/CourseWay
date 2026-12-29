@@ -1,9 +1,10 @@
 import { useEffect, useRef } from 'react'
 import * as THREE from 'three'
 import { configureRenderer, createCityScene } from './city/cityScene.js'
-import { createCityControls } from './city/cityControls.js'
+import { createCityControls, RADIUS } from './city/cityControls.js'
 
-const VIEW_HEIGHT = 13.5 // 화면 세로에 들어가는 월드 단위 (직교 카메라)
+const VIEW_HEIGHT = 10.3 // 화면 세로에 들어가는 월드 단위 (직교 카메라)
+const CITY_WIDTH = 13.4 // 도시 판의 가로 폭 + 양옆 여백 (월드 단위)
 const TARGET = new THREE.Vector3(0, 1.1, 0)
 
 // 역량 도시 3D: 장면은 competencies가 바뀔 때만 다시 만들고, 상태/선택은 ref로 넘겨 매 프레임 반영한다
@@ -31,8 +32,10 @@ export default function CompetencyCity3D({ competencies, states, selectedId, onS
     const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 200)
     const fitCamera = () => {
       const aspect = W() / H()
-      // 화면이 가로로 넓어질수록(전체 화면) 도시를 조금 더 크게 보여 준다
-      const viewHeight = THREE.MathUtils.clamp(VIEW_HEIGHT - (aspect - 1.2) * 2, 10.8, VIEW_HEIGHT)
+      // 도시가 잘리지 않는 가장 가까운 거리. 자리가 좁거나 위에서 내려다볼수록 그만큼 물러난다
+      const down = THREE.MathUtils.clamp((camera.position.y - TARGET.y) / RADIUS, 0, 1)
+      const depth = CITY_WIDTH * down + 3.7 * Math.sqrt(1 - down * down)
+      const viewHeight = Math.max(VIEW_HEIGHT, CITY_WIDTH / aspect, depth)
       camera.left = (-viewHeight * aspect) / 2
       camera.right = (viewHeight * aspect) / 2
       camera.top = viewHeight / 2
@@ -62,6 +65,7 @@ export default function CompetencyCity3D({ competencies, states, selectedId, onS
       const el = document.createElement('div')
       el.className = 'ja-city-label'
       const text = document.createElement('span')
+      text.className = 'ja-mark'
       text.textContent = b.name
       el.appendChild(text)
       layer.appendChild(el)
@@ -82,6 +86,7 @@ export default function CompetencyCity3D({ competencies, states, selectedId, onS
       const { states: st, selectedId: sel } = live.current
       const k = reduceMotion ? 1 : 0.12
       controls.update(reduceMotion ? 1 : 0.15)
+      fitCamera()
       city.update(st, sel, k)
       city.followCamera(camera)
       renderer.render(city.scene, camera)

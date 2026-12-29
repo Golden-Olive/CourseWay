@@ -13,11 +13,11 @@ const PLINTH = 0.08 // 건물 받침 높이
 const ROOF = 0.07 // 옥상 높이
 
 const COLORS = {
-  // 상상로드 팔레트(보유=메인 파랑, 충족=2트랙 청록, 부족=빨강). 유리 질감·조명 아래서 어두워 보이지 않게 조금씩 밝힌 값
+  // 보유=옅은 파랑, 충족=진한 파랑, 부족=빨강, 상관없는 역량=회색. 유리 질감·조명 아래서 어두워 보이지 않게 조금씩 밝힌 값
   base: 0x7ea4f0,
-  met: 0x1fb5a6,
+  met: 0x2f5fd6,
   short: 0xee5265,
-  idle: 0xcbd8f5,
+  idle: 0xd3dae6,
   select: 0x0f5be8,
 }
 const LOOK = {
@@ -173,44 +173,8 @@ function warmGlowCanvas() {
 }
 
 // 원형 무대: 도시 판 아래 납작한 두 겹 원판 (안쪽 조금 진하게, 바깥은 옅게 번지며 사라짐)
-// 빈 배경을 채우고 시선을 가운데 도시로 모은다. 텍스처 한 장을 바닥에 깐다
-function stageCanvas() {
-  const c = document.createElement('canvas')
-  c.width = c.height = 512
-  const g = c.getContext('2d')
-  const m = 256
-  // 바깥 고리: 옅은 하늘색, 끝은 투명하게
-  const outer = g.createRadialGradient(m, m, 0, m, m, m)
-  outer.addColorStop(0, 'rgba(232,239,251,1)')
-  outer.addColorStop(0.88, 'rgba(232,239,251,1)')
-  outer.addColorStop(1, 'rgba(232,239,251,0)')
-  g.fillStyle = outer
-  g.fillRect(0, 0, 512, 512)
-  // 안쪽 원판: 한 단계 진하게, 가장자리만 살짝 풀어서
-  const inner = g.createRadialGradient(m, m, 0, m, m, m * 0.8)
-  inner.addColorStop(0, 'rgba(214,225,244,1)')
-  inner.addColorStop(0.94, 'rgba(219,229,246,1)')
-  inner.addColorStop(1, 'rgba(219,229,246,0)')
-  g.fillStyle = inner
-  g.beginPath()
-  g.arc(m, m, m * 0.8, 0, Math.PI * 2)
-  g.fill()
-  return c
-}
-
-function buildStage(group) {
-  const R = 8.4 // 바깥 고리 반지름 (안쪽 원판은 그 80%, 도시 판 모서리와 비슷). 카드 양옆에서 잘려도 된다
-  const stage = new THREE.Mesh(
-    new THREE.PlaneGeometry(R * 2, R * 2),
-    new THREE.MeshBasicMaterial({ map: canvasTexture(stageCanvas()), transparent: true, depthWrite: false }),
-  )
-  stage.rotation.x = -Math.PI / 2
-  stage.position.y = -0.235
-  group.add(stage)
-}
-
 function buildGround(group) {
-  buildStage(group)
+
   const size = CELL * 3 + 1.0
   const half = size / 2
   const flat = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 1, ...extra })

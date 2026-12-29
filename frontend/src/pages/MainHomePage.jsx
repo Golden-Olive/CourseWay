@@ -42,7 +42,7 @@ export default function MainHomePage({ user, onCareer, onGuide, onJobAnalysis, o
               {SITE.career}
             </button>
             <button className="start-button sub" onClick={onJobAnalysis}>
-              직무분석
+              역량분석
             </button>
             <button className="start-button sub" onClick={onGuide}>
               사용법

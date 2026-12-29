@@ -28,9 +28,12 @@ export function saveRoadmap(studentId, item) {
   return list
 }
 
-// 선택창에서 고른 경로 { path, labels, shut }. 새로 고치거나 다른 화면에 다녀와도 이어서 보도록 탭에만 기억한다
-export const loadView = () => read(sessionStorage, VIEW_KEY)
-export const saveView = (view) => sessionStorage.setItem(VIEW_KEY, JSON.stringify(view))
+// 선택창에서 고른 경로 { path, labels, seen: 로드맵까지 나왔는가 }. 새로 고치거나 다른 화면에 다녀와도 이어서 보도록 탭에만 기억한다
+//   만들기('make')와 보기('list')를 따로 기억하고, 마지막에 보던 쪽을 last에 적는다: { last, make, list }
+const loadViews = () => read(sessionStorage, VIEW_KEY) ?? {}
+export const loadView = (view) => loadViews()[view] ?? null
+export const lastView = () => (loadViews().last === 'list' ? 'list' : 'make')
+export const saveView = (view, value) => sessionStorage.setItem(VIEW_KEY, JSON.stringify({ ...loadViews(), last: view, [view]: value }))
 // 다른 화면(검색)에서 직업을 정해 온 경우: 열면 그 직업의 추천 1위 트랙 조합까지 골라 준다(CareerRoadmapPage)
-export const openWithJob = (jobId) => saveView({ path: ['make', 'job'], labels: [], shut: false, jobId })
+export const openWithJob = (jobId) => saveView('make', { path: ['make', 'job'], labels: [], jobId })
 export const clearView = () => sessionStorage.removeItem(VIEW_KEY)
