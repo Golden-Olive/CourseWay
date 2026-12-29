@@ -1,6 +1,7 @@
 import { SITE } from '../config/site.js'
+import NavGroup from './NavGroup.jsx'
 
-export default function Header({ user, onLogin, onLogout, onHome, onRoadmap, onGuide, onSearch, onJobAnalysis, page }) {
+export default function Header({ user, onLogin, onLogout, onHome, onCareerMake, onCareerList, onGuide, onSearch, onJobAnalysis, page }) {
   // 로그인 전에 사용법만 볼 때는 메뉴 없이 로고와 로그인 버튼만 보인다
   const bare = !user && page === 'guide'
   return (
@@ -11,14 +12,19 @@ export default function Header({ user, onLogin, onLogout, onHome, onRoadmap, onG
         </button>
         {!bare && (
         <nav className="main-nav" aria-label="메뉴">
+          <NavGroup
+            label={SITE.career}
+            onClick={onCareerMake}
+            items={[
+              { label: '만들기', on: page === 'careerMake', onClick: onCareerMake },
+              { label: '보기', on: page === 'careerList', onClick: onCareerList },
+            ]}
+          />
+          <button className={page === 'jobAnalysis' ? 'on' : ''} onClick={onJobAnalysis}>
+            역량분석
+          </button>
           <button className={page === 'search' ? 'on' : ''} onClick={onSearch}>
             검색
-          </button>
-          <button className={page === 'roadmap' ? 'on' : ''} onClick={onRoadmap}>
-            {SITE.feature}
-          </button>
-          <button className={page === 'jobAnalysis' ? 'on' : ''} onClick={onJobAnalysis}>
-            직무분석
           </button>
           <button className={page === 'guide' ? 'on' : ''} onClick={onGuide}>
             사용법

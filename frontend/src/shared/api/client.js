@@ -19,10 +19,13 @@ export async function apiGet(path, params = {}, { timeout } = {}) {
   return request(`${path}${qs ? `?${qs}` : ''}`, { headers: { Accept: 'application/json' } }, timeout)
 }
 
-// POST 요청(본문 JSON) 후 JSON을 돌려준다. 오류 처리는 apiGet과 같다.
-export async function apiPost(path, body) {
+// POST·PUT 요청(본문 JSON) 후 JSON을 돌려준다. 본문 없는 응답(204)이면 null. 오류 처리는 apiGet과 같다.
+export const apiPost = (path, body) => send('POST', path, body)
+export const apiPut = (path, body) => send('PUT', path, body)
+
+async function send(method, path, body) {
   return request(path, {
-    method: 'POST',
+    method,
     headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   })
@@ -39,7 +42,7 @@ async function request(url, init, timeout = TIMEOUT_MS) {
       const body = await res.json().catch(() => null)
       throw new ApiError(body?.detail ?? `HTTP ${res.status}`, res.status)
     }
-    return await res.json()
+    return res.status === 204 ? null : await res.json()
   } catch (e) {
     if (e instanceof ApiError) throw e
     throw new ApiError(e.name === 'AbortError' ? '서버 응답 시간 초과' : '서버에 연결할 수 없음', 0)

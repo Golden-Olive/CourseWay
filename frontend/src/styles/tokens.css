@@ -6,8 +6,21 @@ html { font-size: min(calc(100vw / 120), calc(100vh / 67.5)); }
   --blue: #0f5be8;
   --ink: #121a30;
   --gray: #5b6375;
-  --bg: #f6f8fc;
+  --bg: #fff; /* 모든 화면의 기본 배경 */
+  --bg-start: #f6f8fc; /* 홈 화면만 쓰는 배경 */
   --header: 5rem;
+  /* 한성대학교 공식 컬러 (메인 / 무채색 / 보조) */
+  --hs-blue: #002e9e;
+  --hs-dark-blue: #001447;
+  --hs-sky-blue: #3399ff;
+  --hs-gray: #404040;
+  --hs-light-gray: #b3b3b3;
+  --hs-light-blue: #99e6ff;
+  --hs-light-pink: #ffb3cc;
+  --hs-light-green: #b3e699;
+  --hs-light-yellow: #fff2b3;
 }
+/* 헤더를 숨긴 화면(site.js의 HEADER_HIDDEN_PAGES)에서는 헤더 높이만큼 비워 둔 자리도 없앤다 */
+body:not(:has(.header)) { --header: 0rem; }
 :root { --footer: 8rem; }
 :root { --footer: 5.5rem; }

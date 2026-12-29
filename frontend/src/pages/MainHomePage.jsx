@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import HomeRoad from '../features/home/HomeRoad.jsx'
+import { SITE } from '../shared/config/site.js'
 import '../styles/mainHome.css'
 
 // 로그인 후 새 메인페이지: 큰 문구 + 검색창 + 메뉴 줄, 오른쪽에는 길 위를 걷는 상상부기
-export default function MainHomePage({ user, onStart, onGuide, onJobAnalysis, onSearch }) {
+export default function MainHomePage({ user, onCareer, onGuide, onJobAnalysis, onSearch }) {
   const [query, setQuery] = useState('')
   // 부기가 설 점: 1학년 1학기 = 1, 4학년 2학기 = 8
   const grade = Math.max(1, Math.min(4, Number(user?.grade) || 1))
@@ -37,8 +38,8 @@ export default function MainHomePage({ user, onStart, onGuide, onJobAnalysis, on
             </div>
           </form>
           <div className="start-actions">
-            <button className="start-button" onClick={onStart}>
-              상상로드
+            <button className="start-button" onClick={onCareer}>
+              {SITE.career}
             </button>
             <button className="start-button sub" onClick={onJobAnalysis}>
               직무분석
