@@ -74,15 +74,27 @@ body:has(.career) .header { position: sticky; top: 0; z-index: 50; }
 .cp-none button { display: block; margin-top: 1rem; }
 
 /* 접힌 상태: 고른 경로만 한 줄로 남기고, key(직업 + 트랙 조합)만 남색으로 강조한다 */
-.cp-line { position: absolute; left: calc(2rem - 1px); top: 0; height: calc(5.3333rem - 2px); display: flex; align-items: center; opacity: 0; visibility: hidden; transition: opacity 0.16s, visibility 0.16s; }
+.cp-line { position: absolute; left: calc(2rem - 1px); right: calc(9rem + var(--bar)); top: 0; height: calc(5.3333rem - 2px); display: flex; align-items: center; opacity: 0; visibility: hidden; transition: opacity 0.16s, visibility 0.16s; }
 .cp.shut .cp-line { opacity: 1; visibility: visible; transition-delay: 0.06s; }
-.cp-line span { display: flex; align-items: center; }
-.cp-line button { font-size: 1.0833rem; font-weight: 500; color: #4a5368; white-space: nowrap; }
+.cp-path { display: flex; min-width: 0; }
+.cp-path span { display: flex; align-items: center; min-width: 0; }
+.cp-path span:not(.key) { flex: none; }
+.cp-line button { overflow: hidden; text-overflow: ellipsis; font-size: 1.0833rem; font-weight: 500; color: #4a5368; white-space: nowrap; }
 .cp-line button:hover { color: var(--hs-blue); }
 .cp-line .key button { font-size: 1.1667rem; font-weight: 700; color: var(--hs-blue); }
-.cp-line svg { width: 0.5rem; height: 0.8333rem; margin: 0 0.9167rem; fill: none; stroke: #cbd5e1; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
+.cp-line svg { flex: none; width: 0.5rem; height: 0.8333rem; margin: 0 0.9167rem; fill: none; stroke: #cbd5e1; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
 .cp-line .key svg { stroke: var(--gray); }
-.cp-line .bar { width: 1px; height: 2rem; margin: 0 1.6667rem 0 1.9167rem; background: var(--line); }
+.cp-line .bar { flex: none; width: 1px; height: 2rem; margin: 0 1.6667rem 0 1.9167rem; background: var(--line); }
+
+/* 취득학점·비교과 점수: 막대 64px가 기준(130학점·800점)이고, 넘으면 넘은 비율(--ratio)만큼 길어진다. 자리가 모자라면 막대부터 줄인다 */
+.cp-progress { display: flex; flex: 0 1000 auto; justify-content: flex-end; gap: 2rem; min-width: 0; margin-left: auto; padding-left: 2rem; }
+.cp-meter { display: flex; flex: 0 1 auto; align-items: center; gap: 0.8333rem; font-size: 1.0833rem; font-weight: 500; color: #4a5368; white-space: nowrap; }
+.cp-meter > i { position: relative; flex: 0 1 calc(5.3333rem * var(--ratio)); width: calc(5.3333rem * var(--ratio)); min-width: 3rem; height: 0.5rem; border-radius: 0.25rem; background: #e8ecf3; overflow: hidden; transition: flex-basis 0.35s, width 0.35s; }
+.cp-meter i i { position: absolute; left: 0; top: 0; height: 100%; border-radius: 0.25rem; background: var(--blue); transition: width 0.35s, left 0.35s; }
+.cp-meter i .plan { background: #a9c3f5; } /* 아직 듣지 않았지만 로드맵에 담은 학점 */
+.cp-meter i .goal { width: 0.1667rem; border-radius: 0; background: #fff; }
+.cp-meter span { font-variant-numeric: tabular-nums; color: #8a95aa; }
+.cp-meter b { font-size: 1.1667rem; font-weight: 700; color: var(--hs-blue); }
 
 /* 접기·펼치기: 열려 있든 접혀 있든 거의 같은 자리에 있다 */
 .cp-toggle { position: absolute; right: calc(1.3333rem + var(--bar) - 1px); top: 1.1667rem; display: flex; align-items: center; gap: 0.5rem; height: 2.6667rem; padding: 0 0.8333rem 0 1.1667rem; border-radius: 0.6667rem; background: #f3f6fb; font-size: 1.0833rem; font-weight: 500; color: #4a5368; transition: background 0.15s, color 0.15s; }

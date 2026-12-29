@@ -28,7 +28,8 @@ function drop(el) {
 // 단계형 선택창. 왼쪽 끝은 고정하고, 고를 때마다 오른쪽에 다음 단이 펼쳐진다. 다 고르면 한 줄로 접을 수 있다
 //   cols: 보여 줄 단(columns.js), path: 단마다 고른 값, labels: 고른 줄의 글자, done: 끝까지 골랐는가, shut: 접혀 있는가
 //   onPick(단 번호, 값): 고르기(고른 것을 다시 누르면 취소), onRetry(자료 이름): 실패한 자료 다시 받기
-export default function CareerPicker({ cols, res, path, labels, done, shut, onPick, onFold, onRetry, onMake }) {
+//   progress: 접었을 때 오른쪽에 놓을 것(ProgressSummary)
+export default function CareerPicker({ cols, res, path, labels, done, shut, progress, onPick, onFold, onRetry, onMake }) {
   const box = useRef(null)
   const panel = useRef(null)
   const wasShut = useRef(shut)
@@ -93,14 +94,17 @@ export default function CareerPicker({ cols, res, path, labels, done, shut, onPi
       </div>
       {done && (
         <div className="cp-line" inert={shut ? undefined : ''}>
-          {at.map((_, i) => (
-            <span key={i} className={i < start ? '' : 'key'}>
-              {i === start ? <i className="bar" /> : i > 0 && <Chevron />}
-              <button type="button" title="눌러서 선택 변경">
-                {labels[i]}
-              </button>
-            </span>
-          ))}
+          <div className="cp-path">
+            {at.map((_, i) => (
+              <span key={i} className={i < start ? '' : 'key'}>
+                {i === start ? <i className="bar" /> : i > 0 && <Chevron />}
+                <button type="button" title="눌러서 선택 변경">
+                  {labels[i]}
+                </button>
+              </span>
+            ))}
+          </div>
+          {progress}
         </div>
       )}
       {done && (

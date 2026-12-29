@@ -3,8 +3,10 @@ import { ANALYSIS_FAILED, getStudentCourses, toRecords } from '../features/roadm
 import Loading from '../features/roadmap/components/start/Loading.jsx'
 import CareerPicker from '../features/career/CareerPicker.jsx'
 import CourseRoadmap from '../features/career/CourseRoadmap.jsx'
+import ProgressSummary, { creditsOf, pointsOf } from '../features/career/ProgressSummary.jsx'
 import { ProgramPicks, TakenPrograms } from '../features/career/ProgramSections.jsx'
 import { columnsOf, selectionOf } from '../features/career/columns.js'
+import { toCoursePlan } from '../features/career/coursePlan.js'
 import { loadRoadmaps, loadView, putFirst, saveRoadmap, saveView } from '../features/career/careerStore.js'
 import { itemKey, mergeItems } from '../features/career/myRoadmaps.js'
 import useMyCourses from '../features/career/useMyCourses.js'
@@ -178,10 +180,19 @@ export default function CareerRoadmapPage({ user, view, onView }) {
     return () => clearTimeout(timer)
   }, [waiting, roadName])
 
+  // 접힌 선택창에 보여 줄 취득학점과 비교과 점수
+  const extra = extraName ? res[extraName] : null
+  const progress = ready && (
+    <ProgressSummary
+      credits={recordsFailed ? null : creditsOf(records, toCoursePlan(road.data, selection.tracks, records).flatMap((s) => s.courses), myCourses?.codes)}
+      points={studentId ? (extra?.status === 'ready' ? pointsOf(extra.data) : null) : undefined}
+    />
+  )
+
   return (
     <main className="career">
       <div className="cp-dock">
-        <CareerPicker cols={cols} res={res} path={path} labels={labels} done={done} shut={folded} onPick={pick} onFold={() => setShut(!shut)} onRetry={(name) => load(name).catch(() => {})} onMake={() => pick(0, 'make')} />
+        <CareerPicker cols={cols} res={res} path={path} labels={labels} done={done} shut={folded} progress={progress} onPick={pick} onFold={() => setShut(!shut)} onRetry={(name) => load(name).catch(() => {})} onMake={() => pick(0, 'make')} />
       </div>
       {!done ? (
         <p className="career-hint" role="status">
