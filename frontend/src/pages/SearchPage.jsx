@@ -162,7 +162,7 @@ export default function SearchPage({ user, seed, conversations, setConversations
         <div ref={endRef} />
       </div>
       <div className="s-dock">
-        <Composer key={active.id} placeholder="이어서 물어보기" onSend={ask} autoFocus />
+        <Composer key={active.id} placeholder="자유롭게 질문하기" onSend={ask} autoFocus />
       </div>
     </main>
   )

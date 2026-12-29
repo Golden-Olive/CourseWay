@@ -4,7 +4,7 @@ import { ANALYSIS_FAILED } from '../roadmap/api.js'
 import { keyStart } from './columns.js'
 
 // 크기는 모두 px(1440 기준)로 적고 rem으로 바꿔 쓴다. career.css의 값과 같아야 한다
-const GAP = 28 // 단 사이
+const GAP = 20 // 단 사이
 const PAD = 24 // 상자 안쪽 좌우
 const HEAD = 80 // 머리글 60 + 아래 여백 20
 const ROW = 40
@@ -40,7 +40,6 @@ export default function CareerPicker({ cols, res, path, labels, done, shut, prog
     wasShut.current = shut
   }, [shut])
   const [lines, setLines] = useState([])
-  const at = path.map((_, i) => cols.slice(0, i).reduce((x, c) => x + c.w + GAP, 0))
   const width = cols.reduce((x, c) => x + c.w + GAP, 0) - GAP + PAD * 2
   const full = cols.at(-1).last // 마지막 단은 화면 오른쪽 끝까지 채운다
   const rows = Math.max(...cols.map((c) => (c.reasons && c.rows.length ? MAX_VISIBLE : c.rows.length ? Math.min(c.rows.length, MAX_VISIBLE) : 3)))
@@ -95,14 +94,16 @@ export default function CareerPicker({ cols, res, path, labels, done, shut, prog
       {done && (
         <div className="cp-line" inert={shut ? undefined : ''}>
           <div className="cp-path">
-            {at.map((_, i) => (
-              <span key={i} className={i < start ? '' : 'key'}>
-                {i === start ? <i className="bar" /> : i > 0 && <Chevron />}
-                <button type="button" title="눌러서 선택 변경">
-                  {labels[i]}
-                </button>
-              </span>
-            ))}
+            {cols.map((col, i) =>
+              col.brief ? null : (
+                <span key={i} className={i < start ? '' : 'key'}>
+                  {i === start ? <i className="bar" /> : i > 0 && <Chevron />}
+                  <button type="button" title="눌러서 선택 변경">
+                    {labels[i]}
+                  </button>
+                </span>
+              ),
+            )}
           </div>
           {progress}
         </div>
@@ -155,8 +156,7 @@ function Column({ col, state, left, value, now, leaf, onPick, onScroll, onRetry,
     check()
   }, [value, size])
 
-  const picks = col.rows.filter((r) => r.id)
-  const reason = (picks.find((r) => r.id === peek) ?? picks.find((r) => r.id === value) ?? picks[0])?.reason
+  const reason = (col.rows.find((r) => r.id === peek) ?? col.rows.find((r) => r.id === value) ?? col.rows[0])?.reason
   const waiting = !!col.need && (!state || state.status === 'loading')
   return (
     <div className={`cp-col${col.last ? ' last' : ''}${col.reasons ? ' reasons' : ''}${now ? ' now' : ''}${more ? ' more' : ''}`} style={{ left: rem(left), ...(col.last ? { right: 0 } : { width: rem(col.w) }) }}>
@@ -174,32 +174,26 @@ function Column({ col, state, left, value, now, leaf, onPick, onScroll, onRetry,
             }}
             onMouseLeave={() => setPeek(null)}
           >
-            {col.rows.map((r) =>
-              r.sub ? (
-                <li key={r.sub} className="sub">
-                  {r.sub}
-                </li>
-              ) : (
-                <li key={r.id}>
-                  <button
-                    type="button"
-                    className={r.id === value ? (leaf ? 'on leaf' : 'on') : ''}
-                    aria-pressed={r.id === value}
-                    title={r.id === value ? '다시 누르면 선택이 취소돼요' : undefined}
-                    onClick={() => onPick(r.id)}
-                    onMouseEnter={() => setPeek(r.id)}
-                    onFocus={() => setPeek(r.id)}
-                    onBlur={() => setPeek(null)}
-                  >
-                    <b>{r.label}</b>
-                    <svg viewBox="0 0 10 10" aria-hidden="true">
-                      <path d="M2 2l6 6M8 2l-6 6" />
-                    </svg>
-                    {col.bars ? r.score !== undefined && <ScoreBar score={r.score} hideLabel /> : r.note && <span>{r.note}</span>}
-                  </button>
-                </li>
-              ),
-            )}
+            {col.rows.map((r) => (
+              <li key={r.id}>
+                <button
+                  type="button"
+                  className={r.id === value ? (leaf ? 'on leaf' : 'on') : ''}
+                  aria-pressed={r.id === value}
+                  title={r.id === value ? '다시 누르면 선택이 취소돼요' : r.label}
+                  onClick={() => onPick(r.id)}
+                  onMouseEnter={() => setPeek(r.id)}
+                  onFocus={() => setPeek(r.id)}
+                  onBlur={() => setPeek(null)}
+                >
+                  <b>{r.label}</b>
+                  <svg viewBox="0 0 10 10" aria-hidden="true">
+                    <path d="M2 2l6 6M8 2l-6 6" />
+                  </svg>
+                  {col.bars ? r.score !== undefined && <ScoreBar score={r.score} hideLabel /> : r.note && <span>{r.note}</span>}
+                </button>
+              </li>
+            ))}
           </ul>
           {reason && <p className="cp-why">{reason}</p>}
         </>

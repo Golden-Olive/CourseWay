@@ -1,13 +1,18 @@
 // 선택창의 단(column) 규칙. 고른 경로(path: 각 단에서 고른 값의 배열)와 받아 둔 데이터로 다음 단을 정한다.
 //   만들기 → 직업 → 분야 → 직업 → 추천 트랙 조합
-//   만들기 → 트랙 → 학부 → 1트랙 → 2트랙 → 추천 직업 (학과면 2트랙 없이 바로 추천 직업)
+//   만들기 → 트랙 → 학부 (1트랙) → 1트랙 → 학부 (2트랙) → 2트랙 → 추천 직업 (학과면 2트랙 없이 바로 추천 직업)
 //   보기 → 직업|트랙 → 직업 → 트랙 조합
 // 단: { head, note, w: 너비(px, 1440 기준), need: 필요한 자료 이름, fill: 없어도 줄은 나오는 자료 이름들, rows, empty: 줄이 없을 때의 안내,
-//       bars: 적합도 막대를 그리는가, reasons: 목록 아래에 추천 이유를 쓰는가 }
-// 줄: { id, label, note, score(0~10), reason, ... } 또는 { sub: 소제목 }
+//       bars: 적합도 막대를 그리는가, reasons: 목록 아래에 추천 이유를 쓰는가, brief: 접힌 줄에서는 빼는가 }
+// 줄: { id, label, note, score(0~10), reason, ... }
 import { shortTrack, toSet } from '../roadmap/trackList.js'
 
 export const setName = (tracks) => (tracks.length > 1 ? tracks.map((t) => shortTrack(t.name)).join(' + ') : tracks[0].name)
+
+// 처음 두 단, 학부 두 단, 트랙 두 단은 각각 너비가 같다
+const FIRST_W = 72
+const DEPT_W = 128
+const TRACK_W = 184
 
 const BY = [
   { id: 'job', label: '직업' },
@@ -22,7 +27,7 @@ const uniqBy = (list, key) => [...new Map(list.map((v) => [key(v), v])).values()
 // 더 고를 것이 없으면 null
 export function columnOf(path, res, saved) {
   const n = path.length
-  if (n === 0) return { head: '로드맵', w: 112, rows: [{ id: 'make', label: '만들기' }, { id: 'list', label: '보기' }] }
+  if (n === 0) return { head: '로드맵', w: FIRST_W, rows: [{ id: 'make', label: '만들기' }, { id: 'list', label: '보기' }] }
   return path[0] === 'list' ? listColumn(path, res, saved) : path[1] === 'track' ? trackColumn(path, res) : jobColumn(path, res)
 }
 
@@ -60,7 +65,7 @@ const ready = (res, key) => (res[key]?.status === 'ready' ? res[key].data : null
 
 function jobColumn(path, res) {
   const n = path.length
-  if (n === 1) return { head: '기준', w: 112, rows: BY }
+  if (n === 1) return { head: '기준', w: FIRST_W, rows: BY }
   const fields = ready(res, 'fields') ?? []
   if (n === 2) return { head: '분야', w: 196, need: 'fields', rows: fields.map((f) => ({ id: f.id, label: f.name })), empty: '등록된 분야가 없어요' }
   const jobs = fields.find((f) => f.id === path[2])?.jobs ?? []
@@ -77,28 +82,27 @@ function jobColumn(path, res) {
 function trackColumn(path, res) {
   const n = path.length
   const groups = ready(res, 'tracks') ?? []
-  if (n === 2) return { head: '학부', w: 148, need: 'tracks', rows: groups.map((g) => ({ id: g.name, label: g.name })), empty: '등록된 트랙이 없어요' }
+  const deptColumn = (nth, list) => ({ head: `학부 (${nth}트랙)`, w: DEPT_W, need: 'tracks', brief: true, rows: list.map((g) => ({ id: g.name, label: g.name })), empty: '등록된 트랙이 없어요' })
+  const tracksOf = (name) => groups.find((g) => g.name === name)?.tracks ?? []
   const rowOf = (t) => ({ id: t.code, label: t.name })
-  const mine = groups.find((g) => g.name === path[2])?.tracks ?? []
+  if (n === 2) return deptColumn(1, groups)
   if (n === 3) {
+    const mine = tracksOf(path[2])
     const onlyDept = mine.length > 0 && mine.every((t) => t.isDept)
-    return { head: onlyDept ? '학과' : '1트랙', w: onlyDept ? 300 : 190, need: 'tracks', rows: mine.map(rowOf), empty: '등록된 트랙이 없어요' }
+    return { head: onlyDept ? '학과' : '1트랙', w: onlyDept ? 300 : TRACK_W, need: 'tracks', rows: mine.map(rowOf), empty: '등록된 트랙이 없어요' }
   }
   const first = allTracks(groups).find((t) => t.code === path[3])
-  if (n === 4 && !first?.isDept) {
-    // 1트랙과 같은 학부가 먼저 오고, 학부마다 소제목을 붙인다
-    const order = [...groups].sort((a, b) => (b.name === path[2]) - (a.name === path[2]))
-    const rows = order.flatMap((g) => {
-      const list = g.tracks.filter((t) => !t.isDept && t.code !== path[3])
-      return list.length ? [{ sub: g.name }, ...list.map(rowOf)] : []
-    })
-    return { head: '2트랙', w: 190, need: 'tracks', rows, empty: '등록된 트랙이 없어요' }
+  if (!first?.isDept && n < 6) {
+    // 2트랙이 될 수 있는 것만: 학과와 이미 고른 1트랙은 뺀다
+    const seconds = (list) => list.filter((t) => !t.isDept && t.code !== path[3])
+    if (n === 4) return deptColumn(2, groups.filter((g) => seconds(g.tracks).length))
+    return { head: '2트랙', w: TRACK_W, need: 'tracks', rows: seconds(tracksOf(path[4])).map(rowOf), empty: '등록된 트랙이 없어요' }
   }
   const tracks = pickedTracks(path, groups)
   const need = tracks ? `jobs:${toSet(tracks)}` : 'tracks'
   const jobs = (tracks && ready(res, need)) || []
   return {
-    head: '추천 직업', w: first?.isDept ? 524 : 416, need, last: true, bars: true, reasons: true, empty: '추천할 직업을 찾지 못했어요',
+    head: '추천 직업', w: first?.isDept ? 632 : 420, need, last: true, bars: true, reasons: true, empty: '추천할 직업을 찾지 못했어요',
     rows: jobs.map((j) => ({ id: j.code, label: j.job, score: j.score * 10, reason: j.reason })).sort(byScore),
   }
 }
@@ -109,7 +113,7 @@ function pickedTracks(path, groups) {
   const first = find(path[3])
   if (!first) return null
   if (first.isDept) return [first]
-  const second = find(path[4])
+  const second = find(path[5])
   return second ? [first, second] : null
 }
 
