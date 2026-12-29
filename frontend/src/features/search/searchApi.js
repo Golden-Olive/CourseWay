@@ -1,8 +1,8 @@
 // 검색 서버(FastAPI POST /search) 호출. 검색 기능 전용이라 shared/api/client.js와 따로 둔다.
-// - 서버 주소: .env의 VITE_SEARCH_API (없으면 http://localhost:8000)
-//   백엔드 CORS가 http://localhost:5173 을 허용하므로 vite proxy 없이 바로 부른다.
+// - 서버 주소: .env의 VITE_SEARCH_API (없으면 /api)
+//   /api 요청은 vite proxy가 백엔드(8000)로 넘긴다.
 // - LLM을 부르므로 제한 시간을 넉넉히 둔다.
-const BASE = import.meta.env.VITE_SEARCH_API ?? 'http://localhost:8000'
+const BASE = import.meta.env.VITE_SEARCH_API ?? '/api' // vite proxy를 거쳐 8000으로
 const TIMEOUT_MS = 30000
 
 export class SearchApiError extends Error {
