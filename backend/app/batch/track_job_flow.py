@@ -56,22 +56,24 @@ class TrackJobRecommender:
 
         found = self._finder.find(codes)
         report.timings["find"] = round(time.perf_counter() - started, 2)
-        if self._store.has_track_jobs(codes):
-            evidence = {m.job_id: m.evidence for m in found}
-            report.matches = self._store.list_track_jobs(codes)
-            for m in report.matches:
-                m.evidence = m.evidence or evidence.get(m.job_id, [])
-                m.reason_by = m.reason_by or "saved"
-            report.cached = True
-            report.timings["explain"] = None
-            logger.info("  이미 추천한 세트 → 저장한 직업 %d개 그대로 씀", len(report.matches))
-        else:
+        saved = self._store.list_track_jobs(codes) if self._store.has_track_jobs(codes) else []
+        reasons = {m.job_id: m for m in saved if m.reason}
+        for m in found:
+            if m.job_id in reasons:
+                m.reason, m.reason_by = reasons[m.job_id].reason, reasons[m.job_id].reason_by or "saved"
+        new = [m for m in found if m.job_id not in reasons]
+        report.matches = found
+        report.cached = bool(saved) and not new
+        report.timings["explain"] = None
+        if new:
             start = time.perf_counter()
-            self._explainer.explain(names, found)
+            self._explainer.explain(names, new)
             report.timings["explain"] = round(time.perf_counter() - start, 2)
+        else:
+            logger.info("  추천 이유는 저장한 것 그대로 씀")
+        if new or [m.job_id for m in saved] != [m.job_id for m in found]:
             if self._base_data is not None:
                 self._base_data.ensure(track_names=names)
             self._store.save_track_jobs(codes, found)
-            report.matches = found
         report.timings["total"] = round(time.perf_counter() - started, 2)
         return report

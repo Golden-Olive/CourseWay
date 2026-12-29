@@ -39,15 +39,26 @@ class LLMLinkExtractor:
         '"relevance": 0.0, "evidence": [1]}}]}}'
     )
 
-    def __init__(self, llm: LLM, graph: GraphRepository, min_relevance: float = 0.3):
+    def __init__(self, llm: LLM, graph: GraphRepository, min_relevance: float = 0.3, supplementer=None):
         self._llm = llm
         self._graph = graph
         self._min_relevance = min_relevance
+        self._supplementer = supplementer      # 과목이 0개인 직무 보충 (없으면 0개 그대로)
 
     # ------------------------------------------------------------------
     # 직무 1개의 근거 → 연결 레코드 목록
     # ------------------------------------------------------------------
     def extract(self, duty: Duty, docs: list[Document]) -> list[DutyCourseLink]:
+        if self._supplementer is None:
+            return self._extract_from_graph(duty, docs)
+        if self._graph.course_codes_of_duty(duty.id):
+            links = self._extract_from_graph(duty, docs)
+            if links:
+                return links
+        logger.info("    [%s] 그래프 방식으로 과목 0개 → 직무 설명으로 보충", duty.name)
+        return self._supplementer.links(duty.id, duty.name)
+
+    def _extract_from_graph(self, duty: Duty, docs: list[Document]) -> list[DutyCourseLink]:
         tag = f"[{duty.name}]"
         if not docs:
             logger.info("    %s 근거가 없어서 LLM 호출 없이 연결 0개", tag)
