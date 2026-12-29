@@ -1,4 +1,4 @@
-// 직무분석 서버(FastAPI POST /students/job-analysis) 호출. 직무분석 기능 전용이라 다른 기능의 api 파일과 따로 둔다.
+// 역량분석 서버(FastAPI POST /students/job-analysis) 호출. 직무분석 기능 전용이라 다른 기능의 api 파일과 따로 둔다.
 // - 서버 주소: VITE_SEARCH_API와 같은 백엔드 (없으면 http://localhost:8000)
 // - 로그인 토큰을 Authorization 헤더로 보냄 (없으면 401, 다른 학생 학번이면 403)
 import { accessToken, expireSession, withAuth } from '../../shared/api/session.js'

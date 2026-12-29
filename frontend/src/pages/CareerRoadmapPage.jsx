@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ANALYSIS_FAILED, getStudentCourses, toRecords } from '../features/roadmap/api.js'
 import Loading from '../features/roadmap/components/start/Loading.jsx'
 import CareerPicker from '../features/career/CareerPicker.jsx'
@@ -18,6 +18,7 @@ const NO_RECORDS = []
 const WAIT_MS = 300 // 기다리는 그림이 나타나는 때(career.css의 .career-wait.late)와 같게
 const FOLD_MS = 450 // 선택창이 접히고 펼쳐지는 시간(career.css의 320ms)보다 조금 길게
 const pathId = (path) => path.join('>')
+const stepsOf = (path) => path.map((id, i) => [pathId(path.slice(0, i)), id]) // [앞 단계 경로, 거기서 고른 값]
 
 // 진로로드맵 화면 : 위쪽 선택창에서 직업 + 트랙 조합을 고르면 아래에 진로로드맵(과목 + 이수한 비교과)과 추천 비교과가 차례로 나온다
 //   view: 'make'(만들기) | 'list'(보기). 선택창 첫 단과 헤더 메뉴가 같은 값을 쓴다. onView(view): 화면 바꾸기
@@ -31,20 +32,28 @@ export default function CareerRoadmapPage({ user, view, onView }) {
   const mine = res.mine?.status === 'ready' ? res.mine.data : null
   const saved = useMemo(() => (studentId ? { need: 'mine', list: mine ? mergeItems(mine, made, opened) : [] } : { list: made }), [studentId, mine, made, opened])
   const [saveFailed, setSaveFailed] = useState(false)
-  const [initial] = useState(() => {
-    const last = loadView()
-    return last?.path?.[0] === view ? last : { path: [view], labels: [], shut: false }
-  })
+  // 다른 화면에 갔다 오면 직전에 보던 로드맵을 되살린다. 로드맵까지 나왔던 것이면 선택창은 접은 채로, 맨 위부터 보인다
+  const [initial] = useState(() => loadView(view) ?? { path: [view], labels: [] })
   const [path, setPath] = useState(initial.path)
-  const [shut, setShut] = useState(initial.shut)
+  const [shut, setShut] = useState(!!initial.seen)
   const [target, setTarget] = useState(initial.jobId ?? null) // 검색에서 정해 온 직업(openWithJob). 다 고르거나 직접 고르면 null
   const labelsRef = useRef(initial.labels)
   // 앞 단계 경로 → 거기서 마지막으로 고른 값. 상위를 바꿨다가 돌아오면 아래 선택을 되살린다
-  const memory = useRef(new Map(initial.path.map((id, i) => [pathId(initial.path.slice(0, i)), id])))
+  const memory = useRef(new Map(stepsOf(initial.path)))
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0)
+    history.scrollRestoration = 'manual' // 뒤로가기로 왔을 때도 브라우저가 옛 위치로 내리지 않게 한다
+    return () => {
+      history.scrollRestoration = 'auto'
+    }
+  }, [])
+  const [kept, setKept] = useState(initial) // 되살린 것 { path, seen }
 
   const { cols, done } = columnsOf(path, res, saved)
   const labels = path.map((id, i) => cols[i]?.rows.find((r) => r.id === id)?.label ?? labelsRef.current[i] ?? '')
-  const folded = shut && done
+  // 보던 로드맵을 되살린 동안에는 자료를 기다리느라 접힘·펼침이 바뀌지 않게 한다. 목록을 받지 못하면 '다시 시도'가 보이게 펼친다
+  const restoring = kept.seen && pathId(path) === pathId(kept.path)
+  const folded = shut && (done || restoring) && !cols.some((c) => res[c.need]?.status === 'failed')
   const selection = done ? selectionOf(path, cols, res, saved) : null
   const roadName = selection && `road:${selection.set}:${selection.job}`
   const road = roadName ? res[roadName] : null
@@ -90,8 +99,22 @@ export default function CareerRoadmapPage({ user, view, onView }) {
       next.push(id)
     }
   }
+  // 만들기 ↔ 보기를 바꾸면 그쪽에서 마지막으로 보던 것을 연다
+  const openView = (next) => {
+    const last = loadView(next) ?? { path: [next], labels: [] }
+    stepsOf(last.path).forEach(([before, id]) => memory.current.set(before, id))
+    labelsRef.current = last.labels
+    setPath(last.path)
+    setKept(last)
+    setShut(false)
+    window.scrollTo(0, 0)
+  }
   const pick = (i, id) => {
     setTarget(null)
+    if (i === 0 && id !== view) {
+      openView(id)
+      return onView(id)
+    }
     const before = path.slice(0, i)
     if (path[i] === id) {
       memory.current.delete(pathId(before)) // 고른 것을 다시 누르면 취소
@@ -108,15 +131,14 @@ export default function CareerRoadmapPage({ user, view, onView }) {
       }
     }
     setPath(next)
-    if (i === 0 && id !== view) onView(id)
   }
   // 헤더 메뉴·뒤로가기로 만들기 ↔ 보기가 바뀌면 선택창도 맞춘다
   useEffect(() => {
-    if (path[0] && path[0] !== view) setPath(restore([view]))
+    if (path[0] && path[0] !== view) openView(view)
   }, [view]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    if (!done) setShut(false)
-  }, [done])
+    if (!done && !restoring) setShut(false)
+  }, [done, restoring])
 
   // 다 고른 뒤 아래로 스크롤하면 선택창을 접어 로드맵이 보이게 한다. 다시 펼쳐도 또 내리면 접힌다
   const unfolded = done && !shut
@@ -134,10 +156,12 @@ export default function CareerRoadmapPage({ user, view, onView }) {
   }, [unfolded])
 
   const labelLine = labels.join('\n')
+  const seen = road?.status === 'ready'
   useEffect(() => {
     labelsRef.current = labelLine.split('\n')
-    saveView({ path, labels: labelsRef.current, shut })
-  }, [path, labelLine, shut])
+    const at = path[0] ?? view
+    saveView(at, { path: path.length ? path : [at], labels: labelsRef.current, seen })
+  }, [path, labelLine, seen]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // 만들기에서 직업과 트랙 조합이 모두 정해지면 자동으로 저장한다
   const toSave = path[0] === 'make' ? selection : null
@@ -194,10 +218,10 @@ export default function CareerRoadmapPage({ user, view, onView }) {
   const ready = road?.status === 'ready' && !!records
   const waiting = done && !failed && !ready
   useEffect(() => {
-    if (!waiting) return
+    if (!waiting || restoring) return
     const timer = setTimeout(() => setShut(true), WAIT_MS)
     return () => clearTimeout(timer)
-  }, [waiting, roadName])
+  }, [waiting, restoring, roadName])
 
   // 접힌 선택창에 보여 줄 취득학점·비교과 점수와 PDF 저장
   const extra = extraName ? res[extraName] : null

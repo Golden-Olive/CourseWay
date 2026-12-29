@@ -6,16 +6,15 @@ import Header from '../shared/components/Header.jsx'
 import LoginHomePage, { replayIntro } from '../pages/LoginHomePage.jsx'
 import MainHomePage from '../pages/MainHomePage.jsx'
 import LoginModal from '../features/auth/LoginModal.jsx'
-import { clearView, openWithJob } from '../features/career/careerStore.js'
+import { clearView, lastView, openWithJob } from '../features/career/careerStore.js'
 import { initNav, onNav, pushNav } from './navHistory.js'
 import CareerRoadmapPage from '../pages/CareerRoadmapPage.jsx'
 import GuidePage from '../pages/GuidePage.jsx'
 import Footer from '../shared/components/Footer.jsx'
 import { HEADER_HIDDEN_PAGES } from '../shared/config/site.js'
 import SearchPage from '../pages/SearchPage.jsx'
-import { SAMPLE_CONVERSATIONS } from '../features/search/searchService.js'
 
-// 직무분석은 three.js(3D)를 쓰므로 그 탭을 열 때만 따로 불러온다 (다른 화면 첫 로딩에 영향 없음)
+// 역량분석은 three.js(3D)를 쓰므로 그 탭을 열 때만 따로 불러온다 (다른 화면 첫 로딩에 영향 없음)
 const JobAnalysisPage = lazy(() => import('../pages/JobAnalysisPage.jsx'))
 
 // 열 수 있는 화면. 상상로드('roadmap', pages/RoadmapPage.jsx)는 진로로드맵으로 바꿔 더는 열지 않는다(파일만 남겨 둠)
@@ -48,14 +47,16 @@ export default function App() {
   // 같은 화면에서 다시 눌러도 처음부터 보이도록 key를 올린다
   const [startKey, setStartKey] = useState(0)
   const [loginOpen, setLoginOpen] = useState(false)
-  // 검색: 홈에서 넘어온 첫 질문(seed)과 최근 대화 목록(대화 단위). 헤더 '검색'을 누르면 시작 화면부터 다시 연다
+  // 검색: 홈에서 넘어온 첫 질문(seed)과 나눈 대화들. 헤더 '검색'을 누르면 시작 화면부터 다시 연다
+  // 대화는 목록으로 보여 주지 않고, 다른 화면에 갔다가 뒤로 왔을 때 이어 보여 주는 데만 쓴다 (새로고침·로그아웃하면 사라진다)
   const [search, setSearch] = useState({ key: 0, seed: null })
-  const [conversations, setConversations] = useState(SAMPLE_CONVERSATIONS)
+  const [conversations, setConversations] = useState([])
 
   // 로그인 토큰이 만료되면(서버 401) 로그아웃 상태로 바꾸고 로그인 창을 다시 띄운다
   useEffect(() => {
     const onExpired = () => {
       setUser(null)
+      setConversations([])
       setLoginOpen(true)
     }
     window.addEventListener(AUTH_EXPIRED_EVENT, onExpired)
@@ -67,13 +68,13 @@ export default function App() {
     if (user) return keepSession()
   }, [user?.studentId]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // 직무분석은 로그인해야 볼 수 있다. 화면은 넘어가고(내용은 흐리게 가림) 그 위에 로그인 창을 띄운다
+  // 역량분석은 로그인해야 볼 수 있다. 화면은 넘어가고(내용은 흐리게 가림) 그 위에 로그인 창을 띄운다
   function handleJobAnalysis() {
     setPage('jobAnalysis')
     if (!user) setLoginOpen(true)
   }
 
-  // 새로고침·뒤로가기로 로그인 없이 직무분석에 들어온 경우에도 로그인 창을 띄운다
+  // 새로고침·뒤로가기로 로그인 없이 역량분석에 들어온 경우에도 로그인 창을 띄운다
   useEffect(() => {
     if (page === 'jobAnalysis' && !user) setLoginOpen(true)
   }, [page, user])
@@ -94,6 +95,9 @@ export default function App() {
     if (job?.code) openWithJob(job.code)
     setPage('careerMake')
   }
+
+  // 메뉴 '진로로드맵'·홈·사용법에서 들어올 때: 만들기와 보기 중 마지막에 보던 쪽을 연다 (고른 것은 CareerRoadmapPage가 되살린다)
+  const openCareer = () => setPage(lastView() === 'list' ? 'careerList' : 'careerMake')
 
   function handleGuide() {
     setPage('guide')
@@ -123,6 +127,7 @@ export default function App() {
   function handleLogout() {
     logout()
     clearView() // 진로로드맵에서 고르던 것이 다음에 로그인한 사람에게 이어지지 않게 한다
+    setConversations([])
     setUser(null)
     setPage('start')
   }
@@ -132,7 +137,7 @@ export default function App() {
 
   return (
     <>
-      {!loginHome && !HEADER_HIDDEN_PAGES.includes(page) && <Header user={user} onLogin={() => setLoginOpen(true)} onLogout={handleLogout} onHome={handleHome} onCareerMake={() => setPage('careerMake')} onCareerList={() => setPage('careerList')} onGuide={handleGuide} onSearch={() => openSearch()} onJobAnalysis={handleJobAnalysis} page={page} />}
+      {!loginHome && !HEADER_HIDDEN_PAGES.includes(page) && <Header user={user} onLogin={() => setLoginOpen(true)} onLogout={handleLogout} onHome={handleHome} onCareer={openCareer} onCareerMake={() => setPage('careerMake')} onCareerList={() => setPage('careerList')} onGuide={handleGuide} onSearch={() => openSearch()} onJobAnalysis={handleJobAnalysis} page={page} />}
       {page === 'jobAnalysis' ? (
         <Suspense fallback={null}>
           {user ? (
@@ -143,19 +148,23 @@ export default function App() {
               <div className="ja-locked-preview" inert="" aria-hidden="true">
                 <JobAnalysisPage key="guest" user={null} />
               </div>
-              <button type="button" className="ja-locked-btn" onClick={() => setLoginOpen(true)}>로그인하고 직무분석 보기</button>
+              <button type="button" className="ja-locked-btn" onClick={() => setLoginOpen(true)}>로그인하고 역량분석 보기</button>
             </div>
           )}
         </Suspense>
       ) : page === 'search' ? (
         <SearchPage key={search.key} user={user} seed={search.seed} conversations={conversations} setConversations={setConversations} onRoadmap={openCareerFor} />
       ) : page === 'careerMake' || page === 'careerList' ? (
-        <CareerRoadmapPage key={user?.studentId ?? 'guest'} user={user} view={page === 'careerList' ? 'list' : 'make'} onView={(view) => setPage(view === 'list' ? 'careerList' : 'careerMake')} />
-      ) : (
         <>
-          {page === 'guide' ? <GuidePage user={user} onLogin={() => setLoginOpen(true)} onCareer={needLogin(() => setPage('careerMake'))} onSearch={needLogin(() => openSearch())} onJobAnalysis={needLogin(() => setPage('jobAnalysis'))} /> : (user ? <MainHomePage key={startKey} user={user} onCareer={() => setPage('careerMake')} onGuide={handleGuide} onJobAnalysis={handleJobAnalysis} onSearch={openSearch} /> : <LoginHomePage key={startKey} onLogin={handleLogin} onGuide={handleGuide} />)}
-          {page === 'guide' && <Footer onGuide={handleGuide} onSearch={() => openSearch()} page={page} />}
+          <CareerRoadmapPage key={user?.studentId ?? 'guest'} user={user} view={page === 'careerList' ? 'list' : 'make'} onView={(view) => setPage(view === 'list' ? 'careerList' : 'careerMake')} />
+          <Footer />
         </>
+      ) : page === 'guide' ? (
+        <GuidePage user={user} onLogin={() => setLoginOpen(true)} onCareer={needLogin(openCareer)} onSearch={needLogin(() => openSearch())} onJobAnalysis={needLogin(() => setPage('jobAnalysis'))} />
+      ) : user ? (
+        <MainHomePage key={startKey} user={user} onCareer={openCareer} onGuide={handleGuide} onJobAnalysis={handleJobAnalysis} onSearch={openSearch} />
+      ) : (
+        <LoginHomePage key={startKey} onLogin={handleLogin} onGuide={handleGuide} />
       )}
       {loginOpen && !loginHome && <LoginModal onLogin={handleLogin} onClose={closeLogin} />}
     </>

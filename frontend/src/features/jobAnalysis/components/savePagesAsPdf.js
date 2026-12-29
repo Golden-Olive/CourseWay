@@ -1,10 +1,10 @@
 // 화면 밖에 그려 둔 쪽(.ja-report-page)들을 그림으로 찍어 PDF 파일로 바로 내려받는다
-// 쪽 너비는 A4 가로와 같고, 높이는 아래가 남지 않게 내용에 맞춘다
+// 모든 쪽은 A4 가로. 쪽 상자의 비율은 jobAnalysis.css의 .ja-report-page에서 여백을 뺀 A4에 맞춰 둔다
 // 브라우저 인쇄 창을 거치지 않는다. 그림 찍는 라이브러리는 저장할 때만 불러온다
 import { downloadBlob, jpegsToPdf } from '../../../shared/pdf.js'
 
 const mm = (v) => +((v * 72) / 25.4).toFixed(2) // mm → pt
-const PAGE = { width: mm(297), margin: mm(8) } // 너비는 A4 가로
+const PAGE = { width: mm(297), height: mm(210), margin: mm(8) }
 const IMAGE_WIDTH = 2200 // 한 쪽 그림의 가로 px
 
 // 글꼴 CSS에서 문서에 실제로 쓰인 글자가 든 조각만 남긴다
@@ -46,7 +46,7 @@ export async function savePagesAsPdf(root, fileName, isCancelled) {
       width,
       height,
       pageWidth: PAGE.width,
-      pageHeight: +(drawHeight + PAGE.margin * 2).toFixed(2),
+      pageHeight: PAGE.height,
       x: PAGE.margin,
       y: PAGE.margin,
       drawWidth,

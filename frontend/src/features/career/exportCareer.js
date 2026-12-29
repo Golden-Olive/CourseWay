@@ -19,6 +19,8 @@ const HEAD = 43 // 제목에서 상자까지
 const BETWEEN = 60 // 섹션 사이
 
 const NAVY = '#002e9e'
+const PICK_LINE = '#5f82d8' // 추천 과목 외곽선 색
+const PICK_WIDTH = 1 // 추천 과목 외곽선 두께 (화면은 career.css의 --pick-line)
 const BLUE = '#0f5be8'
 const LINE = '#e2e8f0'
 const GRAY = '#667085'
@@ -219,7 +221,8 @@ function drawPrograms(ctx, y, row, rows, { semesters, unplaced, message }, curre
 
 function drawCourse(ctx, x, y, h, course, off) {
   const { state } = course
-  cell(ctx, x, y, CELL, h, '#fff', off ? '#c3cad6' : state === 'extra' ? '#dfe3ea' : '#9db3e8', off)
+  const pick = !off && state !== 'extra' // 추천 과목은 파란 외곽선
+  cell(ctx, x, y, CELL, h, '#fff', off ? '#c3cad6' : pick ? PICK_LINE : '#b4bdcb', off, 6, pick ? PICK_WIDTH : 1)
   if (state !== 'todo') drawIndex(ctx, x, y, CELL, h, 6, 13, NAVY)
   drawName(ctx, course.name, x + 13, y, CELL - 26, h, off ? '#7b869b' : INK)
 }
@@ -239,11 +242,11 @@ function drawIndex(ctx, x, y, w, h, r, size, color) {
   ctx.restore()
 }
 
-function cell(ctx, x, y, w, h, fill, line, dashed = false, r = 6) {
-  rr(ctx, x + 0.5, y + 0.5, w - 1, h - 1, r - 0.5)
+function cell(ctx, x, y, w, h, fill, line, dashed = false, r = 6, width = 1) {
+  rr(ctx, x + width / 2, y + width / 2, w - width, h - width, r - width / 2)
   ctx.fillStyle = fill
   ctx.fill()
-  ctx.lineWidth = 1
+  ctx.lineWidth = width
   ctx.strokeStyle = line
   ctx.setLineDash(dashed ? [3, 3] : [])
   ctx.stroke()
@@ -304,7 +307,7 @@ function drawPicks(ctx, { top, row, areas }) {
     const x = LEFT + 28 + i * (w + 32)
     if (i) vline(ctx, x - 16, y + PICK_TOP, y + PICK_TOP + listH)
     text(ctx, a.name, x + 1, y + 38, { size: 16, weight: 700, max: w - 60 })
-    text(ctx, `${a.programs.length}개`, x + w - 1, y + 37.5, { size: 13, weight: 500, color: '#64748b', align: 'right' })
+    text(ctx, `${a.programs.length}개`, x + w - 1, y + 37.5, { size: 13, weight: 500, color: INK, align: 'right' })
     if (!a.programs.length) text(ctx, '지금 신청할 수 있는 비교과가 없어요', x + 1, y + PICK_TOP + 20, { size: 13, weight: 500, color: GRAY })
     a.programs.forEach((p, k) => {
       const [cy, h] = [y + PICK_TOP + k * row, row - 8]
@@ -331,11 +334,11 @@ function drawTitle(ctx, y, title) {
 }
 
 function drawLegend(ctx, top, hasOff) {
-  const items = [['추천 과목', '#9db3e8'], ['추천 외', '#dfe3ea'], ['이수 완료', '#dfe3ea', 'index'], hasOff && ['뺀 과목', '#aab3c2', 'dash']].filter(Boolean)
+  const items = [['추천 과목', PICK_LINE, 'pick'], ['추천 외', '#b4bdcb'], ['이수 완료', '#b4bdcb', 'index'], hasOff && ['뺀 과목', '#aab3c2', 'dash']].filter(Boolean)
   let x = W - LEFT
   for (const [label, line, mark] of items.reverse()) {
     x -= text(ctx, label, x, top + 14.6, { size: 13, weight: 500, color: '#4a5368', align: 'right' }) + 22
-    cell(ctx, x, top + 2, 15, 15, '#fff', line, mark === 'dash', 4)
+    cell(ctx, x, top + 2, 15, 15, '#fff', line, mark === 'dash', 4, mark === 'pick' ? PICK_WIDTH : 1)
     if (mark === 'index') drawIndex(ctx, x, top + 2, 15, 15, 4, 10, NAVY)
     x -= 22
   }

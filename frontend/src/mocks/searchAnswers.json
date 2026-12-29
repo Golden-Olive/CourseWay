@@ -1,36 +1,9 @@
 {
-  "_comment": "검색(길부기에게 묻기) 데모용 하드코딩 데이터. conversations는 검색 시작 화면·왼쪽 목록에 보여 줄 추천 질문(suggested: 누르면 새 대화로 바로 물음, 제목은 첫 질문). answers[].question과 keywords를 고치면 답하는 질문이 바뀐다. keywords를 모두 포함하면 같은 질문으로 본다.",
-  "conversations": [
-    {
-      "id": "s1",
-      "group": "추천 질문",
-      "suggested": true,
-      "messages": [
-        {
-          "question": "인공지능 개발자 로드맵 보여줘"
-        }
-      ]
-    },
-    {
-      "id": "s2",
-      "group": "추천 질문",
-      "suggested": true,
-      "messages": [
-        {
-          "question": "기계시스템설계 직무는 어떤거야?"
-        }
-      ]
-    },
-    {
-      "id": "s3",
-      "group": "추천 질문",
-      "suggested": true,
-      "messages": [
-        {
-          "question": "졸업하려면 몇 학점 들어야 돼?"
-        }
-      ]
-    }
+  "_comment": "검색(길부기에게 묻기) 데모용 하드코딩 데이터. suggestions는 검색 첫 화면의 추천 질문(누르면 바로 물음). answers[].question과 keywords를 고치면 답하는 질문이 바뀐다. keywords를 모두 포함하면 같은 질문으로 본다.",
+  "suggestions": [
+    "임베디드·IoT 개발자 로드맵 보여 줘",
+    "빅데이터분석 직무는 어떤 거야?",
+    "졸업하기 위해서는 몇 학점 들어야 해?"
   ],
   "answers": [
     {

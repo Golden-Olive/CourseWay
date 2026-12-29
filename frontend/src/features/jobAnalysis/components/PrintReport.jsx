@@ -7,47 +7,50 @@ import { savePagesAsPdf } from './savePagesAsPdf.js'
 import { SITE } from '../../../shared/config/site.js'
 import CompetencyList from './CompetencyList.jsx'
 import StatBar from './StatBar.jsx'
-import CompanyHeader from './CompanyHeader.jsx'
-import RadarChart from './RadarChart.jsx'
-import FulfillmentBar from './FulfillmentBar.jsx'
-import TipBubble from './TipBubble.jsx'
+import CompanyDetail from './CompanyDetail.jsx'
 import CompanyList from './CompanyList.jsx'
 
 const TARGET = new THREE.Vector3(0, 1.1, 0)
-const WIDE = { width: 780, height: 570, viewHeight: 12.6 } // 첫 장: 도시를 크게, 옆에는 역량 목록
-const HALF = { width: 500, height: 450, viewHeight: 14.5 } // 기업별 장: 왼쪽 절반
-const nothing = () => {}
+// 도시 그림 크기: 쪽 너비 1440px에서 도시가 차지하는 자리와 같다
+const WIDE = { width: 984, height: 550, viewHeight: 9.7 }
+const HALF = { width: 784, height: 760, viewHeight: 13.5 }
 
-function CityImage({ shot }) {
+const FIRST_PAGE_COMPANIES = 6 // 1쪽 아래에 놓을 수 있는 기업 수. 넘으면 목록을 다음 쪽으로 옮긴다
+const LIST_PAGE_COMPANIES = 24 // 목록만 있는 쪽에 들어가는 기업 수
+
+const chunk = (list, size) => Array.from({ length: Math.ceil(list.length / size) }, (_, i) => list.slice(i * size, (i + 1) * size))
+
+// '당근이 요구하는 역량'. 토스(비바리퍼블리카)처럼 괄호로 끝나면 괄호 안 마지막 글자로 조사를 고른다
+const needsTitle = (name) => `${name}${josa(name.replace(/\)$/, ''), '이', '가')} 요구하는 역량`
+
+// 쪽마다 아래에 저장한 날짜와 쪽 번호
+function Foot({ caption, page, pages }) {
+  return <footer className="ja-report-foot"><span>{caption}</span><span>{page} / {pages}</span></footer>
+}
+
+// 왼쪽: 제목 + 도시 그림 + 요약
+function City({ title, shot, summary, comparison }) {
   return (
-    <div className="ja-report-city" style={{ aspectRatio: `${shot.width} / ${shot.height}` }}>
-      <img src={shot.src} alt="" />
-      {shot.labels.map((l) => (
-        <div key={l.id} className={`ja-city-label is-${l.state}`} style={{ left: `${l.x}%`, top: `${l.y}%`, zIndex: l.z, transform: 'translate(-50%, -100%)' }}>
-          <span>{l.name}</span>
-        </div>
-      ))}
+    <div className="ja-left">
+      <header className="cr-head"><h2>{title}</h2></header>
+      <div className="ja-stage ja-report-city" style={{ aspectRatio: `${shot.width} / ${shot.height}` }}>
+        <img src={shot.src} alt="" />
+        {shot.labels.map((l) => (
+          <div key={l.id} className={`ja-city-label is-${l.state}`} style={{ left: `${l.x}%`, top: `${l.y}%`, zIndex: l.z, transform: 'translate(-50%, -100%)' }}>
+            <span className="ja-mark">{l.name}</span>
+          </div>
+        ))}
+      </div>
+      <StatBar summary={summary} comparison={comparison} />
     </div>
   )
 }
 
-function Title({ name, sub }) {
-  return (
-    <header className="ja-title-row">
-      <img className="ja-title-bugi" src="/bugi-guide.png" alt="" />
-      <div>
-        <h2 className="ja-title">{name}</h2>
-        <p className="ja-title-sub">{sub}</p>
-      </div>
-    </header>
-  )
-}
-
 // PDF로 저장할 문서. 화면 밖에 그려 두고 쪽마다 찍는다
-// 1장: 나의 직무분석 3D + 역량 목록·지표 / 2장: 추천 기업 / 3장부터: 기업마다 3D + 분석 화면
+// 1쪽: 도시 + 보유 역량 + 추천 기업 / 다음 쪽부터: 기업마다 도시 + 비교. 기업이 6곳을 넘으면 목록만 따로 한 쪽
 export default function PrintReport({ model, userName, studentId, onDone }) {
   const rootRef = useRef(null)
-  const title = `${userName ?? '나'} 님의 역량 분석`
+  const title = `${userName ? `${userName} 님의` : '나의'} 역량분석`
   const data = useMemo(() => {
     const ranked = rankCompanies(model, 'desc')
     const details = ranked.map(({ company }) => {
@@ -66,7 +69,7 @@ export default function PrintReport({ model, userName, studentId, onDone }) {
     let cancelled = false
     savePagesAsPdf(rootRef.current, `${SITE.name}_${studentId ?? '나'}_역량분석.pdf`, () => cancelled)
       .catch((error) => {
-        console.error('[직무분석] PDF 저장 실패:', error)
+        console.error('[역량분석] PDF 저장 실패:', error)
         if (!cancelled) window.alert('PDF를 만들지 못했어요. 다시 눌러 주세요.')
       })
       .finally(() => {
@@ -77,45 +80,33 @@ export default function PrintReport({ model, userName, studentId, onDone }) {
     }
   }, [data, studentId, onDone])
 
+  const { ranked, details } = data
+  const listPages = ranked.length > FIRST_PAGE_COMPANIES ? chunk(ranked, LIST_PAGE_COMPANIES) : []
+  const pages = 1 + listPages.length + details.length
+  const date = new Date().toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' })
+  const caption = `${SITE.name} · ${title} · ${date} 저장`
+
   return createPortal(
-    <div className="ja-page is-open ja-report" ref={rootRef}>
-      <section className="ja-report-page is-cover">
-        <Title name={title} sub="내가 보유한 직무 역량" />
-        <div className="ja-report-cover">
-          <CityImage shot={data.cover} />
-          <CompetencyList competencies={model.competencies} states={buildingStates(model, null)} selectedId={null} onSelect={nothing} />
-        </div>
-        <StatBar summary={data.summary} comparison={null} />
+    <div className="ja-report" ref={rootRef}>
+      <section className="ja-page ja-report-page">
+        <City title={title} shot={data.cover} summary={data.summary} />
+        <div className="ja-side"><CompetencyList competencies={model.competencies} /></div>
+        {ranked.length > 0 && listPages.length === 0 && <div className="ja-report-list"><CompanyList ranked={ranked} /></div>}
+        <Foot caption={caption} page={1} pages={pages} />
       </section>
 
-      <section className="ja-report-page">
-        <Title name="추천 기업" sub={`내 역량에 맞는 기업 ${data.ranked.length}곳`} />
-        <div className="ja-report-list">
-          <div className="ja-panel-bar" />
-          <CompanyList ranked={data.ranked} selectedId={null} order="desc" onOrder={nothing} onSelect={nothing} />
-        </div>
-      </section>
+      {listPages.map((list, i) => (
+        <section key={i} className="ja-page ja-report-page">
+          <div className="ja-report-list"><CompanyList ranked={list} total={ranked.length} /></div>
+          <Foot caption={caption} page={2 + i} pages={pages} />
+        </section>
+      ))}
 
-      {data.details.map(({ company, comparison, states, certificates, shot }) => (
-        <section key={company.id} className="ja-report-page is-detail">
-          <div className="ja-left">
-            <Title name={title} sub={`${company.name}${josa(company.name, '과', '와')} 비교`} />
-            <div className="ja-stage">
-              <CityImage shot={shot} />
-              <CompetencyList competencies={model.competencies} states={states} selectedId={null} onSelect={nothing} compact />
-            </div>
-            <StatBar summary={data.summary} comparison={comparison} />
-          </div>
-          <div className="ja-card ja-right">
-            <div className="ja-panel">
-              <div className="ja-detail">
-                <CompanyHeader company={company} certificates={certificates} />
-                <RadarChart items={comparison.items} />
-                <FulfillmentBar comparison={comparison} />
-                <TipBubble company={company} comparison={comparison} certificates={certificates} />
-              </div>
-            </div>
-          </div>
+      {details.map(({ company, comparison, certificates, shot }, i) => (
+        <section key={company.id} className="ja-page ja-report-page is-open">
+          <City title={needsTitle(company.name)} shot={shot} summary={data.summary} comparison={comparison} />
+          <div className="ja-side"><CompanyDetail company={company} comparison={comparison} certificates={certificates} /></div>
+          <Foot caption={caption} page={2 + listPages.length + i} pages={pages} />
         </section>
       ))}
     </div>,

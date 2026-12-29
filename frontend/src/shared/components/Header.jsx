@@ -1,7 +1,7 @@
 import { SITE } from '../config/site.js'
 import NavGroup from './NavGroup.jsx'
 
-export default function Header({ user, onLogin, onLogout, onHome, onCareerMake, onCareerList, onGuide, onSearch, onJobAnalysis, page }) {
+export default function Header({ user, onLogin, onLogout, onHome, onCareer, onCareerMake, onCareerList, onGuide, onSearch, onJobAnalysis, page }) {
   // 로그인 전에 사용법만 볼 때는 메뉴 없이 로고와 로그인 버튼만 보인다
   const bare = !user && page === 'guide'
   return (
@@ -14,7 +14,7 @@ export default function Header({ user, onLogin, onLogout, onHome, onCareerMake, 
         <nav className="main-nav" aria-label="메뉴">
           <NavGroup
             label={SITE.career}
-            onClick={onCareerMake}
+            onClick={onCareer}
             items={[
               { label: '만들기', on: page === 'careerMake', onClick: onCareerMake },
               { label: '보기', on: page === 'careerList', onClick: onCareerList },
