@@ -127,6 +127,9 @@
 .ja-detail h3 small { margin-left: 0.6667rem; font-size: 1.0833rem; font-weight: 500; color: var(--ja-sub); }
 .ja-detail p { font-size: 1.0833rem; line-height: 1.6; color: #4a5368; word-break: keep-all; }
 .ja-detail p b { font-weight: 700; color: var(--hs-blue); }
+/* 소개 줄과 종합 충족률 줄은 같은 높이 (충족률 줄은 위 선 1px만큼 더함) */
+.ja-detail > :is(.ja-intro, .ja-fulfill) { min-height: 5.6667rem; padding-top: 0.8333rem; padding-bottom: 0.8333rem; }
+.ja-detail > .ja-fulfill { min-height: calc(5.6667rem + 1px); }
 .ja-intro { display: flex; align-items: center; gap: 1.3333rem; }
 .ja-intro p { min-width: 0; }
 .ja-fulfill { position: relative; display: flex; align-items: center; outline: none; }

@@ -21,10 +21,10 @@
   "ownedCertificates": ["정보처리기사", "ADsP"],
   "companies": [
     {
-      "id": "hanbit-cloud",
-      "name": "한빛클라우드",
+      "id": "lg-cns",
+      "name": "LG CNS",
       "role": "클라우드 엔지니어",
-      "description": "국내 중견기업과 공공기관의 클라우드 전환과 운영을 돕는 클라우드 전문 기업이에요.",
+      "description": "LG 계열 IT 서비스 기업으로, 클라우드·AI·스마트팩토리 사업을 해요.",
       "pick": true,
       "certificates": ["정보처리기사", "AWS Cloud Practitioner", "리눅스마스터 2급"],
       "advice": "클라우드·컨테이너 실습 해 보기, 어때요?",
@@ -38,10 +38,10 @@
       ]
     },
     {
-      "id": "saesol-system",
-      "name": "새솔시스템",
+      "id": "samsung-sds",
+      "name": "삼성SDS",
       "role": "IT 인프라 운영",
-      "description": "기업과 기관의 서버·네트워크 인프라를 24시간 운영하고 관리하는 IT 서비스 기업이에요.",
+      "description": "삼성 계열 IT 서비스 기업으로, 클라우드·물류·생성형 AI 솔루션 사업을 해요.",
       "pick": true,
       "certificates": ["정보처리기사", "네트워크관리사 2급", "리눅스마스터 2급"],
       "advice": "네트워크 구성 실습 해 보기, 어때요?",
@@ -55,10 +55,10 @@
       ]
     },
     {
-      "id": "maru-ai",
-      "name": "마루AI랩",
+      "id": "upstage",
+      "name": "업스테이지",
       "role": "AI 서비스 개발자",
-      "description": "AI 모델을 실제 서비스에 붙여 쓰도록 만드는 인공지능 스타트업이에요.",
+      "description": "문서 인식 AI와 언어모델 '솔라(Solar)'를 개발하는 AI 기업이에요.",
       "pick": false,
       "certificates": ["ADsP", "빅데이터분석기사"],
       "advice": "머신러닝 과목과 공모전 도전, 어때요?",
@@ -72,10 +72,10 @@
       ]
     },
     {
-      "id": "gaon-soft",
-      "name": "가온소프트",
+      "id": "naver",
+      "name": "네이버",
       "role": "웹 서비스 개발자",
-      "description": "쇼핑·예약 같은 생활 웹 서비스를 직접 기획하고 개발하는 소프트웨어 기업이에요.",
+      "description": "검색 포털 네이버를 운영하고 초대규모 AI '하이퍼클로바X'를 개발하는 IT 기업이에요.",
       "pick": false,
       "certificates": ["정보처리기사", "웹디자인개발기능사"],
       "advice": "UI/UX 설계 과목과 팀 프로젝트 도전, 어때요?",
@@ -89,10 +89,10 @@
       ]
     },
     {
-      "id": "dandan-security",
-      "name": "단단시큐리티",
+      "id": "kakaobank",
+      "name": "카카오뱅크",
       "role": "보안 관제 분석가",
-      "description": "기업 시스템을 24시간 관제하고 침해 사고에 대응하는 정보보안 전문 기업이에요.",
+      "description": "카카오 계열 인터넷전문은행으로, 모바일 앱으로 금융 서비스를 제공해요.",
       "pick": false,
       "certificates": ["정보보안기사", "네트워크관리사 2급", "정보처리기사"],
       "advice": "네트워크 구성 실습 해 보기, 어때요?",
