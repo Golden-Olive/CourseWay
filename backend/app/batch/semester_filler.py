@@ -1,8 +1,8 @@
 """빈 학기 채우기 (학기 배치가 끝난 뒤, 학점이 적은 학기를 웹 검색 + LLM으로 채움)
 
 언제: 로드맵을 만들 때 7단계로 한 번 (ComboRoadmapBuilder → fill_report, 요청 때 실시간)
-어떤 학기: 학점이 LOW_CREDITS(9) 미만인 학기 (0학점 포함), 학점이 적은 학기부터
-얼마나: 학기마다 TARGET_CREDITS(18)까지, 한 학기 최대 21학점, 로드맵 전체 MAX_TOTAL(130)학점을 넘지 않게
+어떤 학기: 학점이 LOW_CREDITS(8) 미만인 학기 (0학점 포함), 학점이 적은 학기부터
+얼마나: 학기마다 TARGET_CREDITS(18)까지, 한 학기 최대 21학점, 로드맵 전체 MAX_TOTAL(200)학점을 넘지 않게
 LLM에게 넘기는 정보: 직업, 한성대학교, 직업의 직무, CRAG로 뽑힌 직업 관련 과목, 웹 검색 결과
 고를 목록: 한성대 전체 과목 중 (추천 트랙 제한 없음)
   - 아직 로드맵에 없는 과목 (이름이 같은 과목도 제외)
@@ -28,10 +28,10 @@ from .roadmap_planner import SEMESTER_NAMES, can_take
 
 logger = logging.getLogger(__name__)
 
-LOW_CREDITS = 9            # 이 학점 미만인 학기를 채움
+LOW_CREDITS = 8            # 이 학점 미만인 학기를 채움
 TARGET_CREDITS = 18        # 학기마다 이 학점까지 채움
 MAX_CREDITS = 21           # 한 학기 최대 학점
-MAX_TOTAL = 130            # 로드맵 전체 최대 학점 (졸업 학점)
+MAX_TOTAL = 200            # 로드맵 전체 최대 학점
 LLM_TRIES = 2              # LLM에게 고르라고 하는 최대 횟수 (모자라면 한 번 더)
 DESC_CHARS = 60            # 목록 과목 설명은 앞 60자만
 WEB_DOC_CHARS = 300        # 웹 근거 문서 하나당 글자 수
@@ -144,6 +144,8 @@ class SemesterFiller:
             rc = RoadmapCourse(code, c.credit, cat.semester_no(code), term=cat.offer_term(code))
             if not can_take(rc, sem):
                 continue
+            if sem <= 2 and ((rc.semester_no or 0) >= 5 or "캡스톤" in c.name):
+                continue                         # 1학년에는 3학년 이상 과목·캡스톤을 안 넣음
             if any(p in placements and placements[p] >= sem for p in cat.prerequisites(code)):
                 continue
             taken.add(key)                       # 이름이 같은 과목은 하나만

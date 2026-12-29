@@ -18,6 +18,8 @@ from app.repositories.graph_files import read_course_groups, read_rows
 
 OUTPUT_DIR = Path(__file__).resolve().parents[2] / "output"
 MAJOR_CATEGORY = "전공/기타"
+# 개설 과목이 1~2개뿐이라 추천 직업이 안 나오는 트랙·학과 (선택 목록·추천에서 제외)
+EXCLUDED_CODES = {"T022", "T029", "O060"}  # 영상·애니메이션디자인트랙, 게임그래픽디자인트랙, SW융합학과
 
 # 트랙 종류 (DB tracks.kind와 같은 값): 트랙 세트 추천은 트랙끼리 2개, 학과는 1개만
 TRACK, DEPARTMENT, OTHER = "트랙", "학과", "기타"
@@ -95,7 +97,7 @@ class TrackCatalog:
 
     # ---------------- 조회 ----------------
     def is_major(self, track_code: str) -> bool:
-        return self.tracks[track_code].category == MAJOR_CATEGORY
+        return track_code not in EXCLUDED_CODES and self.tracks[track_code].category == MAJOR_CATEGORY
 
     def courses_of_track(self, track_code: str) -> list[TrackCourse]:
         return list(self._by_track.get(track_code, []))

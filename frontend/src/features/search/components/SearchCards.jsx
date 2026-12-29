@@ -1,5 +1,5 @@
 // 검색 답변 아래 카드 (화면용 카드 형태는 searchAdapter.js 참고)
-//   onRoadmap(job): '상상로드에서 전체 보기' (job이 있으면 그 직업을 고른 상태로 연다)
+//   onRoadmap(job): '진로로드맵에서 전체 보기' (job이 있으면 그 직업을 고른 상태로 연다)
 //   onBuilt(): 만드는 중 카드가 로드맵을 다 만들었을 때. 답을 바꿨으면 true
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { ANALYSIS_FAILED, getJobSets, getRoadmap } from '../../roadmap/api.js'
@@ -36,12 +36,12 @@ function Box({ label, courses }) {
   )
 }
 
-// 로드맵 만드는 중 카드: 상상로드와 같은 API로 직업 분석(필요하면) → 1위 트랙 세트 로드맵을 실제로 만든다 (서버에 저장)
+// 로드맵 만드는 중 카드: 진로로드맵과 같은 API로 직업 분석(필요하면) → 1위 트랙 세트 로드맵을 실제로 만든다 (서버에 저장)
 //   다 만들면 onBuilt()로 같은 질문을 다시 물어 답을 저장된 로드맵으로 바꾼다
 const BUILD_TEXT = {
   making: '로드맵을 만들고 있어요. 시간이 오래 걸릴 수 있어요.',
   analyzing: '직업을 분석하고 있어요. 처음 분석하는 직업은 몇 분 걸릴 수 있어요.',
-  done: '로드맵을 만들었어요. 상상로드에서 확인해 보세요.',
+  done: '로드맵을 만들었어요. 진로로드맵에서 확인해 보세요.',
   noTracks: '이 직업에 맞는 트랙을 찾지 못해 로드맵을 만들 수 없어요.',
   analysisFailed: '이 직업을 분석하지 못했어요.',
   failed: '로드맵을 만들지 못했어요.',

@@ -1,5 +1,5 @@
 // 브라우저 방문 기록을 화면 전환에 맞춰 쌓는다. 기록 한 칸 = 화면 한 장: { page, detail, chat }
-//   page: 'start' | 'roadmap' | 'careerMake'(진로로드맵 만들기) | 'careerList'(진로로드맵 보기) | 'guide' | 'search' | 'jobAnalysis', detail: 펼친 학기 번호, chat: 보고 있던 대화 id
+//   page: 'start' | 'careerMake'(진로로드맵 만들기) | 'careerList'(진로로드맵 보기) | 'guide' | 'search' | 'jobAnalysis', detail: 펼친 학기 번호, chat: 보고 있던 대화 id
 //   주소(URL)는 바꾸지 않고 history의 state만 쓴다. 서버 쪽 라우팅 설정이 필요 없고, 새로고침 복원은 sessionStorage가 맡는다
 const KEY = 'courseway'
 

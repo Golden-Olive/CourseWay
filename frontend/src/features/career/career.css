@@ -171,7 +171,6 @@ body:has(.career) .header { position: sticky; top: 0; z-index: 50; }
 .cr-year .extra { border-color: #dfe3ea; }
 .course-map { --index: max(1.0833rem, 10px); }
 :is(.cr-year .done, .cr-year .extra)::after { content: ''; position: absolute; top: -1px; right: -1px; width: var(--index); height: var(--index); border-radius: 0 0.5rem 0 0; background: var(--hs-blue); clip-path: polygon(0 0, 100% 0, 100% 100%); pointer-events: none; }
-.cr-year .extra::after { background: #a3adbd; }
 .focusing .hit:is(.done, .extra)::after { background: var(--k); }
 .cr-year .off { border: 1px dashed #c3cad6; color: #7b869b; }
 .focusing li { opacity: 0.35; }

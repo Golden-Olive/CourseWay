@@ -19,7 +19,7 @@ const WAIT_MS = 300 // 기다리는 그림이 나타나는 때(career.css의 .ca
 const FOLD_MS = 450 // 선택창이 접히고 펼쳐지는 시간(career.css의 320ms)보다 조금 길게
 const pathId = (path) => path.join('>')
 
-// 진로로드맵 화면 (상상로드와 별개): 위쪽 선택창에서 직업 + 트랙 조합을 고르면 아래에 진로로드맵(과목 + 이수한 비교과)과 추천 비교과가 차례로 나온다
+// 진로로드맵 화면 : 위쪽 선택창에서 직업 + 트랙 조합을 고르면 아래에 진로로드맵(과목 + 이수한 비교과)과 추천 비교과가 차례로 나온다
 //   view: 'make'(만들기) | 'list'(보기). 선택창 첫 단과 헤더 메뉴가 같은 값을 쓴다. onView(view): 화면 바꾸기
 export default function CareerRoadmapPage({ user, view, onView }) {
   const studentId = user?.studentId ?? null
@@ -37,6 +37,7 @@ export default function CareerRoadmapPage({ user, view, onView }) {
   })
   const [path, setPath] = useState(initial.path)
   const [shut, setShut] = useState(initial.shut)
+  const [target, setTarget] = useState(initial.jobId ?? null) // 검색에서 정해 온 직업(openWithJob). 다 고르거나 직접 고르면 null
   const labelsRef = useRef(initial.labels)
   // 앞 단계 경로 → 거기서 마지막으로 고른 값. 상위를 바꿨다가 돌아오면 아래 선택을 되살린다
   const memory = useRef(new Map(initial.path.map((id, i) => [pathId(initial.path.slice(0, i)), id])))
@@ -64,6 +65,21 @@ export default function CareerRoadmapPage({ user, view, onView }) {
     if (broken >= 0) setPath((p) => p.slice(0, broken))
   }, [broken])
 
+  // 정해 온 직업이 있으면 분야·직업을 고르고, 추천이 오면 1위 트랙 조합까지 고른다
+  useEffect(() => {
+    if (!target) return
+    const last = cols.at(-1)
+    if (path.length === 2 && last.rows.length) {
+      const field = res.fields.data.find((f) => f.jobs.some((j) => j.id === target))
+      if (field) setPath([...path, field.id, target])
+      else setTarget(null)
+    } else if (path.length === 4 && last.rows.length) {
+      setPath([...path, last.rows[0].id])
+      setShut(true)
+      setTarget(null)
+    }
+  }, [target, path, cols, res])
+
   // 아래 선택이 저장돼 있으면 이어 붙인다
   const restore = (from) => {
     const next = [...from]
@@ -75,6 +91,7 @@ export default function CareerRoadmapPage({ user, view, onView }) {
     }
   }
   const pick = (i, id) => {
+    setTarget(null)
     const before = path.slice(0, i)
     if (path[i] === id) {
       memory.current.delete(pathId(before)) // 고른 것을 다시 누르면 취소

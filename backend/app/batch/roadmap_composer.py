@@ -2,7 +2,7 @@
 
 넣는 순서 (앞에서 넣은 과목이 우선, 이름이 같은 과목은 하나만)
 * 이름이 같은 과목 = 공백 무시, '및 실습' 무시 (예: 자료구조 / 자료구조 및 실습)
-학년 없는 과목의 학기 범위(prefer): 직업 관련 → 3~4학년, 교양필수 → 1~2학년
+학년 없는 과목: 학년 제한 없이 학점이 적은 학기부터 (기여도 높은 과목 먼저), 캡스톤만 4학년
 1. 직업 관련 과목  : CRAG가 뽑은 과목 (duty_courses)
 2. 교양필수        : 이수구분 교필
 3. 추천 트랙 필수   : 추천 트랙 2개의 전필, 전기
@@ -67,6 +67,8 @@ class RoadmapComposer:
                 return False
             sem = semester_no if semester_no is not None else cat.semester_no(code, term_in_tracks(code))
             cr = credit if credit is not None else (c.credit if c else None)
+            if sem is None and c and "캡스톤" in c.name:
+                prefer = (7, 8)          # 학년 없는 캡스톤은 4학년
             if check_target and (sem is None or load.get(sem, 0) + (cr or 0) > self._target):
                 return False
             chosen[code] = RoadmapCourse(code, cr, sem, required, weight, reason, prefer,
@@ -85,7 +87,7 @@ class RoadmapComposer:
         # 1. 직업 관련 과목 (과목·기여도만 받고, 학기·학점은 그래프 파일에서)
         for c in sorted(job_courses, key=lambda c: -c.weight):
             add(c.course_id, "직업 관련", required=isu_in_tracks(c.course_id) in ("전필", "전기"),
-                weight=c.weight, prefer=(5, 8))
+                weight=c.weight)
         # 2. 교양필수 (아무 학기에나 옮길 수 있음, 영어커뮤니케이션은 Ⅱ만 고정 학기에)
         for tc in cat.liberal_required():
             c = cat.courses.get(tc.course_id)
@@ -96,7 +98,7 @@ class RoadmapComposer:
                 add(tc.course_id, "교양필수", required=True, semester_no=slot, fixed=True)
             else:
                 add(tc.course_id, "교양필수", required=True, semester_no=cat.semester_no(tc.course_id, tc.term),
-                    prefer=(1, 4), flexible=True)
+                    flexible=True)
         # 3. 추천 트랙 전필, 전기
         for t in tracks:
             for tc in cat.courses_of_track(t.code):

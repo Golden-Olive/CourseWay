@@ -15,7 +15,7 @@
 """
 import logging
 
-from app.domain.track_combo import JobEvidence, JobMatch
+from app.domain.track_combo import JobEvidence, JobMatch, TrackCombo, combo_key
 from app.repositories.graph_repository import GraphRepository
 from app.repositories.track_catalog import DEPARTMENT, TRACK, TrackCatalog, track_kind
 
@@ -93,3 +93,53 @@ class TrackJobFinder:
     def _course_name(self, code: str) -> str:
         c = self._cat.courses.get(code)
         return c.name if c else code
+
+
+# ======================================================================
+# 직업 선택 쪽과 같은 조합을 거꾸로 찾기
+#   - 직업 화면에 "모바일 + 웹"이 있는 직업은 트랙 화면의 "모바일 + 웹"에도 반드시 나옴
+#   - 저장한 조합이 있으면 그것 (직업 화면이 보여 주는 것), 없으면 직업 분석과 같은 계산을 DB 과목으로
+# ======================================================================
+class ComboJobFinder(TrackJobFinder):
+    def __init__(self, catalog: TrackCatalog, repo, store, combo_finder):
+        super().__init__(catalog, graph=None)
+        self._repo = repo
+        self._store = store
+        self._combos = combo_finder
+
+    def find(self, track_codes: list[str]) -> list[JobMatch]:
+        codes = self.check(track_codes)
+        key = combo_key(codes)
+        matches = []
+        for job in self._repo.list_jobs():
+            combo = next((c for c in self._combos_of(job.id) if c.key == key), None)
+            if combo is None:
+                continue
+            evidence: dict[str, JobEvidence] = {}       # 과목마다 1개 (두 트랙에 다 있으면 점수가 큰 쪽)
+            for e in sorted(combo.evidence, key=lambda e: (-e.weight, e.course_code, e.track_code)):
+                evidence.setdefault(e.course_code, JobEvidence(
+                    e.track_code, e.track_name, e.course_code, e.course_name, e.isu_type, e.weight, e.duties))
+            score = round(sum(e.weight for e in evidence.values()), 4)
+            matches.append(JobMatch(job_id=job.id, job_name=job.name, score=score, evidence=list(evidence.values())))
+        matches.sort(key=lambda m: (-m.score, m.job_name))
+        for rank, m in enumerate(matches, 1):
+            m.rank = rank
+        logger.info("    [직업 추천] %s: 직업 %d개%s", " + ".join(self._cat.tracks[c].name for c in codes),
+                    len(matches), f", 1위 {matches[0].job_name}" if matches else "")
+        return matches
+
+    def _combos_of(self, job_id: str) -> list[TrackCombo]:
+        saved = self._store.list_combos(job_id)
+        if saved:
+            return saved
+        courses = {c.course_id: c.weight for c in self._repo.list_roadmap_courses(job_id)}
+        if not courses:
+            return []
+        names = {d.id: d.name for d in self._repo.list_job_duties(job_id)}
+        course_duties: dict[str, list[str]] = {}
+        for link in self._repo.list_links(duty_ids=list(names)):
+            found = course_duties.setdefault(link.course_id, [])
+            if names.get(link.duty_id) and names[link.duty_id] not in found:
+                found.append(names[link.duty_id])
+        return self._combos.find(courses, course_duties, list(names))
+

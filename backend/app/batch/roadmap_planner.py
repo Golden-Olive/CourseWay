@@ -9,7 +9,7 @@
 1. 학년이 있는 과목은 교육과정 학기에 먼저 넣음
    - 선수 과목이 같은 학기나 뒤 학기에 있으면, 선수 과목을 앞 학기로 당김 (가장 가까운, 넣을 수 있는 학기)
    - 선수 과목을 앞으로 못 당기면 (그 학기에만 열림 등) 이 과목을 선수 과목 뒤 가장 가까운 학기로 미룸
-2. 한 학기가 최대 학점(기본 21)을 넘으면, 넘는 학기에서 과목을 옮김
+2. 한 학기가 최대 학점을 넘으면, 넘는 학기에서 과목을 옮김 (기본 999 = 제한 없음 → 옮기지 않음)
    - 필수가 아닌 과목부터, 기여도(weight)가 낮은 과목부터 옮김 (고정 과목은 안 옮김)
    - 그래도 넘으면 필수 과목(전필, 전기, 교필)도 옮김 (로드맵에서 빼지는 않음)
    - 넣을 수 있는 학기 중 넣어도 최대 학점을 안 넘는 곳,
@@ -53,7 +53,7 @@ def can_take(c: RoadmapCourse, no: int) -> bool:
 
 
 class RoadmapPlanner:
-    def __init__(self, max_credits: int = 21):
+    def __init__(self, max_credits: int = 999):          # 999 = 학기 학점 제한 없음
         self._max = max_credits
 
     # ------------------------------------------------------------------
@@ -149,7 +149,7 @@ class RoadmapPlanner:
                 target = min(fits, key=lambda t: (load[t], t))
             else:
                 target = min((t for t in SEMESTER_NOS if can_take(c, t)), key=lambda t: (load[t], t))
-                logger.warning("    [학기 배치] %s: 최대 %d학점 안 넘는 학기가 없어서 %s에 넣음", c.course_id, self._max, _name(target))
+                logger.warning("    [학기 배치] %s: 선수 순서를 지키면서 넣을 학기가 없어서 %s에 넣음", c.course_id, _name(target))
             placed[c.course_id] = target
             load[target] += _credit(c)
             logger.info("    [학기 배치] %s: 학년 없음 → %s", c.course_id, _name(target))

@@ -48,7 +48,6 @@ function Title({ name, sub }) {
 export default function PrintReport({ model, userName, studentId, onDone }) {
   const rootRef = useRef(null)
   const title = `${userName ?? '나'} 님의 역량 분석`
-
   const data = useMemo(() => {
     const ranked = rankCompanies(model, 'desc')
     const details = ranked.map(({ company }) => {
@@ -65,7 +64,7 @@ export default function PrintReport({ model, userName, studentId, onDone }) {
   // 문서가 그려지면 PDF 파일로 만들어 내려받는다
   useEffect(() => {
     let cancelled = false
-    savePagesAsPdf(rootRef.current, `${SITE.name}_${studentId ?? '나'}_직무분석.pdf`, () => cancelled)
+    savePagesAsPdf(rootRef.current, `${SITE.name}_${studentId ?? '나'}_역량분석.pdf`, () => cancelled)
       .catch((error) => {
         console.error('[직무분석] PDF 저장 실패:', error)
         if (!cancelled) window.alert('PDF를 만들지 못했어요. 다시 눌러 주세요.')

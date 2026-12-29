@@ -1,0 +1,17 @@
+/* 로그인 후 새 메인페이지 (pages/MainHomePage.jsx). 1920x1080 시안 기준, 크기는 rem(1rem = 16px) */
+body:has(.mh) { background: #fff; }
+body:has(.mh) .header { border-bottom: 0; } /* 상단바와 배경 사이 구분선은 이 화면에서만 뺀다 */
+.start.mh { padding: 0; gap: 0; background: #fff; }
+.mh-stage { position: relative; flex: none; width: 120rem; height: 62.5rem; display: flex; align-items: center; }
+.mh-copy { margin-left: 8.8125rem; position: relative; z-index: 1; }
+.mh-copy .home-search { margin-top: 2.1667rem; }
+
+.mh-road { position: absolute; inset: 0; pointer-events: none; }
+.mh-road svg { display: block; width: 100%; height: 100%; }
+.mh-bugi { position: absolute; transform: translate(-50%, -100%); }
+.mh-bugi img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.mh-bugi-shadow {
+  position: absolute; left: 50%; bottom: -0.1rem; width: 100%; height: 14%; transform: translate(-50%, 50%);
+  background: radial-gradient(closest-side, rgba(48, 84, 168, .5), rgba(74, 110, 196, .25) 50%, transparent);
+  filter: blur(0.3rem);
+}

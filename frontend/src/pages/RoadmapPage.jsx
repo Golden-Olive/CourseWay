@@ -579,7 +579,7 @@ export default function RoadmapPage({ user, picked, starting = false, onNeedStar
             <section className="credit-sec">
               <div className="credit-pair">
                 <div>
-                  <h3>취득예정학점</h3>
+                  <h3>취득학점</h3>
                   <p className="big">
                     {shownCredits}
                     <span> / {GRADUATION}</span>

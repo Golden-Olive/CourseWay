@@ -220,7 +220,7 @@ function drawPrograms(ctx, y, row, rows, { semesters, unplaced, message }, curre
 function drawCourse(ctx, x, y, h, course, off) {
   const { state } = course
   cell(ctx, x, y, CELL, h, '#fff', off ? '#c3cad6' : state === 'extra' ? '#dfe3ea' : '#9db3e8', off)
-  if (state !== 'todo') drawIndex(ctx, x, y, CELL, h, 6, 13, state === 'done' ? NAVY : '#a3adbd')
+  if (state !== 'todo') drawIndex(ctx, x, y, CELL, h, 6, 13, NAVY)
   drawName(ctx, course.name, x + 13, y, CELL - 26, h, off ? '#7b869b' : INK)
 }
 

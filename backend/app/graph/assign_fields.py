@@ -25,7 +25,7 @@ from collections import Counter, defaultdict
 
 from app.helpers.config import (COURSES_JSON, EDGE_SCHEMAS, EDGES_DIR, FIELD_DRAFT_CSV, FIELD_OVERRIDE_CSV, NODES_DIR,
                                 REPORTS_DIR, course_field_primary_path, field_cache_path)
-from app.helpers.env import get_api_key, require_judge_model
+from app.helpers.env import get_api_key, llm_params, require_judge_model
 from app.repositories.graph_files import read_course_groups
 from .build_courses import pick_plan
 from .io_utils import check_rows, iter_csv, read_rows, write_rows
@@ -189,7 +189,7 @@ def call_llm(client, model, system, response_format, prompt, errs, usage):
     for attempt in range(MAX_RETRIES + 1):
         try:
             res = client.chat.completions.create(
-                model=model, temperature=TEMPERATURE, response_format=response_format,
+                model=model, **llm_params(model, TEMPERATURE), response_format=response_format,
                 messages=[{"role": "system", "content": system}, {"role": "user", "content": prompt}])
             break
         except errs["retry"] as e:
