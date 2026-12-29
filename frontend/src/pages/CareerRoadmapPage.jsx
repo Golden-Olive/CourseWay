@@ -7,10 +7,12 @@ import ProgressSummary, { creditsOf, pointsOf } from '../features/career/Progres
 import { ProgramPicks, TakenPrograms } from '../features/career/ProgramSections.jsx'
 import { columnsOf, selectionOf } from '../features/career/columns.js'
 import { toCoursePlan } from '../features/career/coursePlan.js'
+import { saveCareerPdf } from '../features/career/exportCareer.js'
 import { loadRoadmaps, loadView, putFirst, saveRoadmap, saveView } from '../features/career/careerStore.js'
 import { itemKey, mergeItems } from '../features/career/myRoadmaps.js'
 import useMyCourses from '../features/career/useMyCourses.js'
 import useResources from '../features/career/useResources.js'
+import { SITE } from '../shared/config/site.js'
 
 const NO_RECORDS = []
 const WAIT_MS = 300 // 기다리는 그림이 나타나는 때(career.css의 .career-wait.late)와 같게
@@ -180,13 +182,28 @@ export default function CareerRoadmapPage({ user, view, onView }) {
     return () => clearTimeout(timer)
   }, [waiting, roadName])
 
-  // 접힌 선택창에 보여 줄 취득학점과 비교과 점수
+  // 접힌 선택창에 보여 줄 취득학점·비교과 점수와 PDF 저장
   const extra = extraName ? res[extraName] : null
+  const plan = ready ? toCoursePlan(road.data, selection.tracks, records) : null
+  const credits = plan && !recordsFailed ? creditsOf(records, plan.flatMap((s) => s.courses), myCourses?.codes) : null
+  const points = studentId ? (extra?.status === 'ready' ? pointsOf(extra.data) : null) : undefined
+  const [pdf, setPdf] = useState(null) // null | 'saving' | 'failed'
+  const savePdf = async () => {
+    setPdf('saving')
+    try {
+      await saveCareerPdf({ siteName: SITE.name, title: SITE.career, caption: SITE.caption, name: user?.name, job: selection.job, tracks: selection.tracks, semesters: plan, current, codes: myCourses?.codes, credits, points, extra })
+      setPdf(null)
+    } catch (e) {
+      console.info('[PDF] 저장하지 못함:', e.message)
+      setPdf('failed')
+    }
+  }
+  const settled = extra?.status === 'ready' || extra?.status === 'failed' // 비교과까지 받은 뒤에 저장할 수 있다
   const progress = ready && (
-    <ProgressSummary
-      credits={recordsFailed ? null : creditsOf(records, toCoursePlan(road.data, selection.tracks, records).flatMap((s) => s.courses), myCourses?.codes)}
-      points={studentId ? (extra?.status === 'ready' ? pointsOf(extra.data) : null) : undefined}
-    />
+    <>
+      <ProgressSummary credits={credits} points={points} />
+      <PdfButton state={pdf} disabled={!settled || pdf === 'saving'} onClick={savePdf} />
+    </>
   )
 
   return (
@@ -223,6 +240,20 @@ export default function CareerRoadmapPage({ user, view, onView }) {
         </div>
       )}
     </main>
+  )
+}
+
+// 접힌 선택창은 어디를 눌러도 펼쳐지므로, 버튼을 누른 것은 선택창으로 넘기지 않는다
+function PdfButton({ state, disabled, onClick }) {
+  return (
+    <span className="cp-pdf" onClick={(e) => e.stopPropagation()}>
+      <button type="button" disabled={disabled} onClick={onClick} title={state === 'failed' ? 'PDF를 만들지 못했어요' : undefined}>
+        <svg viewBox="0 0 12 14" aria-hidden="true">
+          <path d="M6 1v8M2.7 5.7L6 9l3.3-3.3M1 13h10" />
+        </svg>
+        {state === 'saving' ? '저장 중…' : state === 'failed' ? '다시 저장하기' : 'PDF로 저장'}
+      </button>
+    </span>
   )
 }
 

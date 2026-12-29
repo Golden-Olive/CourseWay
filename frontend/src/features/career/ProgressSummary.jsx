@@ -18,7 +18,7 @@ export const pointsOf = (extra) => ({ done: extra.total ?? 0, total: extra.total
 export default function ProgressSummary({ credits, points }) {
   return (
     <div className="cp-progress">
-      <Meter label="취득학점" value={credits} unit="학점" note={credits && `이수 ${credits.done}학점 + 담은 과목 ${credits.total - credits.done}학점`} />
+      <Meter label="취득 예정 학점" value={credits} unit="학점" note={credits && `이수 ${credits.done}학점 + 담은 과목 ${credits.total - credits.done}학점`} />
       {points !== undefined && <Meter label="비교과 점수" value={points} unit="점" note={points && `이수한 비교과 ${points.count}개`} />}
     </div>
   )
@@ -31,9 +31,9 @@ function Meter({ label, value, unit, note }) {
   const pct = (v) => `${(v / full) * 100}%`
   const over = total - goal
   return (
-    <p className="cp-meter" title={value ? `${note}${over > 0 ? ` · 기준보다 ${over}${unit} 초과` : ''}` : undefined}>
+    <p className="cp-meter" style={{ '--ratio': full / goal }} title={value ? `${note}${over > 0 ? ` · 기준보다 ${over}${unit} 초과` : ''}` : undefined}>
       {label}
-      <i style={{ '--ratio': full / goal }} aria-hidden="true">
+      <i aria-hidden="true">
         <i className="plan" style={{ width: pct(total) }} />
         <i style={{ width: pct(done) }} />
         {over > 0 && <i className="goal" style={{ left: pct(goal) }} />}

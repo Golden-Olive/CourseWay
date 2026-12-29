@@ -87,9 +87,16 @@ body:has(.career) .header { position: sticky; top: 0; z-index: 50; }
 .cp-line .bar { flex: none; width: 1px; height: 2rem; margin: 0 1.6667rem 0 1.9167rem; background: var(--line); }
 
 /* 취득학점·비교과 점수: 막대 64px가 기준(130학점·800점)이고, 넘으면 넘은 비율(--ratio)만큼 길어진다. 자리가 모자라면 막대부터 줄인다 */
-.cp-progress { display: flex; flex: 0 1000 auto; justify-content: flex-end; gap: 2rem; min-width: 0; margin-left: auto; padding-left: 2rem; }
-.cp-meter { display: flex; flex: 0 1 auto; align-items: center; gap: 0.8333rem; font-size: 1.0833rem; font-weight: 500; color: #4a5368; white-space: nowrap; }
-.cp-meter > i { position: relative; flex: 0 1 calc(5.3333rem * var(--ratio)); width: calc(5.3333rem * var(--ratio)); min-width: 3rem; height: 0.5rem; border-radius: 0.25rem; background: #e8ecf3; overflow: hidden; transition: flex-basis 0.35s, width 0.35s; }
+.cp-progress { display: flex; flex: 0 1000 auto; justify-content: flex-end; gap: 2rem; min-width: min-content; margin-left: auto; padding-left: 2rem; }
+.cp-meter { display: grid; grid-template-columns: auto minmax(3rem, calc(5.3333rem * var(--ratio))) auto; flex: 0 1 auto; min-width: min-content; align-items: center; gap: 0.8333rem; font-size: 1.0833rem; font-weight: 500; color: #4a5368; white-space: nowrap; }
+/* PDF 저장 버튼. 누를 수 없을 때도 이 자리를 눌러 선택창이 펼쳐지지 않게 바깥 span이 클릭을 막는다 */
+.cp-pdf { flex: none; margin-left: 1.5rem; padding-left: 1rem; border-left: 1px solid var(--line); cursor: default; }
+.cp-pdf button { display: flex; align-items: center; height: 2.6667rem; padding: 0 0.8333rem; border-radius: 0.6667rem; transition: background 0.15s, color 0.15s; }
+.cp-pdf button:enabled:hover { background: #e9eef8; }
+.cp-pdf button:disabled { opacity: 0.45; cursor: default; }
+.cp-pdf button:disabled:hover { color: #4a5368; }
+.cp-pdf svg { width: 1rem; height: 1.1667rem; margin: 0 0.5833rem 0 0; stroke: currentColor; stroke-width: 1.4; }
+.cp-meter > i { position: relative; height: 0.5rem; border-radius: 0.25rem; background: #e8ecf3; overflow: hidden; }
 .cp-meter i i { position: absolute; left: 0; top: 0; height: 100%; border-radius: 0.25rem; background: var(--blue); transition: width 0.35s, left 0.35s; }
 .cp-meter i .plan { background: #a9c3f5; } /* 아직 듣지 않았지만 로드맵에 담은 학점 */
 .cp-meter i .goal { width: 0.1667rem; border-radius: 0; background: #fff; }
@@ -140,10 +147,11 @@ body:has(.career) .header { position: sticky; top: 0; z-index: 50; }
 .cr-legend { display: flex; gap: 1.8333rem; margin-left: auto; list-style: none; font-size: 1.0833rem; font-weight: 500; color: #4a5368; white-space: nowrap; }
 .cr-legend li { display: flex; align-items: center; gap: 0.5833rem; }
 .cr-legend li::before { content: ''; width: 1.25rem; height: 1.25rem; border: 1px solid; border-radius: 0.3333rem; }
-.cr-legend .done::before { border-color: var(--hs-blue); background: #e9eef8; }
-.cr-legend .todo::before { border-color: #b3c2e4; background: #fff; }
+.cr-legend .pick::before { border-color: #9db3e8; }
 .cr-legend .off::before { border: 1px dashed #aab3c2; background: #fff; }
-.cr-legend .extra::before { border-color: #dde1e7; background: #f2f3f5; }
+.cr-legend .extra::before, .cr-legend .taken::before { border-color: #dfe3ea; }
+/* 인덱스를 상자의 배경으로 그려, 둥근 테두리에 맞춰 잘리게 한다. 위에서부터 인덱스 / 흰 바탕 / 외곽선 */
+.cr-legend .taken::before { border-color: transparent; background: linear-gradient(to top right, transparent 50%, var(--hs-blue) calc(50% + 0.5px)) top right / 0.8333rem 0.8333rem no-repeat border-box, linear-gradient(#fff, #fff) padding-box, linear-gradient(#dfe3ea, #dfe3ea) border-box; }
 
 /* 학년끼리 묶고(간격 12px), 학년 사이는 넓히고(32px) 가운데에 구분선을 둔다. 구분선은 과목 줄 높이에만 있다 */
 .cr-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2.6667rem; padding: 1.8333rem calc(2.3333rem - 1px) 2.3333rem; }
@@ -157,9 +165,14 @@ body:has(.career) .header { position: sticky; top: 0; z-index: 50; }
 /* 칸 전체가 설명·링크·버튼 영역이라 안쪽 여백은 안쪽 요소가 갖는다 */
 .cr-box li > * { display: flex; align-items: center; justify-content: space-between; gap: 0.6667rem; width: 100%; height: 100%; padding: 0 calc(1.0833rem - 1px); border-radius: 0.5rem; font: inherit; color: inherit; text-align: left; text-decoration: none; }
 .cr-box li span { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; text-wrap: balance; }
-.cr-year .done { background: #e9eef8; color: var(--hs-blue); }
-.cr-year .todo { border-color: #b3c2e4; background: #fff; }
-.cr-year .extra { background: #f2f3f5; }
+/* 외곽선은 추천 여부(파랑·회색), 오른쪽 위 모서리의 인덱스는 이수 여부를 나타낸다. 인덱스가 없는 칸은 앞으로 들을 추천 과목이다 */
+.cr-year li { position: relative; }
+.cr-year .done, .cr-year .todo { border-color: #9db3e8; }
+.cr-year .extra { border-color: #dfe3ea; }
+.course-map { --index: max(1.0833rem, 10px); }
+:is(.cr-year .done, .cr-year .extra)::after { content: ''; position: absolute; top: -1px; right: -1px; width: var(--index); height: var(--index); border-radius: 0 0.5rem 0 0; background: var(--hs-blue); clip-path: polygon(0 0, 100% 0, 100% 100%); pointer-events: none; }
+.cr-year .extra::after { background: #a3adbd; }
+.focusing .hit:is(.done, .extra)::after { background: var(--k); }
 .cr-year .off { border: 1px dashed #c3cad6; color: #7b869b; }
 .focusing li { opacity: 0.35; }
 .focusing li.hit { opacity: 1; border-color: transparent; background: var(--k-hit, color-mix(in srgb, var(--k) 12%, #fff)); color: color-mix(in srgb, var(--k) 82%, #000); font-weight: 600; }

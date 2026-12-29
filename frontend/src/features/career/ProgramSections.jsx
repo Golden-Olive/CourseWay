@@ -58,7 +58,7 @@ export function ProgramPicks({ state, onRetry }) {
   const ready = state?.status === 'ready' && !message
   return (
     <section ref={root} className="course-map" aria-labelledby="pp-title">
-      <SectionHead id="pp-title" title="추천 비교과" filter={ready && <KindFilter label="비교과 유형" items={typeFilters(all)} focus={focus} onFocus={setFocus} />} />
+      <SectionHead id="pp-title" title="추천 비교과" filter={ready && <KindFilter label="유형" items={typeFilters(all)} focus={focus} onFocus={setFocus} />} />
       {ready ? (
         <div className={`cr-box cr-grid${focus ? ' focusing' : ''}`} style={{ gridTemplateColumns: `repeat(${areas.length}, minmax(0, 1fr))` }}>
           {areas.map((a) => (
@@ -150,7 +150,7 @@ function ProgramTip({ program: p, at }) {
       )}
       {p.url && (
         <strong>
-          신청하러 가기
+          클릭해서 신청하기
           <svg viewBox="0 0 8 8" aria-hidden="true">
             <path d="M1 7l6-6M2.2 1H7v4.8" />
           </svg>

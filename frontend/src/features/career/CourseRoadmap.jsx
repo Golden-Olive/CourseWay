@@ -4,11 +4,13 @@ import { hasKind, kindFilters, kindLabels, toCoursePlan } from './coursePlan.js'
 import { KindFilter, SectionHead, TipBox, useDraw, useTip } from './sectionParts.jsx'
 import currentBadge from './currentSemester.svg'
 
+// 색 설명. 외곽선은 추천 여부, 모서리의 인덱스는 이수 여부
 const LEGEND = [
-  ['done', '추천 · 이수'],
-  ['todo', '추천 · 이수 전'],
-  ['extra', '추천 외 · 이수'],
+  ['pick', '추천 과목'],
+  ['extra', '추천 외'],
+  ['taken', '이수 완료'],
 ]
+const STATE_NAME = { done: '추천 과목, 이수 완료', todo: '추천 과목, 이수 전', extra: '추천 외 과목, 이수 완료' }
 
 const NO_BREAK_HYPHEN = '\u2060-\u2060' // 'K-pop'이 붙임표에서 줄이 나뉘지 않게 한다
 
@@ -42,8 +44,8 @@ export default function CourseRoadmap({ data, tracks, records, current, picked, 
         filter={<KindFilter label="이수구분" items={filters.map((f) => ({ ...f, disabled: !all.some((c) => hasKind(c, f.key)) }))} focus={focus} onFocus={setFocus} />}
       >
         <ul className="cr-legend" aria-label="색 설명">
-          {LEGEND.map(([state, label]) => (
-            <li key={state} className={state}>
+          {LEGEND.map(([key, label]) => (
+            <li key={key} className={key}>
               {label}
             </li>
           ))}
@@ -76,9 +78,7 @@ export default function CourseRoadmap({ data, tracks, records, current, picked, 
       </div>
       {tip &&
         createPortal(
-          <TipBox at={tip.at} title={tip.item.name} facts={factsOf(tip.item, tracks)} text={tip.item.description}>
-            {canPick && tip.item.state === 'todo' && <strong>{isOff(tip.item) ? '로드맵에 다시 담기' : '로드맵에서 빼기'}</strong>}
-          </TipBox>,
+          <TipBox at={tip.at} title={tip.item.name} facts={factsOf(tip.item, tracks)} text={tip.item.description} />,
           document.body,
         )}
     </section>
@@ -90,7 +90,7 @@ function CourseCell({ course, off, onToggle, tip }) {
   const inner = (
     <>
       <span>{course.name.replaceAll('-', NO_BREAK_HYPHEN)}</span>
-      <em className="sr-only">{off ? '뺀 과목' : LEGEND.find(([state]) => state === course.state)[1]}</em>
+      <em className="sr-only">{off ? '뺀 과목' : STATE_NAME[course.state]}</em>
     </>
   )
   return onToggle ? (
