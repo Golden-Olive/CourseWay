@@ -28,21 +28,11 @@ export async function askSearch(question, context) {
   }
 }
 
-// 대화 하나 = { id, group, title, context, messages: [{ question, answer }] }
-// - 제목은 첫 질문이고, 목록에서는 길면 ... 으로 줄인다
+// 대화 하나 = { id, context, messages: [{ question, answer }] }
 // - context: 서버가 준 이어 묻기 값 (대화마다 따로)
-export function newConversation(question) {
-  return { id: `c${Date.now()}`, group: '오늘', title: question, context: null, messages: [] }
+export function newConversation() {
+  return { id: `c${Date.now()}`, context: null, messages: [] }
 }
 
-// 추천 질문 (mocks/searchAnswers.json conversations): 시작 화면과 왼쪽 목록의 '추천 질문'에 보인다
-// - suggested: 누르면 저장된 답을 여는 대신 새 대화로 서버에 바로 묻는다 (SearchPage.openConversation)
-export const SAMPLE_CONVERSATIONS = data.conversations.map((c) => ({
-  ...c,
-  title: c.messages[0].question,
-  context: null,
-  messages: c.messages.map((m) => {
-    const demo = findDemoAnswer(m.question)
-    return { question: m.question, answer: demo ? fromMock(demo) : null }
-  }),
-}))
+// 추천 질문 (mocks/searchAnswers.json): 첫 화면에 보이고, 누르면 바로 묻는다
+export const SUGGESTIONS = data.suggestions

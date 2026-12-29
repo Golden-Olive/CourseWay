@@ -90,7 +90,7 @@ export function drawCard(ctx, x, y, w, h, fill = '#fff') {
 }
 
 export function drawFoot(ctx, H) {
-  text(ctx, '한성대학교 HSU e-advisor 진로로드맵 공모전 · 팀 황금올리브', W / 2, H - 52, { size: 22, color: '#8a95aa', align: 'center' })
+  text(ctx, 'HSU e-advisor 진로로드맵 공모전 · 팀 황금올리브', W / 2, H - 52, { size: 22, color: '#8a95aa', align: 'center' })
 }
 
 // 그린 종이를 PDF 한 쪽으로 만들어 내려받는다

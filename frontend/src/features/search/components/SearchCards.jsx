@@ -1,40 +1,85 @@
 // 검색 답변 아래 카드 (화면용 카드 형태는 searchAdapter.js 참고)
 //   onRoadmap(job): '진로로드맵에서 전체 보기' (job이 있으면 그 직업을 고른 상태로 연다)
 //   onBuilt(): 만드는 중 카드가 로드맵을 다 만들었을 때. 답을 바꿨으면 true
-import { Fragment, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ANALYSIS_FAILED, getJobSets, getRoadmap } from '../../roadmap/api.js'
 import './searchCards.css'
 
-const CapIcon = () => (
-  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5l8-3.5 8 3.5-8 3.5z" /><path d="M7 8.5v5c0 1.5 2.2 3 5 3s5-1.5 5-3v-5" /></svg>
+// 카드 틀: 진로로드맵과 같은 제목 줄과 상자(career.css의 .cr-head, .cr-box)를 쓴다. sub는 제목 옆 회색 글자
+function CardFrame({ card, onRoadmap, children }) {
+  return (
+    <section className="s-card">
+      <div className="cr-head">
+        <h2>{card.title}</h2>
+        {card.sub && <small>{card.sub}</small>}
+        {card.link && (
+          <button type="button" onClick={() => onRoadmap(card.job)}>
+            {card.link}
+            <svg viewBox="0 0 6 10" aria-hidden="true"><path d="M1 1l4 4-4 4" /></svg>
+          </button>
+        )}
+      </div>
+      {children}
+    </section>
+  )
+}
+
+// 칸 하나. tag(이수구분, 기여도 등)는 오른쪽에 회색으로 쓴다
+const Cell = ({ name, tag }) => (
+  <li className="program">
+    <div>
+      <span>{name}</span>
+      {tag && <em>{tag}</em>}
+    </div>
+  </li>
 )
+const cells = (courses) => courses.map((c, i) => <Cell key={`${c.name}-${i}`} {...c} />)
 
-function CardHead({ title, link, onLink }) {
+// 학기: 진로로드맵처럼 같은 학년끼리 붙이고, 한 줄에 두 학년씩 놓는다
+function Terms({ terms }) {
+  const years = terms.reduce((acc, s) => {
+    const last = acc.at(-1)
+    if (last?.[0].term[0] === s.term[0]) last.push(s)
+    else acc.push([s])
+    return acc
+  }, [])
   return (
-    <div className="rec-head">
-      <span><CapIcon />{title}</span>
-      {link && <button onClick={onLink}>{link} ›</button>}
-    </div>
-  )
-}
-
-// 칸 하나 (학기 또는 이수구분 묶음)
-function Box({ label, courses }) {
-  return (
-    <div className="rec-sem">
-      <div className="rec-term">{label}<small>{courses.length}과목</small></div>
-      {courses.length > 0 ? (
-        <ul>
-          {courses.map((c) => (
-            <li key={c.name}>{c.name}{c.tag && <em>{c.tag}</em>}</li>
+    <div className="cr-box cr-grid s-grid cols-2" style={{ '--cols': Math.min(years.length, 2) }}>
+      {years.map((list) => (
+        <div key={list[0].term} className="cr-year">
+          {list.map((s) => (
+            <section key={s.term} aria-label={`${s.term} 학기`}>
+              <h3>{s.term}</h3>
+              {s.courses.length ? <ul>{cells(s.courses)}</ul> : <p className="cr-none">과목 없음</p>}
+            </section>
           ))}
-        </ul>
-      ) : (
-        <p className="sc-empty">과목 없음</p>
-      )}
+        </div>
+      ))}
     </div>
   )
 }
+const isTerm = (s) => /^\d-\d$/.test(s.term)
+
+// 묶음: 추천 비교과처럼 묶음마다 세로 칸 하나. 한 줄에 최대 3개
+function Areas({ areas }) {
+  const cols = areas.length === 4 ? 2 : Math.min(areas.length, 3)
+  return (
+    <div className={`cr-box cr-grid s-grid cols-${cols}`} style={{ '--cols': cols }}>
+      {areas.map((a, i) => (
+        <section key={a.label || i} className="cr-area">
+          {a.label && (
+            <h3>
+              {a.label}
+              <span>{a.count}개</span>
+            </h3>
+          )}
+          {a.count ? <ul>{a.cells}</ul> : <p className="cr-none">정보 없음</p>}
+        </section>
+      ))}
+    </div>
+  )
+}
+const courseArea = (label, courses) => ({ label, count: courses.length, cells: cells(courses) })
 
 // 로드맵 만드는 중 카드: 진로로드맵과 같은 API로 직업 분석(필요하면) → 1위 트랙 세트 로드맵을 실제로 만든다 (서버에 저장)
 //   다 만들면 onBuilt()로 같은 질문을 다시 물어 답을 저장된 로드맵으로 바꾼다
@@ -79,120 +124,85 @@ function BuildingCard({ card, onRoadmap, onBuilt }) {
   }, [card.job.name, attempt])
 
   return (
-    <div className="rec">
-      <CardHead title={card.title} link={card.link} onLink={() => onRoadmap(card.job)} />
-      <div className="sc-building" role="status">
-        {BUILD_WAITING.has(step) && <span className="sc-dots" aria-hidden="true"><i /><i /><i /></span>}
-        <p>{BUILD_TEXT[step]}</p>
+    <CardFrame card={card} onRoadmap={onRoadmap}>
+      <div className="cr-box cr-empty s-building" role="status">
+        {BUILD_WAITING.has(step) && <Dots />}
+        {BUILD_TEXT[step]}
         {BUILD_RETRY.has(step) && (
           <button type="button" onClick={() => (setStep('making'), setAttempt((n) => n + 1))}>다시 시도하기</button>
         )}
       </div>
-      {card.tracks.length > 0 && <div className="sc-tags sc-build-tracks">{card.tracks.map((t) => <span key={t}>{t}</span>)}</div>}
-    </div>
+    </CardFrame>
   )
 }
 
-function Card({ card, onRoadmap, onBuilt }) {
+// 기다리는 동안의 점 세 개
+export const Dots = () => <span className="s-dots" aria-hidden="true"><i /><i /><i /></span>
+
+function CardBody({ card }) {
   switch (card.kind) {
-    case 'building':
-      return <BuildingCard card={card} onRoadmap={onRoadmap} onBuilt={onBuilt} />
-    case 'semesters':
-      return (
-        <div className="rec">
-          <CardHead title={card.title} link={card.link} onLink={() => onRoadmap(card.job)} />
-          <div className={card.wide ? 'rec-sems sc-wide' : 'rec-sems'}>
-            {card.semesters.map((s) => <Box key={s.term} label={s.term} courses={s.courses} />)}
-          </div>
-        </div>
-      )
+    case 'semesters': {
+      const { semesters } = card
+      if (semesters.length > 1 && semesters.every(isTerm)) return <Terms terms={semesters} />
+      return <Areas areas={semesters.map((s) => courseArea(s.term, s.courses))} />
+    }
     case 'groups':
+      return <Areas areas={card.groups.map((g) => courseArea(g.label, g.courses))} />
+    case 'profile':
       return (
-        <div className="rec">
-          <CardHead title={card.title} />
-          <div className="rec-sems">
-            {card.groups.map((g) => <Box key={g.label} label={g.label} courses={g.courses} />)}
-          </div>
-        </div>
+        <>
+          {card.description && <p className="s-desc">{card.description}</p>}
+          <Areas
+            areas={[...card.rows.map((r) => ({ label: r.label, items: r.items.map((name) => ({ name })) })), card.courses]
+              .filter((r) => r.items.length)
+              .map((r) => courseArea(r.label, r.items))}
+          />
+        </>
       )
+    case 'programs':
+      // 비교과: 누르면 비교과 페이지를 새 탭으로 연다
+      return <Areas areas={card.groups.map((g) => ({ label: g.label, count: g.programs.length, cells: g.programs.map((p) => <Program key={p.id} program={p} />) }))} />
     case 'course':
-      // 같은 이름 과목이 여러 개면(학수번호가 다름) 개설 트랙별로 칸을 나눠 보여 준다
+      // 같은 이름 과목이 여러 개면(학수번호가 다름) 개설 트랙별로 나눠 보여 준다
       return (
-        <div className="rec">
-          <CardHead title={card.title} />
-          {card.note && <p className="sc-note">{card.note}</p>}
+        <div className="cr-box">
           {card.variants.map((v) => (
-            <div className="sc-variant" key={v.key}>
-              <div className="sc-variant-head">
-                {v.label && <b>{v.label}</b>}
-                <small>{v.sub}</small>
-              </div>
-              <dl className="sc-info">
-                <dt>권장 학기</dt><dd>{v.semesters.join(', ') || '정보 없음'}</dd>
-                <dt>선수 과목</dt><dd>{v.prerequisites.join(', ') || '없음'}</dd>
+            <section className="s-row" key={v.key}>
+              <h3>
+                {v.label}
+                <span>{v.sub}</span>
+              </h3>
+              <dl>
+                <dt>권장 학기</dt>
+                <dd>{v.semesters.join(', ') || '정보 없음'}</dd>
+                <dt>선수 과목</dt>
+                <dd>{v.prerequisites.join(', ') || '없음'}</dd>
                 <dt>트랙</dt>
-                <dd className="sc-tags">
-                  {v.tracks.length ? v.tracks.map((t) => <span key={t.name}>{t.name}<em>{t.tag}</em></span>) : '정보 없음'}
-                </dd>
+                <dd>{v.tracks.map((t) => `${t.name}(${t.tag})`).join(', ') || '정보 없음'}</dd>
               </dl>
-              {v.description && <p className="sc-desc">{v.description}</p>}
-            </div>
+              {v.description && <p>{v.description}</p>}
+            </section>
           ))}
         </div>
       )
     case 'jobs':
       return (
-        <div className="rec">
-          <CardHead title={card.title} />
-          <ul className="sc-jobs">
-            {card.jobs.map((j) => (
-              <li key={j.name}>
-                <b>{j.name}</b>{j.field && <small>{j.field}</small>}
-                <p>{j.reason}</p>
-                {j.duties?.length > 0 && <div className="sc-tags">{j.duties.map((d) => <span key={d}>{d}</span>)}</div>}
-              </li>
-            ))}
-          </ul>
-        </div>
-      )
-    case 'programs':
-      // 비교과: 이름을 누르면 비교과 페이지를 새 탭으로 연다
-      return (
-        <div className="rec">
-          <CardHead title={card.title} link={card.link} onLink={() => onRoadmap(card.job)} />
-          {card.groups.map((g, gi) => (
-            <div className="sc-progs" key={g.label || gi}>
-              {g.label && <b className="sc-prog-label">{g.label}</b>}
-              <ul>
-                {g.programs.map((p) => (
-                  <li key={p.id}>
-                    {p.url ? <a href={p.url} target="_blank" rel="noopener noreferrer">{p.title}</a> : <span>{p.title}</span>}
-                    <small>{p.meta}</small>
-                  </li>
-                ))}
-              </ul>
-            </div>
+        <div className="cr-box">
+          {card.jobs.map((j) => (
+            <section className="s-row" key={j.name}>
+              <h3>
+                {j.name}
+                <span>{j.field}</span>
+              </h3>
+              <p>{j.reason}</p>
+              {j.duties?.length > 0 && (
+                <dl>
+                  <dt>직무</dt>
+                  <dd>{j.duties.join(', ')}</dd>
+                </dl>
+              )}
+            </section>
           ))}
-        </div>
-      )
-    case 'profile':
-      return (
-        <div className="rec">
-          <CardHead title={card.title} link={card.link} onLink={() => onRoadmap(card.job)} />
-          {card.description && <p className="sc-desc">{card.description}</p>}
-          <dl className="sc-info">
-            {card.rows.map((r) => (
-              <Fragment key={r.label}>
-                <dt>{r.label}</dt>
-                <dd className="sc-tags">{r.items.length ? r.items.map((x) => <span key={x}>{x}</span>) : '정보 없음'}</dd>
-              </Fragment>
-            ))}
-          </dl>
-          {card.courses.items.length > 0 && (
-            <div className="rec-sems sc-one">
-              <Box label={card.courses.label} courses={card.courses.items} />
-            </div>
-          )}
         </div>
       )
     default:
@@ -200,6 +210,27 @@ function Card({ card, onRoadmap, onBuilt }) {
   }
 }
 
+function Program({ program: p }) {
+  const inner = (
+    <>
+      <div>
+        <span>{p.title}</span>
+        <small>{p.meta}</small>
+      </div>
+      <em>+{p.point}</em>
+    </>
+  )
+  return <li className="program two">{p.url ? <a href={p.url} target="_blank" rel="noopener noreferrer">{inner}</a> : <div>{inner}</div>}</li>
+}
+
 export function SearchCards({ cards, onRoadmap, onBuilt }) {
-  return cards.map((c, i) => <Card key={i} card={c} onRoadmap={onRoadmap} onBuilt={onBuilt} />)
+  return cards.map((card, i) =>
+    card.kind === 'building' ? (
+      <BuildingCard key={i} card={card} onRoadmap={onRoadmap} onBuilt={onBuilt} />
+    ) : (
+      <CardFrame key={i} card={card} onRoadmap={onRoadmap}>
+        <CardBody card={card} />
+      </CardFrame>
+    ),
+  )
 }

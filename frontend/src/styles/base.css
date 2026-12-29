@@ -223,16 +223,12 @@ button { background: none; border: 0; cursor: pointer; }
 .guide-link { font-size: 1.25rem; color: var(--gray); transition: color .15s; }
 .guide-link:hover, .guide-link:focus-visible { color: var(--blue); }
 
-.footer { height: var(--footer); padding: 0 3.5rem; background: #343536; color: #fff; display: flex; align-items: center; justify-content: space-between; }
-.foot-brand { display: flex; align-items: center; gap: 1rem; }
-.foot-brand img { width: 2.75rem; height: 2.75rem; }
-.foot-brand b { display: block; font-family: 'Sora', 'Pretendard Variable', sans-serif; font-size: 1.5rem; font-weight: 700; color: #fff; line-height: 1.2; }
-.foot-brand p { margin-top: 0.125rem; font-size: 1.0625rem; color: #a9acb3; }
-.foot-links { display: flex; align-items: center; gap: 2.5rem; }
-.foot-links a, .foot-links button { font-size: 1.1875rem; font-weight: 600; color: #fff; text-decoration: none; transition: color .15s; }
-.foot-links a:hover, .foot-links button:hover, .foot-links a:focus-visible, .foot-links button:focus-visible { color: #8dd6f7; }
-.foot-links a[target]::after { content: '↗'; margin-left: 0.3125rem; font-size: 0.875em; opacity: .7; }
-.foot-links .contact { color: #8dd6f7; padding-left: 2.5rem; border-left: 1px solid #66686c; }
+/* 푸터: 헤더와 짝을 이루는 흰 바탕 + 옅은 구분선. 진로로드맵 맨 아래에 놓인다 */
+.footer { height: var(--footer); padding: 0 3.5rem; display: flex; align-items: center; justify-content: space-between; background: #fff; box-shadow: inset 0 1px #e8ecf2; font-size: 1.0833rem; color: #8a95aa; }
+.footer b { margin-right: 1rem; font-weight: 700; color: #4a5368; }
+.foot-links { display: flex; gap: 2.3333rem; }
+.foot-links a { font-weight: 500; color: #4a5368; text-decoration: none; transition: color .15s; }
+.foot-links a:hover, .foot-links a:focus-visible { color: var(--blue); }
 
 .start { min-height: calc(100vh - var(--header)); }
 
@@ -242,14 +238,6 @@ button { background: none; border: 0; cursor: pointer; }
 .brand .guide-link { margin-left: 1.125rem; padding-left: 1.125rem; border-left: 1px solid #cdd5e4; font-family: 'Pretendard Variable', Pretendard, sans-serif; font-size: 1.875rem; font-weight: 700; letter-spacing: -0.01em; color: var(--blue); transition: color .15s; }
 .brand .guide-link:hover, .brand .guide-link:focus-visible { color: #0b2a6b; }
 
-/* 푸터: 얇게, 문의는 이메일 글자만 */
-.foot-brand img { width: 2.25rem; height: 2.25rem; }
-.foot-brand b { font-size: 1.25rem; }
-.foot-brand p { font-size: 0.9375rem; margin-top: 0; }
-.foot-links { gap: 2.25rem; }
-.foot-links a, .foot-links button { font-size: 1.0625rem; }
-.foot-links .contact { color: #fff; padding-left: 0; border-left: 0; font-weight: 400; }
-.foot-links .contact b { margin-right: 0.625rem; font-weight: 600; color: #a9acb3; }
 
 /* 헤더: 로고 + 메인화면 / 사용법 / CourseWay (세 메뉴는 같은 층위) */
 .brand .logo { display: flex; }
@@ -275,18 +263,12 @@ button { background: none; border: 0; cursor: pointer; }
 .brand .logo b { font-size: 1.75rem; font-weight: 800; letter-spacing: -0.02em; color: #0b2a6b; }
 .main-nav { margin-left: 3rem; }
 
-/* 푸터: 학교 로고 (흰색 단색) */
-.foot-school { display: flex; align-items: center; gap: 0.625rem; padding-right: 1.5rem; margin-right: 0.5rem; border-right: 1px solid #66686c; color: #fff; text-decoration: none; font-size: 1.1875rem; font-weight: 700; white-space: nowrap; }
-.foot-school img { width: 2.25rem; height: auto; filter: grayscale(1) invert(1) brightness(1.4); mix-blend-mode: screen; }
-.foot-links .contact::after { content: none; }
 
 /* ===== 사용법 화면: 길게 스크롤되는 안내 페이지 ===== */
 
 
-/* 새 로고(워드마크): 헤더 / 푸터 */
+/* 새 로고(워드마크): 헤더 */
 .brand .logo img { width: auto; height: 2.5rem; }
-.foot-brand img.foot-logo { width: auto; height: 2.5rem; }
-.foot-brand p { margin: 0; }
 
 /* 헤더 메뉴·로고 호버 */
 .main-nav button { transition: color .2s; }
@@ -311,7 +293,6 @@ button { background: none; border: 0; cursor: pointer; }
 /* ===== 사용법: 한 화면씩 멈추면서 넘어가는 구성 ===== */
 html:has(.guide) { scroll-snap-type: y mandatory; scroll-padding-top: var(--header); }
 body:has(.guide) .header { position: sticky; top: 0; z-index: 50; }
-html:has(.guide) .footer { scroll-snap-align: end; }
 body:has(.guide) { background: #fff; } /* 사용법 배경은 흰색 */
 .guide { padding: 0 5rem; }
 .g-panel { min-height: calc(100vh - var(--header)); scroll-snap-align: start; scroll-snap-stop: always; display: flex; align-items: center; padding: 3rem 0; }

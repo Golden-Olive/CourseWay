@@ -5,11 +5,13 @@
 //   - groups    : 묶음 칸 (트랙 과목: 이수구분별)
 //   - course    : 과목 정보 (이름이 같아도 학수번호마다 따로: variants)
 //   - jobs      : 직업 추천
-//   - profile   : 직업 정보, 직무 정보 (설명 + 이름표 줄 여러 개 + 과목 칸)
+//   - profile   : 직업 정보, 직무 정보 (설명 + 묶음 칸: 직무·트랙·능력단위·과목)
 //   - building  : 로드맵 만드는 중 (화면이 직업 분석 → 1위 세트 로드맵을 실제로 만들고, 다 되면 같은 질문을 다시 물음)
 //   - programs  : 비교과 목록 (직업 기준이면 직업공통능력 영역별 묶음, 아니면 묶음 하나)
 // job({ code, name })이 있는 카드는 '진로로드맵에서 전체 보기'를 누르면 그 직업을 고른 상태로 진로로드맵을 연다
 const ROADMAP_LINK = '진로로드맵에서 전체 보기'
+
+const NO_BREAK_HYPHEN = '\u2060-\u2060' // 날짜가 붙임표에서 줄이 나뉘지 않게 한다
 
 const course = (c) => ({ name: c.name, tag: c.tag || '' })
 
@@ -27,18 +29,18 @@ function toCard(card) {
     case 'roadmap':
       return {
         kind: 'semesters',
-        title: `${d.job.name} 로드맵 · 총 ${d.total_credits}학점`,
+        title: `${d.job.name} 로드맵`,
+        sub: `총 ${d.total_credits}학점`,
         job: d.job,
         link: ROADMAP_LINK,
-        wide: true,
         semesters: d.semesters.map((s) => ({ term: s.term, courses: s.courses.map(course) })),
       }
     case 'roadmap_building':
       return {
         kind: 'building',
         title: `${d.job.name} 로드맵`,
+        sub: (d.tracks ?? []).join(' + '),
         job: d.job,
-        tracks: d.tracks ?? [],
         link: ROADMAP_LINK,
       }
     case 'program_list':
@@ -53,7 +55,8 @@ function toCard(card) {
             id: p.id,
             title: p.title,
             url: p.url,
-            meta: [p.type, `${p.point}점`, p.applyEnd && `신청 마감 ${p.applyEnd}`].filter(Boolean).join(' · '),
+            point: p.point,
+            meta: [p.type, p.applyEnd && `신청 마감 ${p.applyEnd.replaceAll('-', NO_BREAK_HYPHEN)}`].filter(Boolean).join(' · '),
           })),
         })),
       }
@@ -69,10 +72,10 @@ function toCard(card) {
     case 'course_info':
       return {
         kind: 'course',
-        title: d.group
-          ? `${d.name} 관련 과목 · ${d.variants.length}개`
-          : d.variants.length > 1 ? `${d.name} · ${d.variants.length}개 (개설 트랙마다 달라요)` : d.name,
-        note: d.picked_by ? `${d.picked_by} 기준 (같은 이름 과목 ${d.total}개 중 ${d.variants.length}개)` : '',
+        title: d.group ? `${d.name} 관련 과목` : d.name,
+        sub: d.picked_by
+          ? `${d.picked_by} 기준 (같은 이름 과목 ${d.total}개 중 ${d.variants.length}개)`
+          : d.group ? `${d.variants.length}개` : d.variants.length > 1 ? `${d.variants.length}개 · 개설 트랙마다 달라요` : '',
         variants: d.variants.map((v) => ({
           key: v.code,
           label: d.group || d.variants.length > 1 ? v.label : '',
@@ -92,13 +95,14 @@ function toCard(card) {
     case 'job_info':
       return {
         kind: 'profile',
-        title: `${d.name}${d.field ? ` · ${d.field}` : ''}`,
+        title: d.name,
+        sub: d.field,
         description: d.description,
         rows: [
           { label: '직무', items: d.duties },
           { label: '추천 트랙', items: d.tracks },
         ],
-        courses: { label: '직업 관련 과목', items: d.courses.map((n) => ({ name: n, tag: '' })) },
+        courses: { label: '관련 과목', items: d.courses.map((n) => ({ name: n, tag: '' })) },
         job: { code: d.code, name: d.name },
         link: ROADMAP_LINK,
       }
@@ -106,12 +110,12 @@ function toCard(card) {
       return {
         kind: 'profile',
         title: `${d.name} 직무`,
-        description: d.path.length ? d.path.join(' > ') : '',
+        sub: d.path.join(' › '),
         rows: [
           { label: '능력단위', items: d.units },
           { label: '관련 직업', items: d.jobs },
         ],
-        courses: { label: '한성대 관련 과목 (기여도)', items: d.courses },
+        courses: { label: '관련 과목 기여도', items: d.courses },
       }
     default:
       return null // choice(되묻기)는 이어서 물어보기 버튼으로 보여 준다
