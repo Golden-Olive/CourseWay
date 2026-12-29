@@ -122,13 +122,15 @@ export default function CareerRoadmapPage({ user, view, onView }) {
     }
     memory.current.set(pathId(before), id)
     let next = restore([...before, id])
-    // 1트랙만 바꾸면 2트랙은 그대로 둔다
-    if (path[1] === 'track' && i === 3 && next.length === 4 && path[4]) {
-      const col = columnsOf(next, res, saved).cols.at(-1)
-      if (col.head === '2트랙' && col.rows.some((r) => r.id === path[4])) {
-        memory.current.set(pathId(next), path[4])
-        next = restore([...next, path[4]])
+    // 1트랙만 바꾸면 2트랙(학부와 트랙)은 그대로 둔다
+    if (path[1] === 'track' && i === 3 && next.length === 4) {
+      for (const old of path.slice(4, 6)) {
+        const col = columnsOf(next, res, saved).cols.at(-1)
+        if (col.last || !col.rows.some((r) => r.id === old)) break
+        memory.current.set(pathId(next), old)
+        next = [...next, old]
       }
+      next = restore(next)
     }
     setPath(next)
   }
@@ -304,4 +306,7 @@ function hintOf(col, path) {
   if (col.canMake && !col.rows.length) return '로드맵을 만들면 여기에서 다시 볼 수 있어요'
   return <><b>{col.head}</b>{josa(col.head)} {col.last ? '선택하면 로드맵이 나와요' : '선택해 주세요'}</>
 }
-const josa = (word) => ((word.charCodeAt(word.length - 1) - 0xac00) % 28 ? '을' : '를')
+function josa(head) {
+  const word = head.replace(/ \(.*\)$/, '') // '학부 (1트랙)'은 '학부'에 맞춘다
+  return (word.charCodeAt(word.length - 1) - 0xac00) % 28 ? '을' : '를'
+}
